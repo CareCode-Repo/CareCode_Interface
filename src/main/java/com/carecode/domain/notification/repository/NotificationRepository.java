@@ -38,7 +38,9 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     long countByUserId(Long userId);
 
     // 알림 타입별 개수 조회
-    long countByUserIdAndNotificationType(Long userId, Notification.NotificationType notificationType);
+    /** 사용자 알림을 종류별로 센다. 종류마다 COUNT 를 한 번씩 부르던 것을 한 번으로 줄였다. */
+    @Query("SELECT n.notificationType, COUNT(n) FROM Notification n WHERE n.user.id = :userId GROUP BY n.notificationType")
+    List<Object[]> countByTypeForUser(@Param("userId") Long userId);
 
     // 읽음/읽지 않음별 알림 개수 조회
     long countByUserIdAndIsRead(Long userId, boolean isRead);

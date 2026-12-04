@@ -84,6 +84,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 null,
                 Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role))
         );
+        authentication.setDetails(new AuthenticatedActor(userId));
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         log.debug("JWT 인증 성공: userId={}, role={}", userId, role);
@@ -120,9 +121,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                // 카카오 로그인이 발급한 토큰으로 호출되는데, 접두사로 통째로 건너뛰면 토큰이
                // 해석되지 않아 항상 401 이었다. 카카오로 처음 들어온 사람은 가입을 끝낼 수 없었다.
                path.equals("/auth/kakao/login") ||
-               path.equals("/auth/kakao/login-url") ||
-               path.startsWith("/oauth2") ||
-               path.startsWith("/login/oauth2") ||
-               path.equals("/kakao-callback.html");
+               path.equals("/auth/kakao/login-url");
     }
 }

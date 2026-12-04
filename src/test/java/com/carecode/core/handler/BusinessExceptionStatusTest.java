@@ -39,7 +39,7 @@ class BusinessExceptionStatusTest {
 
     private ResponseEntity<ErrorResponse> handle(BusinessException ex) {
         CustomizedResponseEntityExceptionHandler handler =
-                new CustomizedResponseEntityExceptionHandler(alerter);
+                new CustomizedResponseEntityExceptionHandler(alerter, org.mockito.Mockito.mock(com.carecode.core.security.audit.SecurityAuditLogger.class));
         return handler.handleBusinessException(ex, new ServletWebRequest(new MockHttpServletRequest()));
     }
 

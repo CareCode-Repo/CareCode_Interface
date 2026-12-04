@@ -65,6 +65,7 @@ class AuthServiceImplKakaoTest {
     @Mock private JwtService jwtService;
     @Mock private UserService userService;
     @Mock private RefreshTokenStore refreshTokenStore;
+    @Mock private com.carecode.core.security.audit.SecurityAuditLogger auditLogger;
 
     @InjectMocks private AuthServiceImpl authService;
 

@@ -1,5 +1,6 @@
 package com.carecode.domain.user.controller;
 
+import com.carecode.core.security.audit.SecurityAuditLogger;
 import com.carecode.core.annotation.LogExecutionTime;
 import com.carecode.core.annotation.RateLimit;
 import com.carecode.core.web.BaseController;
@@ -47,6 +48,7 @@ public class AuthController extends BaseController {
     private final RefreshTokenStore refreshTokenStore;
     private final CurrentUserFacade currentUserFacade;
     private final RefreshTokenCookieFactory refreshTokenCookieFactory;
+    private final SecurityAuditLogger auditLogger;
 
     // ====================
     // 일반 로그인 ====================
@@ -64,7 +66,11 @@ public class AuthController extends BaseController {
                 || userEntity.getPassword() == null
                 || !passwordEncoder.matches(request.getPassword(), userEntity.getPassword())
                 || !Boolean.TRUE.equals(userEntity.getIsActive())) {
-            log.warn("로그인 실패 - 계정존재={}", userEntity != null);
+            // 계정 존재 여부는 감사 기록에만 남긴다(응답은 같다). 없는 계정에 대한 시도가 몰리면 주소 수집,
+            // 있는 계정에 몰리면 비밀번호 대입이다.
+            auditLogger.record(SecurityAuditLogger.Event.LOGIN_FAILURE, java.util.Map.of(
+                    "account_exists", userEntity != null,
+                    "target", userEntity != null ? userEntity.getId() : "none"));
             return ResponseEntity.status(401).body(TokenDto.builder()
                     .success(false)
                     .message("이메일 또는 비밀번호가 올바르지 않습니다.")
@@ -76,6 +82,7 @@ public class AuthController extends BaseController {
         userEntity.setUpdatedAt(LocalDateTime.now());
         userService.saveUser(userEntity);
 
+        auditLogger.record(SecurityAuditLogger.Event.LOGIN_SUCCESS, java.util.Map.of("target", userEntity.getId()));
         return withRefreshCookie(authService.issueTokenForUser(userEntity, "로그인 성공!"));
     }
 
@@ -134,6 +141,8 @@ public class AuthController extends BaseController {
         String email = jwtService.getEmailFromToken(refreshToken);
 
         if (!refreshTokenStore.isRegistered(refreshToken, userId)) {
+            // 폐기된 토큰의 재사용. 로그아웃 뒤 남은 토큰이거나, 탈취된 토큰일 수 있다.
+            auditLogger.record(SecurityAuditLogger.Event.REFRESH_REJECTED, java.util.Map.of("reason", "revoked", "target", userId));
             return unauthorizedRefresh("세션이 만료되었거나 로그아웃된 Refresh Token입니다.");
         }
 
@@ -144,6 +153,7 @@ public class AuthController extends BaseController {
         // 정지 전에 받은 리프레시 토큰으로 30일씩 계속 연장할 수 있었다.
         if (Boolean.FALSE.equals(user.getIsActive())) {
             refreshTokenStore.removeAllForUser(userId);
+            auditLogger.record(SecurityAuditLogger.Event.REFRESH_REJECTED, java.util.Map.of("reason", "inactive", "target", userId));
             return unauthorizedRefresh("비활성화된 계정입니다.");
         }
 

@@ -1,5 +1,8 @@
 package com.carecode.core;
 
+import com.carecode.core.ratelimit.RateLimitCounter;
+import com.carecode.core.ratelimit.RateLimitCounter.Usage;
+import com.carecode.core.security.audit.SecurityAuditLogger;
 import com.carecode.core.util.ClientIpResolver;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,9 +13,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.data.redis.RedisConnectionFailureException;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -21,48 +21,49 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 전 구간 기본 rate limit 인터셉터 테스트.
+ * 전 구간 기본 rate limit 인터셉터.
  *
- * <p>고정하려는 계약은 두 가지다.
- * <ul>
- *   <li>Redis 가 죽어도 요청은 통과한다(fail-open). 카운터를 못 세는 것 때문에 서비스 전체가
- *       500 이 되면 안 된다. 예전에는 {@code DataAccessException} 만 잡고 TTL 조회는
- *       보호 밖에 있어서, 그 경로의 실패가 그대로 500 이 됐다.</li>
- *   <li>민감 엔드포인트 판정이 실제 경로를 가리킨다. 예전 목록은 이 앱에 존재하지 않는
- *       {@code /api/v1/...} 을 보고 있어서 한 번도 적용된 적이 없었다.</li>
- * </ul>
+ * <p>카운터(증가·만료의 원자성, Redis 장애 시 빈 값)는 RateLimitCounterTest 가 고정한다. 여기서는
+ * 어떤 키·한도로 세는지, 넘으면 어떻게 응답하는지를 본다.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("RateLimitInterceptor - 기본 제한")
 class RateLimitInterceptorTest {
 
-    @Mock private StringRedisTemplate redisTemplate;
-    @Mock private ValueOperations<String, String> valueOperations;
+    @Mock private RateLimitCounter counter;
+    @Mock private SecurityAuditLogger auditLogger;
 
     private RateLimitInterceptor interceptor;
     private MockHttpServletResponse response;
 
     @BeforeEach
     void setUp() {
-        interceptor = new RateLimitInterceptor(redisTemplate, new ClientIpResolver(false, new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
+        interceptor = new RateLimitInterceptor(counter,
+                new ClientIpResolver(false, new io.micrometer.core.instrument.simple.SimpleMeterRegistry()), auditLogger);
         response = new MockHttpServletResponse();
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(redisTemplate.getExpire(anyString())).thenReturn(60L);
     }
 
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+    }
+
+    private static Optional<Usage> usage(long count) {
+        return Optional.of(new Usage(count, Duration.ofSeconds(42)));
     }
 
     private MockHttpServletRequest request(String path) {
@@ -80,60 +81,51 @@ class RateLimitInterceptorTest {
     @Test
     @DisplayName("한도 안이면 통과하고 남은 한도를 헤더로 알려준다")
     void allowsWithinLimit() throws Exception {
-        when(valueOperations.increment(anyString())).thenReturn(1L);
+        when(counter.hit(anyString(), any())).thenReturn(usage(1));
 
         assertThat(interceptor.preHandle(request("/community/posts"), response, new Object())).isTrue();
-        assertThat(response.getHeader("X-RateLimit-Limit")).isNotNull();
-        assertThat(response.getHeader("X-RateLimit-Remaining")).isNotNull();
+        assertThat(response.getHeader("X-RateLimit-Limit")).isEqualTo("120");
+        assertThat(response.getHeader("X-RateLimit-Remaining")).isEqualTo("119");
     }
 
     @Test
-    @DisplayName("한도를 넘으면 429 로 끊는다")
+    @DisplayName("한도를 넘으면 429 와 Retry-After 로 끊는다")
     void blocksOverLimit() throws Exception {
-        when(valueOperations.increment(anyString())).thenReturn(9_999L);
+        when(counter.hit(anyString(), any())).thenReturn(usage(9_999));
 
         assertThat(interceptor.preHandle(request("/community/posts"), response, new Object())).isFalse();
         assertThat(response.getStatus()).isEqualTo(429);
+        assertThat(response.getHeader("Retry-After")).isEqualTo("42");
         assertThat(response.getContentAsString()).contains("RATE_LIMIT_EXCEEDED");
     }
 
     @Test
-    @DisplayName("Redis 연결이 끊겨도 요청은 통과시킨다")
-    void failsOpenOnRedisOutage() throws Exception {
-        when(valueOperations.increment(anyString()))
-                .thenThrow(new RedisConnectionFailureException("connection refused"));
+    @DisplayName("한도를 처음 넘는 순간만 감사 기록을 남긴다")
+    void auditsOnlyFirstOverflow() throws Exception {
+        when(counter.hit(anyString(), any())).thenReturn(usage(121), usage(122));
 
-        assertThat(interceptor.preHandle(request("/community/posts"), response, new Object())).isTrue();
-        assertThat(response.getStatus()).isEqualTo(200);
+        interceptor.preHandle(request("/community/posts"), response, new Object());
+        interceptor.preHandle(request("/community/posts"), new MockHttpServletResponse(), new Object());
+
+        verify(auditLogger, times(1)).record(eq(SecurityAuditLogger.Event.RATE_LIMITED), any());
     }
 
     @Test
-    @DisplayName("카운터 자체를 쓸 수 없는 상태(NPE 등)에서도 통과시킨다")
-    void failsOpenOnUnexpectedError() throws Exception {
-        when(redisTemplate.opsForValue()).thenReturn(null);
+    @DisplayName("카운터를 못 읽으면(Redis 장애) 통과시킨다")
+    void failsOpenWhenCounterUnavailable() throws Exception {
+        when(counter.hit(anyString(), any())).thenReturn(Optional.empty());
 
         assertThat(interceptor.preHandle(request("/community/posts"), response, new Object())).isTrue();
         assertThat(response.getStatus()).isEqualTo(200);
+        verify(auditLogger, never()).record(any(), any());
     }
 
     @Test
-    @DisplayName("TTL 조회가 실패해도 요청을 막지 않는다")
-    void failsOpenOnTtlLookupError() throws Exception {
-        when(valueOperations.increment(anyString())).thenReturn(1L);
-        when(redisTemplate.getExpire(anyString()))
-                .thenThrow(new RedisConnectionFailureException("connection refused"));
-
-        assertThat(interceptor.preHandle(request("/community/posts"), response, new Object())).isTrue();
-        assertThat(response.getStatus()).isEqualTo(200);
-    }
-
-    @Test
-    @DisplayName("로그인·가입 경로는 IP 기준 낮은 한도를 적용한다")
+    @DisplayName("로그인·가입 경로는 로그인 상태여도 IP 기준 낮은 한도를 적용한다")
     void sensitiveEndpointsUseIpKeyAndLowLimit() throws Exception {
         login("member@example.com");
-        when(valueOperations.increment(startsWith("ratelimit:ip:"))).thenReturn(1L);
+        when(counter.hit(startsWith("ratelimit:ip:"), any())).thenReturn(usage(1));
 
-        // 로그인한 상태여도 로그인/가입 경로는 IP 기준으로 센다.
         assertThat(interceptor.preHandle(request("/auth/login"), response, new Object())).isTrue();
         assertThat(response.getHeader("X-RateLimit-Limit")).isEqualTo("30");
     }
@@ -142,7 +134,7 @@ class RateLimitInterceptorTest {
     @DisplayName("인증 요청은 계정 기준으로 센다")
     void authenticatedRequestsUseUserKey() throws Exception {
         login("member@example.com");
-        when(valueOperations.increment(eq("ratelimit:user:member@example.com"))).thenReturn(1L);
+        when(counter.hit(eq("ratelimit:user:member@example.com"), eq(Duration.ofMinutes(1)))).thenReturn(usage(1));
 
         assertThat(interceptor.preHandle(request("/community/posts"), response, new Object())).isTrue();
         assertThat(response.getHeader("X-RateLimit-Limit")).isEqualTo("300");
@@ -151,18 +143,9 @@ class RateLimitInterceptorTest {
     @Test
     @DisplayName("미인증 요청은 IP 기준으로 센다")
     void anonymousRequestsUseIpKey() throws Exception {
-        when(valueOperations.increment(startsWith("ratelimit:ip:"))).thenReturn(1L);
+        when(counter.hit(eq("ratelimit:ip:203.0.113.10"), any())).thenReturn(usage(1));
 
         assertThat(interceptor.preHandle(request("/community/posts"), response, new Object())).isTrue();
         assertThat(response.getHeader("X-RateLimit-Limit")).isEqualTo("120");
-    }
-
-    @Test
-    @DisplayName("첫 요청에서만 만료 시간을 건다")
-    void setsExpiryOnlyOnFirstHit() throws Exception {
-        when(valueOperations.increment(anyString())).thenReturn(1L);
-        interceptor.preHandle(request("/community/posts"), response, new Object());
-
-        org.mockito.Mockito.verify(redisTemplate).expire(anyString(), any(Duration.class));
     }
 }

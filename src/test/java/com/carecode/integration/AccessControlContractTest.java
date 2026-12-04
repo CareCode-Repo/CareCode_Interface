@@ -76,6 +76,20 @@ class AccessControlContractTest {
     @Autowired
     com.carecode.domain.user.service.JwtService jwtService;
 
+    @org.junit.jupiter.api.Test
+    @DisplayName("모든 응답에 보안 헤더가 붙는다")
+    void securityHeaders() throws Exception {
+        MvcResult result = mockMvc.perform(get("/policies").secure(true)).andReturn();
+        var response = result.getResponse();
+
+        assertThat(response.getHeader("Content-Security-Policy")).contains("default-src 'none'").contains("frame-ancestors 'none'");
+        assertThat(response.getHeader("Strict-Transport-Security")).contains("max-age=31536000").contains("includeSubDomains");
+        assertThat(response.getHeader("X-Frame-Options")).isEqualTo("DENY");
+        assertThat(response.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+        assertThat(response.getHeader("Referrer-Policy")).isEqualTo("strict-origin-when-cross-origin");
+        assertThat(response.getHeader("Permissions-Policy")).contains("camera=()");
+    }
+
     /**
      * 로그인 전에도 보여야 하는 경로.
      *

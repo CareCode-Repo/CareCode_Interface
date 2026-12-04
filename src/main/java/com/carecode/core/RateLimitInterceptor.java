@@ -1,19 +1,20 @@
 package com.carecode.core;
 
+import com.carecode.core.ratelimit.RateLimitCounter;
+import com.carecode.core.security.audit.SecurityAuditLogger;
 import com.carecode.core.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 전 구간 기본 rate limit.
@@ -29,12 +30,12 @@ import java.util.List;
  * {@code @RateLimit} 으로 엔드포인트별 상한을 따로 건다.
  */
 @Component
-@Slf4j
 @RequiredArgsConstructor
 public class RateLimitInterceptor implements HandlerInterceptor {
 
-    private final StringRedisTemplate redisTemplate;
+    private final RateLimitCounter counter;
     private final ClientIpResolver clientIpResolver;
+    private final SecurityAuditLogger auditLogger;
 
     private static final String RATE_LIMIT_KEY_PREFIX = "ratelimit:";
     private static final int AUTHENTICATED_LIMIT    = 300;  // 인증 사용자 (userId 기준)
@@ -63,91 +64,44 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         String path = request.getRequestURI();
 
-        // 민감 공개 엔드포인트는 IP 기반 낮은 제한 유지
+        // 민감 공개 엔드포인트는 로그인 여부와 무관하게 IP 기준 낮은 한도
         if (isPublicSensitiveEndpoint(path)) {
-            return checkLimit("ip:" + getClientIp(request), PUBLIC_SENSITIVE_LIMIT, response);
+            return checkLimit("ip:" + clientIpResolver.resolve(request), PUBLIC_SENSITIVE_LIMIT, response);
         }
 
-        // 인증된 사용자 → userId 기반 (NAT 문제 없음)
-        String userId = resolveUserId();
-        if (userId != null) {
-            return checkLimit("user:" + userId, AUTHENTICATED_LIMIT, response);
+        // 인증된 사용자 → 계정 기준 (NAT 뒤 사용자들이 한도를 나눠 쓰지 않는다)
+        String principal = RateLimitCounter.currentPrincipal();
+        if (principal != null) {
+            return checkLimit("user:" + principal, AUTHENTICATED_LIMIT, response);
         }
 
-        // 미인증 → IP 기반
-        return checkLimit("ip:" + getClientIp(request), ANONYMOUS_LIMIT, response);
+        return checkLimit("ip:" + clientIpResolver.resolve(request), ANONYMOUS_LIMIT, response);
     }
 
     private boolean checkLimit(String keyBody, int limit, HttpServletResponse response) throws Exception {
-        String key = RATE_LIMIT_KEY_PREFIX + keyBody;
-
-        Long currentCount = incrementQuietly(key);
-        if (currentCount == null) {
+        var usage = counter.hit(RATE_LIMIT_KEY_PREFIX + keyBody, WINDOW_DURATION).orElse(null);
+        if (usage == null) {
             // 카운터를 못 읽었다. 제한을 걸 근거가 없으므로 통과시킨다(fail-open).
             return true;
         }
 
-        long count = currentCount;
-        if (count > limit) {
+        response.setHeader("X-RateLimit-Limit", String.valueOf(limit));
+        response.setHeader("X-RateLimit-Remaining", String.valueOf(Math.max(0, limit - usage.count())));
+        response.setHeader("X-RateLimit-Reset", String.valueOf(Instant.now().plus(usage.resetIn()).getEpochSecond()));
+
+        if (usage.exceeds(limit)) {
+            // 한도를 처음 넘는 순간만 남긴다. 넘은 뒤의 요청마다 쓰면 공격 트래픽이 그대로 로그 폭주가 된다.
+            if (usage.count() == limit + 1L) {
+                auditLogger.record(SecurityAuditLogger.Event.RATE_LIMITED,
+                        Map.of("scope", "global", "limit", limit, "key_type", keyBody.substring(0, keyBody.indexOf(':'))));
+            }
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+            response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(usage.retryAfterSeconds()));
             response.setContentType("application/json;charset=UTF-8");
             response.getWriter().write("{\"success\":false,\"message\":\"요청이 너무 많습니다. 잠시 후 다시 시도해주세요.\",\"errorCode\":\"RATE_LIMIT_EXCEEDED\"}");
             return false;
         }
-
-        writeRateLimitHeaders(response, key, limit, count);
         return true;
-    }
-
-    /**
-     * 카운터를 증가시키고 현재 값을 돌려준다. 실패하면 null.
-     *
-     * <p>Redis 장애가 전체 API 중단으로 번지면 안 된다. 예전에는 {@code DataAccessException}
-     * 만 잡았는데, 그 바깥에서 나는 실패(연결 팩토리가 없어 {@code opsForValue()} 가 null 이거나
-     * 직렬화 단계에서 나는 오류 등)는 그대로 500 이 됐다. 여기서는 어떤 런타임 실패든 통과시킨다.
-     */
-    private Long incrementQuietly(String key) {
-        try {
-            Long currentCount = redisTemplate.opsForValue().increment(key);
-            if (currentCount != null && currentCount == 1L) {
-                redisTemplate.expire(key, WINDOW_DURATION);
-            }
-            return currentCount;
-        } catch (RuntimeException e) {
-            log.error("Rate limit 확인 실패 - 제한을 건너뜁니다. key={}", key, e);
-            return null;
-        }
-    }
-
-    /** 남은 한도 안내 헤더. 이 조회가 실패해도 요청 자체는 막지 않는다. */
-    private void writeRateLimitHeaders(HttpServletResponse response, String key, int limit, long count) {
-        long ttlSeconds = 60;
-        try {
-            Long ttl = redisTemplate.getExpire(key);
-            if (ttl != null && ttl > 0) {
-                ttlSeconds = ttl;
-            }
-        } catch (RuntimeException e) {
-            log.debug("Rate limit TTL 조회 실패 - 기본값으로 헤더를 채웁니다. key={}", key);
-        }
-
-        response.setHeader("X-RateLimit-Limit", String.valueOf(limit));
-        response.setHeader("X-RateLimit-Remaining", String.valueOf(Math.max(0, limit - count)));
-        response.setHeader("X-RateLimit-Reset", String.valueOf((System.currentTimeMillis() / 1000) + ttlSeconds));
-    }
-
-    /** SecurityContext에서 인증된 사용자 ID 추출. 미인증이면 null. */
-    private String resolveUserId() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
-            return null;
-        }
-        return auth.getName();
-    }
-
-    /** 클라이언트 IP 추출. 프록시 헤더 신뢰 여부는 ClientIpResolver 가 설정에 따라 판단한다. */
-    private String getClientIp(HttpServletRequest request) {
-        return clientIpResolver.resolve(request);
     }
 
     /** 공개 API 중 민감한 엔드포인트 (낮은 rate limit 적용) */

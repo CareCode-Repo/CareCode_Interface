@@ -30,6 +30,8 @@
                     <logLevel/>
                     <message/>
                     <mdc/>
+                    <!-- StructuredArguments(kv·entries)를 JSON 필드로 펼친다. 보안 감사 로그(SECURITY_AUDIT)가 쓴다. -->
+                    <arguments/>
                     <stackTrace>
                         <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
                             <maxDepth>50</maxDepth>

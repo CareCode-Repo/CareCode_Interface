@@ -39,6 +39,11 @@ dependencies {
 
     implementation 'io.micrometer:micrometer-registry-prometheus'
 
+    // 외부 HTTP 호출(카카오·공공데이터·알림 웹훅): 커넥션 풀과 재시도는 HttpClient5, 장애 격리는 서킷브레이커.
+    implementation 'org.apache.httpcomponents.client5:httpclient5'
+    implementation 'io.github.resilience4j:resilience4j-circuitbreaker:2.2.0'
+    implementation 'io.github.resilience4j:resilience4j-micrometer:2.2.0'
+
     // S3 호환 오브젝트 스토리지. 엔드포인트를 설정으로 받으므로 AWS S3·MinIO·R2 에 같은 코드가 붙는다.
     // (netty 는 비동기 클라이언트용이다. 동기 클라이언트만 쓰므로 apache-client 하나로 충분하다.)
     implementation platform('software.amazon.awssdk:bom:2.28.29')

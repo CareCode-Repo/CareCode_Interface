@@ -1,5 +1,6 @@
 package com.carecode.domain.user.service.impl;
 
+import com.carecode.core.security.audit.SecurityAuditLogger;
 import com.carecode.core.exception.BusinessException;
 import com.carecode.core.exception.CareCodeException;
 import com.carecode.core.exception.CareServiceException;
@@ -34,6 +35,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtService jwtService;
     private final UserService userService;
     private final RefreshTokenStore refreshTokenStore;
+    private final SecurityAuditLogger auditLogger;
 
     @Override
     public TokenDto oAuthLoginOrRegister(String accessCode) {
@@ -105,7 +107,8 @@ public class AuthServiceImpl implements AuthService {
                     // 카카오로 들어왔을 때 그 계정에 붙고, 선점한 쪽이 비밀번호로 계속 들어와
                     // 주인이 입력한 자녀·건강기록을 볼 수 있었다.
                     if (!Boolean.TRUE.equals(user.getEmailVerified())) {
-                        log.warn("이메일 미인증 계정에 카카오 자동 연결 거부: userId={}", user.getUserId());
+                        auditLogger.record(SecurityAuditLogger.Event.SOCIAL_LINK_REFUSED,
+                                java.util.Map.of("provider", "kakao", "target", user.getId(), "reason", "email_unverified"));
                         throw new BusinessException(ErrorCode.USER_ALREADY_EXISTS,
                                 "같은 이메일로 가입된 계정이 있습니다. 이메일 로그인 후 이메일 인증을 마치면 카카오로 로그인할 수 있습니다.");
                     }
