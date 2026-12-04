@@ -1,6 +1,7 @@
 package com.carecode.domain.community.entity;
 
 import com.carecode.domain.user.entity.User;
+import org.hibernate.annotations.DynamicUpdate;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -13,6 +14,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 커뮤니티 게시글 엔티티 */
+// 바뀐 컬럼만 UPDATE 한다. 전체 컬럼을 쓰면 조회수·좋아요 수처럼 원자적 UPDATE 로 올린 값을
+// 처음 읽은 시점의 값으로 되돌린다(댓글 작성·리뷰 작성·동기화 upsert 경로).
+@DynamicUpdate
 @Entity
 @Table(name = "TBL_POST")
 @Getter

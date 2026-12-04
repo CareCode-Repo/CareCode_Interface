@@ -68,6 +68,11 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @Query("UPDATE Post p SET p.likeCount = (SELECT COUNT(pl) FROM PostLike pl WHERE pl.post.id = :postId) WHERE p.id = :postId")
     int syncLikeCount(@Param("postId") Long postId);
 
+    /** 댓글 수를 한 번의 UPDATE 로 다시 센다. 세고 나서 쓰면 동시 댓글끼리 서로 덮어쓴다. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Post p SET p.commentCount = (SELECT COUNT(c) FROM Comment c WHERE c.post.id = :postId AND c.isActive = true) WHERE p.id = :postId")
+    int syncCommentCount(@Param("postId") Long postId);
+
     /** 조회수를 DB 에서 원자적으로 증가시킨다 (lost update 방지). 숨김 글은 세지 않는다. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Post p SET p.viewCount = COALESCE(p.viewCount, 0) + 1 WHERE p.id = :postId AND p.isActive = true")

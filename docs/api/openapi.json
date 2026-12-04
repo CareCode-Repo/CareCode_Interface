@@ -1222,6 +1222,8 @@
             "type" : "string"
           },
           "message" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
             "type" : "string"
           },
           "sessionId" : {
@@ -1231,6 +1233,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "message" ],
         "type" : "object"
       },
       "ChatbotMessageResponse" : {
@@ -7927,43 +7930,6 @@
         "tags" : [ "인증" ]
       }
     },
-    "/auth/verify" : {
-      "get" : {
-        "description" : "이메일 인증 토큰을 검증",
-        "operationId" : "verifyEmail",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "token",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiSuccess"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "이메일 인증",
-        "tags" : [ "인증" ]
-      }
-    },
     "/auth/verify-code" : {
       "post" : {
         "description" : "발송된 인증 코드를 검증",
@@ -11552,54 +11518,6 @@
           }
         },
         "summary" : "시설 상세 조회",
-        "tags" : [ "육아 시설" ]
-      }
-    },
-    "/facilities/{id}/rating" : {
-      "post" : {
-        "description" : "특정 시설의 평점을 업데이트",
-        "operationId" : "updateRating",
-        "parameters" : [ {
-          "description" : "시설 ID",
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "평점 (0.0 ~ 5.0)",
-          "in" : "query",
-          "name" : "rating",
-          "required" : true,
-          "schema" : {
-            "format" : "double",
-            "type" : "number"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiSuccess"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "시설 평점 업데이트",
         "tags" : [ "육아 시설" ]
       }
     },

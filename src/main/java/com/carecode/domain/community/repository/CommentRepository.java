@@ -31,7 +31,4 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     @Query("SELECT c FROM Comment c WHERE c.post.id = :postId AND c.isActive = true ORDER BY c.createdAt ASC")
     List<Comment> findActiveTreeByPostId(@Param("postId") Long postId);
 
-    // 게시글의 댓글 수 조회
-    @Query("SELECT COUNT(c) FROM Comment c WHERE c.post.id = :postId AND c.isActive = true")
-    long countByPostId(@Param("postId") Long postId);
 }

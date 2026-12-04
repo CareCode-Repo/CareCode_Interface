@@ -110,6 +110,19 @@ class CareFacilityBookingServiceTest {
     }
 
     @Test
+    @DisplayName("겹침을 세기 전에 시설 행을 잠가 같은 시설의 예약 검증을 하나씩 진행한다")
+    void locksFacilityBeforeCountingOverlaps() {
+        when(bookingRepository.countOverlappingBookings(eq(FACILITY_ID), any(), any(), isNull()))
+                .thenReturn(0L);
+
+        bookingService.createBooking(FACILITY_ID, futureRequest(), USER_ID);
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(careFacilityRepository, bookingRepository);
+        order.verify(careFacilityRepository).lockById(FACILITY_ID);
+        order.verify(bookingRepository).countOverlappingBookings(eq(FACILITY_ID), any(), any(), isNull());
+    }
+
+    @Test
     @DisplayName("종료 시각이 시작 시각보다 빠르면 거부한다")
     void rejectsInvertedInterval() {
         CreateBookingRequest request = futureRequest();

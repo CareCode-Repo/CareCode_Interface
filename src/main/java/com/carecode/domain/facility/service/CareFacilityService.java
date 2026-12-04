@@ -1,5 +1,8 @@
 package com.carecode.domain.facility.service;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import com.carecode.core.annotation.LogExecutionTime;
 import com.carecode.core.util.BoundingBox;
@@ -51,6 +54,8 @@ public class CareFacilityService {
     private final UserRepository userRepository;
     private final CareFacilityMapper careFacilityMapper;
     private final FullTextSearchSupport fullTextSearchSupport;
+    /** 캐시를 끈 환경(테스트 등)에는 CacheManager 가 없다. */
+    private final ObjectProvider<CacheManager> cacheManager;
 
     // 돌봄 시설 목록 조회
 
@@ -221,23 +226,6 @@ public class CareFacilityService {
         }
     }
 
-    // 돌봄 시설 평점 업데이트
-    @Transactional
-    public void updateRating(Long facilityId, Double rating) {
-        CareFacility facility = careFacilityRepository.findById(facilityId)
-                .orElseThrow(() -> new CareFacilityNotFoundException("돌봄 시설을 찾을 수 없습니다: " + facilityId));
-        
-        // 평점 계산 로직 (기존 평점과 새로운 평점의 가중 평균)
-        double currentRating = facility.getRating() != null ? facility.getRating() : 0.0;
-        int reviewCount = facility.getReviewCount() != null ? facility.getReviewCount() : 0;
-        
-        double newRating = ((currentRating * reviewCount) + rating) / (reviewCount + 1);
-        
-        facility.setRating(newRating);
-        facility.setReviewCount(reviewCount + 1);
-        careFacilityRepository.save(facility);
-    }
-
     // 돌봄 시설 통계 조회
     @LogExecutionTime
     public CareFacilityStatsResponse getFacilityStats() {
@@ -363,15 +351,7 @@ public class CareFacilityService {
                 .build();
         Review savedReview = reviewRepository.save(review);
 
-        long reviewCount = reviewRepository.countByCareFacility(facility);
-        double avgRating = reviewRepository.findByCareFacilityOrderByCreatedAtDesc(facility).stream()
-                .mapToInt(Review::getRating)
-                .average()
-                .orElse(0.0);
-        facility.setReviewCount((int) reviewCount);
-        facility.setRating(avgRating);
-        careFacilityRepository.save(facility);
-
+        refreshRating(facilityId);
         return toReviewResponse(savedReview);
     }
 
@@ -382,7 +362,9 @@ public class CareFacilityService {
         Review review = reviewRepository.findByIdAndUser(reviewId, user)
                 .orElseThrow(() -> new IllegalArgumentException("리뷰를 찾을 수 없거나 권한이 없습니다."));
         review.updateReview(request.getRating(), request.getContent());
-        return toReviewResponse(reviewRepository.save(review));
+        ReviewResponse response = toReviewResponse(reviewRepository.save(review));
+        refreshRating(review.getCareFacility().getId());
+        return response;
     }
 
     @Transactional
@@ -391,7 +373,26 @@ public class CareFacilityService {
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
         Review review = reviewRepository.findByIdAndUser(reviewId, user)
                 .orElseThrow(() -> new IllegalArgumentException("리뷰를 찾을 수 없거나 권한이 없습니다."));
+        Long facilityId = review.getCareFacility().getId();
         reviewRepository.delete(review);
+        refreshRating(facilityId);
+    }
+
+    /**
+     * 시설 평점·리뷰 수를 리뷰 테이블에서 다시 계산한다.
+     *
+     * <p>예전에는 리뷰 작성 때만 갱신했고(수정·삭제는 반영되지 않았다), 평균을 내려고 리뷰를
+     * 전부 메모리로 읽은 뒤 시설 엔티티 전체를 다시 저장했다. 그 사이 조회수 증가 같은 다른
+     * 갱신이 덮어써졌다. 집계와 갱신을 한 UPDATE 로 처리하고, 상세 캐시를 비운다.
+     */
+    private void refreshRating(Long facilityId) {
+        careFacilityRepository.refreshRatingFromReviews(facilityId);
+        cacheManager.ifAvailable(manager -> {
+            Cache cache = manager.getCache("careFacility");
+            if (cache != null) {
+                cache.evict(facilityId);
+            }
+        });
     }
 
     private ReviewResponse toReviewResponse(Review review) {

@@ -204,41 +204,27 @@ public class CommunityService {
 
     // 댓글 작성
     public CommunityCommentResponse createComment(Long postId, CommunityCreateCommentRequest request) {
-        log.info("댓글 작성 - 게시글 ID: {}, 부모 댓글 ID: {}", postId, request.getParentCommentId());
-        try {
-            Post post = postRepository.findById(postId)
-                    .orElseThrow(() -> new ResourceNotFoundException("게시글을 찾을 수 없습니다. ID: " + postId));
-            
-            // 현재 인증된 사용자 가져오기
-            User author = getCurrentUser();
-            
-            Comment parentComment = null;
-            if (request.getParentCommentId() != null) {
-                parentComment = commentRepository.findById(request.getParentCommentId())
-                        .orElseThrow(() -> new ResourceNotFoundException("부모 댓글을 찾을 수 없습니다. ID: " + request.getParentCommentId()));
-            }
-            
-            Comment comment = Comment.builder()
-                    .post(post)
-                    .content(request.getContent())
-                    .author(author)
-                    .authorName(author.getName())
-                    .parentComment(parentComment)
-                    .build();
-            
-            Comment savedComment = commentRepository.save(comment);
-            
-            // 게시글의 댓글 수 업데이트
-            post.setCommentCount((int) commentRepository.countByPostId(postId));
-            postRepository.save(post);
-            
-            return communityMapper.toCommentResponse(savedComment);
-        } catch (ResourceNotFoundException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("댓글 작성 중 오류 발생: {}", e.getMessage());
-            throw new CareServiceException("댓글을 작성하는 중 오류가 발생했습니다.");
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new ResourceNotFoundException("게시글을 찾을 수 없습니다. ID: " + postId));
+        User author = getCurrentUser();
+
+        Comment parentComment = null;
+        if (request.getParentCommentId() != null) {
+            parentComment = commentRepository.findById(request.getParentCommentId())
+                    .orElseThrow(() -> new ResourceNotFoundException("부모 댓글을 찾을 수 없습니다. ID: " + request.getParentCommentId()));
         }
+
+        Comment savedComment = commentRepository.save(Comment.builder()
+                .post(post)
+                .content(request.getContent())
+                .author(author)
+                .authorName(author.getName())
+                .parentComment(parentComment)
+                .build());
+        CommunityCommentResponse response = communityMapper.toCommentResponse(savedComment);
+
+        postRepository.syncCommentCount(postId);
+        return response;
     }
 
     // 댓글 수정
@@ -263,13 +249,7 @@ public class CommunityService {
 
         Long postId = comment.getPost().getId();
         commentRepository.delete(comment);
-
-        // 게시글의 댓글 수 업데이트
-        Post post = postRepository.findById(postId).orElse(null);
-        if (post != null) {
-            post.setCommentCount((int) commentRepository.countByPostId(postId));
-            postRepository.save(post);
-        }
+        postRepository.syncCommentCount(postId);
     }
     
     // ==========

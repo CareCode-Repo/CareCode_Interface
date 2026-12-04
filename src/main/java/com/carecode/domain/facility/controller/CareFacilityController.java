@@ -176,17 +176,6 @@ public class CareFacilityController extends BaseController {
         return ResponseEntity.ok(ApiSuccess.builder().timestamp(new Date()).message(SUCCESS_MESSAGE).build());
     }
     
-    // 시설 평점 업데이트
-    @PostMapping("/{id}/rating")
-    @LogExecutionTime
-    @Operation(summary = "시설 평점 업데이트", description = "특정 시설의 평점을 업데이트")
-    public ResponseEntity<ApiSuccess> updateRating(@Parameter(description = "시설 ID", required = true) @PathVariable Long id,
-                                                   @Parameter(description = "평점 (0.0 ~ 5.0)", required = true) @RequestParam Double rating) {
-
-        careFacilityFacade.updateRating(id, rating);
-
-        return ResponseEntity.ok(ApiSuccess.builder().timestamp(new Date()).message(SUCCESS_MESSAGE).build());
-    }
     
     // 시설 통계 조회
     @GetMapping("/statistics")

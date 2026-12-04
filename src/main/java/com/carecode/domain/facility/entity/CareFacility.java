@@ -1,5 +1,6 @@
 package com.carecode.domain.facility.entity;
 
+import org.hibernate.annotations.DynamicUpdate;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -12,6 +13,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 육아 시설 엔티티 어린이집, 유치원 등 육아 관련 시설 정보를 관리 */
+// 바뀐 컬럼만 UPDATE 한다. 전체 컬럼을 쓰면 조회수·좋아요 수처럼 원자적 UPDATE 로 올린 값을
+// 처음 읽은 시점의 값으로 되돌린다(댓글 작성·리뷰 작성·동기화 upsert 경로).
+@DynamicUpdate
 @Entity
 @Table(name = "TBL_CARE_FACILITIES")
 @Getter

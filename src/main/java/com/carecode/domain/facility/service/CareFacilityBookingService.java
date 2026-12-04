@@ -244,6 +244,7 @@ public class CareFacilityBookingService {
             throw new CareServiceException("과거 시간으로는 예약할 수 없습니다.");
         }
 
+        careFacilityRepository.lockById(facility.getId());
         long overlapping = bookingRepository.countOverlappingBookings(
                 facility.getId(), startTime, endTime, excludeBookingId);
 
