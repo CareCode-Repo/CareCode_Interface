@@ -11,9 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
@@ -45,9 +45,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @SpringBootTest(
         classes = CareCodeApplication.class,
         properties = {
-                "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration",
+                "spring.autoconfigure.exclude=org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration,"
+                        + "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration,"
+                        + "org.springframework.boot.mail.autoconfigure.MailSenderAutoConfiguration",
                 "spring.cache.type=none",
                 "spring.datasource.url=jdbc:h2:mem:carecode_kakao;MODE=MySQL;DB_CLOSE_DELAY=-1",
                 "spring.datasource.driver-class-name=org.h2.Driver",
@@ -72,9 +72,9 @@ class KakaoRegistrationCompletionTest {
 
     private static final String EMAIL = "kakao-newbie@example.com";
 
-    @MockBean RedisConnectionFactory redisConnectionFactory;
-    @MockBean StringRedisTemplate stringRedisTemplate;
-    @MockBean JavaMailSender javaMailSender;
+    @MockitoBean RedisConnectionFactory redisConnectionFactory;
+    @MockitoBean StringRedisTemplate stringRedisTemplate;
+    @MockitoBean JavaMailSender javaMailSender;
 
     @Autowired MockMvc mockMvc;
     @Autowired JwtService jwtService;

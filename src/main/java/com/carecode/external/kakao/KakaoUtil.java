@@ -1,8 +1,9 @@
 package com.carecode.external.kakao;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -43,8 +44,11 @@ public class KakaoUtil {
     // 카카오 리다이렉트 주소는 kakao.redirect-uri 하나로 관리한다.
 
     // ObjectMapper 설정 - 알 수 없는 필드 무시
-    private final ObjectMapper objectMapper = new ObjectMapper()
-        .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private final ObjectMapper objectMapper = JsonMapper.builder()
+        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        // Jackson 3 기본값은 빠진 원시 타입 필드를 오류로 본다. 카카오 응답은 항목이 자주 빠진다.
+        .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+        .build();
 
     /** 카카오 로그인 동의 화면 URL (프론트 리다이렉트용). #redirectUri는 카카오 개발자 콘솔에 등록된 값과 동일해야 합니다. */
     public String buildAuthorizationUrl() {
@@ -108,7 +112,7 @@ public class KakaoUtil {
         } catch (RestClientException e) {
             log.error("카카오 토큰 요청 중 네트워크 오류: {}", e.getMessage());
             throw new RuntimeException("카카오 서버 연결 실패: " + e.getMessage());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("카카오 토큰 응답 파싱 오류: {}", e.getMessage());
             throw new RuntimeException("카카오 토큰 응답 파싱 실패: " + e.getMessage());
         } catch (Exception e) {
@@ -156,7 +160,7 @@ public class KakaoUtil {
         } catch (RestClientException e) {
             log.error("카카오 프로필 요청 중 네트워크 오류: {}", e.getMessage());
             throw new RuntimeException("카카오 서버 연결 실패: " + e.getMessage());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("카카오 프로필 응답 파싱 오류: {}", e.getMessage());
             throw new RuntimeException("카카오 프로필 응답 파싱 실패: " + e.getMessage());
         } catch (Exception e) {

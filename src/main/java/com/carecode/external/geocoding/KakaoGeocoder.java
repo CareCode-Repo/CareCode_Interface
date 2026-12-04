@@ -1,7 +1,7 @@
 package com.carecode.external.geocoding;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -54,7 +54,7 @@ public class KakaoGeocoder implements Geocoder {
         }
 
         try {
-            String url = UriComponentsBuilder.fromHttpUrl(SEARCH_URL)
+            String url = UriComponentsBuilder.fromUriString(SEARCH_URL)
                     .queryParam("query", address.trim())
                     .queryParam("size", 1)
                     .encode(StandardCharsets.UTF_8)

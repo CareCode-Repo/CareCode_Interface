@@ -1,7 +1,7 @@
 package com.carecode.external.publicdata.sync;
 
 import com.carecode.external.publicdata.provider.PublicDataProvider;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import lombok.Builder;
 import lombok.Getter;
 

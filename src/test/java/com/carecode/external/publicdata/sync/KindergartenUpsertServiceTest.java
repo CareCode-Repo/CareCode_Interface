@@ -3,8 +3,9 @@ package com.carecode.external.publicdata.sync;
 import com.carecode.domain.facility.entity.CareFacility;
 import com.carecode.domain.facility.entity.FacilityType;
 import com.carecode.domain.facility.repository.CareFacilityRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,7 @@ class KindergartenUpsertServiceTest {
              "mixfpcnt":"0","spcnfpcnt":"0","lttdcdnt":"37.5806","lngtcdnt":"126.9662"}
             """;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
     private CareFacilityRepository repository;
     private KindergartenUpsertService service;
 

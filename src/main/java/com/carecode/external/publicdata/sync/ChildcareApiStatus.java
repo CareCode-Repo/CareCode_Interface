@@ -1,6 +1,6 @@
 package com.carecode.external.publicdata.sync;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * 보육통합정보 API 응답 코드 (명세서 v1.0 기준).

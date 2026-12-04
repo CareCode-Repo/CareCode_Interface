@@ -47,7 +47,7 @@ public class DataGoKrProvider implements PublicDataProvider {
         }
 
         UriComponentsBuilder builder = UriComponentsBuilder
-                .fromHttpUrl(toAbsoluteUrl(resource))
+                .fromUriString(toAbsoluteUrl(resource))
                 .queryParam("pageNo", pageNo)
                 .queryParam("numOfRows", numOfRows);
 

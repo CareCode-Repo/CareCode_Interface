@@ -10,15 +10,15 @@ import com.carecode.domain.user.entity.UserRole;
 import com.carecode.domain.user.repository.ChildRepository;
 import com.carecode.domain.user.repository.UserRepository;
 import com.carecode.domain.user.service.JwtService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -37,9 +37,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @SpringBootTest(
         classes = CareCodeApplication.class,
         properties = {
-                "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration",
+                "spring.autoconfigure.exclude=org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration,"
+                        + "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration,"
+                        + "org.springframework.boot.mail.autoconfigure.MailSenderAutoConfiguration",
                 "spring.cache.type=none",
                 "spring.datasource.url=jdbc:h2:mem:carecode_child_timeline;MODE=MySQL;DB_CLOSE_DELAY=-1",
                 "spring.datasource.driver-class-name=org.h2.Driver",
@@ -62,9 +62,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @DisplayName("아이 타임라인 계약")
 class ChildTimelineContractTest {
 
-    @MockBean RedisConnectionFactory redisConnectionFactory;
-    @MockBean StringRedisTemplate stringRedisTemplate;
-    @MockBean JavaMailSender javaMailSender;
+    @MockitoBean RedisConnectionFactory redisConnectionFactory;
+    @MockitoBean StringRedisTemplate stringRedisTemplate;
+    @MockitoBean JavaMailSender javaMailSender;
 
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
@@ -124,11 +124,11 @@ class ChildTimelineContractTest {
         assertThat(timeline.path("items").isArray()).isTrue();
         assertThat(timeline.path("items")).isNotEmpty();
 
-        var types = timeline.path("items").findValuesAsText("type");
+        var types = timeline.path("items").findValuesAsString("type");
         assertThat(types).contains("VACCINATION", "CHECKUP", "NEW_TERM");
 
         // 날짜순인지 확인. 화면이 그대로 그리므로 정렬이 계약이다.
-        var dates = timeline.path("items").findValuesAsText("date");
+        var dates = timeline.path("items").findValuesAsString("date");
         assertThat(dates).isSorted();
 
         // 놓친 항목 수가 함께 온다 (배지용).

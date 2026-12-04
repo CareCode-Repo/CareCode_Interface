@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -36,9 +36,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(
         classes = CareCodeApplication.class,
         properties = {
-                "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration",
+                "spring.autoconfigure.exclude=org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration,"
+                        + "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration,"
+                        + "org.springframework.boot.mail.autoconfigure.MailSenderAutoConfiguration",
                 "spring.cache.type=none",
                 "spring.datasource.url=jdbc:h2:mem:live;MODE=MySQL;DB_CLOSE_DELAY=-1",
                 "spring.datasource.driver-class-name=org.h2.Driver",
@@ -61,9 +61,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("공공데이터 실연동 점검")
 class LivePublicDataSyncTest {
 
-    @MockBean private RedisConnectionFactory redisConnectionFactory;
-    @MockBean private StringRedisTemplate stringRedisTemplate;
-    @MockBean private JavaMailSender javaMailSender;
+    @MockitoBean private RedisConnectionFactory redisConnectionFactory;
+    @MockitoBean private StringRedisTemplate stringRedisTemplate;
+    @MockitoBean private JavaMailSender javaMailSender;
 
     @Autowired private KindergartenSyncService kindergartenSync;
     @Autowired private NationwideChildcareFacilitySyncService childcareSync;

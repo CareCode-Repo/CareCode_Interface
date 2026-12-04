@@ -21,7 +21,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -282,7 +282,8 @@ public class SecurityConfig {
             // 기본 헤더(X-Content-Type-Options: nosniff, Cache-Control: no-store 등)는 그대로 두고 더한다.
             .headers(headers -> {
                 RequestMatcher swagger = new OrRequestMatcher(
-                        new AntPathRequestMatcher("/swagger-ui/**"), new AntPathRequestMatcher("/swagger-ui.html"));
+                        PathPatternRequestMatcher.withDefaults().matcher("/swagger-ui/**"),
+                        PathPatternRequestMatcher.withDefaults().matcher("/swagger-ui.html"));
                 headers
                     // 예전에는 H2 콘솔 때문에 sameOrigin 이었다. H2 콘솔은 없다.
                     .frameOptions(frameOptions -> frameOptions.deny())

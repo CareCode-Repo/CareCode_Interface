@@ -2,7 +2,7 @@ package com.carecode.external.publicdata.sync;
 
 import com.carecode.domain.health.entity.Hospital;
 import com.carecode.domain.health.repository.HospitalRepository;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

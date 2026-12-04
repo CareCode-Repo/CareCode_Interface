@@ -1,8 +1,8 @@
 package com.carecode.external.publicdata.sync;
 
 import com.carecode.external.publicdata.XmlResponseParser;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -99,7 +99,7 @@ public class PagedSyncTemplate {
             return;
         }
         List<String> names = new ArrayList<>();
-        firstRow.fieldNames().forEachRemaining(names::add);
+        names.addAll(firstRow.propertyNames());
         log.debug("{} 응답 필드: {}", label, names);
     }
 

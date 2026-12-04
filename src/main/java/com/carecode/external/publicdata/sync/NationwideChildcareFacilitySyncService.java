@@ -2,7 +2,7 @@ package com.carecode.external.publicdata.sync;
 
 import com.carecode.external.publicdata.XmlResponseParser;
 import com.carecode.external.publicdata.provider.ChildcarePortalProvider;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
