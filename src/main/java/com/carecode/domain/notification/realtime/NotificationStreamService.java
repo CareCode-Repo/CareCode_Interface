@@ -3,6 +3,7 @@ package com.carecode.domain.notification.realtime;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -24,8 +25,8 @@ import java.util.concurrent.ConcurrentLinkedDeque;
  * <p>WebSocket 이 아니라 SSE 를 쓰는 이유: 알림은 서버에서 클라이언트로 가는 한 방향이다. SSE 는 평범한 HTTP 라
  * 기존 JWT 필터·CORS·접근제어가 그대로 적용되고, 프록시·로드밸런서 설정도 따로 필요 없다.
  *
- * <p>한계: 연결을 이 인스턴스 메모리에 둔다. 지금 운영은 단일 인스턴스라 충분하다. 여러 대로 늘리면
- * Redis pub/sub 로 이벤트를 모든 인스턴스에 퍼뜨려야 한다 ({@code docs/features/realtime-notifications.md}).
+ * <p>연결은 이 인스턴스 메모리에 둔다. 서버가 여러 대일 때는 {@link NotificationFanout} 이 알림을 모든 인스턴스로
+ * 퍼뜨리고, 각 인스턴스가 자기 연결로만 보낸다.
  */
 @Slf4j
 @Service
@@ -34,13 +35,16 @@ public class NotificationStreamService {
     private final Map<Long, Deque<SseEmitter>> emitters = new ConcurrentHashMap<>();
     private final long timeoutMillis;
     private final int maxConnectionsPerUser;
+    private final ObjectProvider<NotificationFanout> fanout;
 
     public NotificationStreamService(
             @Value("${app.notification.stream.timeout-millis:1800000}") long timeoutMillis,
             @Value("${app.notification.stream.max-connections-per-user:5}") int maxConnectionsPerUser,
-            MeterRegistry meterRegistry) {
+            MeterRegistry meterRegistry,
+            ObjectProvider<NotificationFanout> fanout) {
         this.timeoutMillis = timeoutMillis;
         this.maxConnectionsPerUser = maxConnectionsPerUser;
+        this.fanout = fanout;
         Gauge.builder("carecode.notification.stream.connections", this, NotificationStreamService::connectionCount)
                 .description("열려 있는 알림 실시간(SSE) 연결 수")
                 .register(meterRegistry);
@@ -74,6 +78,15 @@ public class NotificationStreamService {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onNotificationCreated(NotificationCreatedEvent event) {
+        NotificationFanout bus = fanout.getIfAvailable();
+        if (bus != null && bus.publish(event)) {
+            return; // 이 인스턴스도 채널에서 받아 보낸다.
+        }
+        deliverLocally(event);
+    }
+
+    /** 이 인스턴스에 붙은 연결로만 보낸다. */
+    void deliverLocally(NotificationCreatedEvent event) {
         Deque<SseEmitter> userEmitters = emitters.get(event.userDbId());
         if (userEmitters == null || userEmitters.isEmpty()) {
             return;

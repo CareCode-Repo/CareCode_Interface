@@ -61,6 +61,8 @@
     <logger name="com.carecode" level="INFO"/>
     <logger name="org.springframework" level="WARN"/>
     <logger name="org.hibernate" level="WARN"/>
+    <!-- hibernate.session.events.log.LOG_QUERIES_SLOWER_THAN_MS 를 넘긴 쿼리. 위의 WARN 에 묻히지 않게 따로 연다. -->
+    <logger name="org.hibernate.SQL_SLOW" level="INFO"/>
     <logger name="org.springframework.security" level="WARN"/>
     
     <!-- 개발 환경에서만 상세 로깅 -->

@@ -1,5 +1,7 @@
 package com.carecode.domain.policy.service;
 
+import com.carecode.core.config.CacheNames;
+import com.carecode.core.counter.ViewCountBuffer;
 import org.springframework.cache.annotation.Cacheable;
 import com.carecode.core.annotation.LogExecutionTime;
 import com.carecode.core.exception.PolicyNotFoundException;
@@ -37,6 +39,7 @@ import java.util.stream.Collectors;
 public class PolicyService {
 
     private final PolicyRepository policyRepository;
+    private final ViewCountBuffer viewCountBuffer;
     private final PolicyBookmarkRepository policyBookmarkRepository;
     private final UserRepository userRepository;
     private final PolicyMapper policyMapper;
@@ -56,7 +59,7 @@ public class PolicyService {
 
     // 정책 상세 조회
     @LogExecutionTime
-    @Cacheable(cacheNames = "policy", key = "#policyId")
+    @Cacheable(cacheNames = CacheNames.POLICY, key = "#policyId")
     public PolicyDto getPolicyById(Long policyId) {
         log.info("정책 상세 조회: 정책ID={}", policyId);
         
@@ -153,6 +156,8 @@ public class PolicyService {
 
     // 인기 정책 조회 (우선순위 기준)
     @LogExecutionTime
+    @Cacheable(cacheNames = CacheNames.POLICY_LISTS, key = "'popular:' + #limit",
+            condition = "#limit <= T(com.carecode.core.config.CacheNames).MAX_CACHED_LIST_SIZE")
     public List<PolicyDto> getPopularPolicies(int limit) {
         log.info("인기 정책 조회: 제한={}", limit);
         
@@ -165,6 +170,8 @@ public class PolicyService {
 
     // 최신 정책 조회
     @LogExecutionTime
+    @Cacheable(cacheNames = CacheNames.POLICY_LISTS, key = "'latest:' + #limit",
+            condition = "#limit <= T(com.carecode.core.config.CacheNames).MAX_CACHED_LIST_SIZE")
     public List<PolicyDto> getLatestPolicies(int limit) {
         log.info("최신 정책 조회: 제한={}", limit);
         
@@ -178,15 +185,18 @@ public class PolicyService {
     @Transactional
     public void incrementViewCount(Long policyId) {
         log.info("정책 조회수 증가: 정책ID={}", policyId);
-        // DB 에서 원자적으로 증가시킨다. 갱신된 행이 없으면 존재하지 않는 정책이다.
-        int updated = policyRepository.incrementViewCount(policyId);
-        if (updated == 0) {
+        if (!policyRepository.existsById(policyId)) {
             throw new PolicyNotFoundException("정책을 찾을 수 없습니다: " + policyId);
+        }
+        // Redis 에 모았다가 1분마다 DB 에 더한다. Redis 를 못 쓰면 바로 더한다.
+        if (viewCountBuffer.increment(PolicyViewCountSink.TYPE, policyId).isEmpty()) {
+            policyRepository.addViewCount(policyId, 1);
         }
     }
 
     // 정책 카테고리 목록 조회
     @LogExecutionTime
+    @Cacheable(cacheNames = CacheNames.POLICY_LISTS, key = "'categories'")
     public List<String> getPolicyCategories() {
         log.info("정책 카테고리 목록 조회");
         // 전체 정책을 메모리로 올려 distinct 하던 것을 DB DISTINCT 쿼리로 대체
@@ -195,6 +205,7 @@ public class PolicyService {
 
     // 정책 통계 조회
     @LogExecutionTime
+    @Cacheable(cacheNames = CacheNames.STATISTICS, key = "'policy'")
     public PolicyStatsSimpleResponse getPolicyStats() {
         long totalPolicies = policyRepository.count();
         long totalViews = policyRepository.getTotalViewCount();

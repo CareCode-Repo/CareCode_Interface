@@ -3,6 +3,8 @@ package com.carecode.core.ops.sync;
 import com.carecode.core.ops.OperationalAlerter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -18,6 +20,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
+@ConditionalOnProperty(name = "app.scheduler.batch.enabled", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor
 public class SyncFreshnessScheduler {
 
@@ -31,6 +34,7 @@ public class SyncFreshnessScheduler {
     private final OperationalAlerter alerter;
 
     @Scheduled(cron = "${app.scheduler.freshness.cron:0 0 11 * * *}", zone = "Asia/Seoul")
+    @SchedulerLock(name = "SyncFreshnessScheduler.checkFreshness", lockAtMostFor = "PT30M", lockAtLeastFor = "PT1M")
     public void checkFreshness() {
         List<SyncFreshnessService.JobFreshness> stale = freshnessService.describeAll().stream()
                 .filter(SyncFreshnessService.JobFreshness::isStale)

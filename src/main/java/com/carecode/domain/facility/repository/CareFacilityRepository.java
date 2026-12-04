@@ -74,19 +74,6 @@ public interface CareFacilityRepository extends JpaRepository<CareFacility, Long
            "(cf.name LIKE %:keyword% OR cf.address LIKE %:keyword%)")
     List<CareFacility> searchByKeyword(@Param("keyword") String keyword);
 
-    // 거리 기반 시설 검색 (위도/경도 기준)
-    @Query(value = "SELECT cf.*, " +
-           "(6371 * acos(cos(radians(:latitude)) * cos(radians(cf.latitude)) * " +
-           "cos(radians(cf.longitude) - radians(:longitude)) + " +
-           "sin(radians(:latitude)) * sin(radians(cf.latitude)))) AS distance " +
-           "FROM care_facilities cf " +
-           "WHERE cf.is_active = true " +
-           "HAVING distance <= :radiusKm " +
-           "ORDER BY distance", nativeQuery = true)
-    List<CareFacility> findByLocationAndRadius(@Param("latitude") Double latitude,
-                                              @Param("longitude") Double longitude,
-                                              @Param("radiusKm") Double radiusKm);
-
     // 복합 조건으로 시설 검색
     @Query("SELECT cf FROM CareFacility cf WHERE cf.isActive = true " +
            "AND (:facilityType IS NULL OR cf.facilityType = :facilityType) " +
@@ -194,10 +181,10 @@ public interface CareFacilityRepository extends JpaRepository<CareFacility, Long
     @Query("SELECT cf FROM CareFacility cf LEFT JOIN FETCH cf.reviews WHERE cf.id = :id")
     Optional<CareFacility> findByIdWithReviews(@Param("id") Long id);
 
-    /** 조회수를 DB 에서 원자적으로 증가시킨다 (lost update 방지). */
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE CareFacility cf SET cf.viewCount = COALESCE(cf.viewCount, 0) + 1 WHERE cf.id = :facilityId")
-    int incrementViewCount(@Param("facilityId") Long facilityId);
+    /** 조회수를 DB 에서 원자적으로 더한다 (lost update 방지). 조회수 버퍼가 모은 값을 반영할 때 쓴다. */
+    @Modifying
+    @Query("UPDATE CareFacility cf SET cf.viewCount = COALESCE(cf.viewCount, 0) + :delta WHERE cf.id = :facilityId")
+    int addViewCount(@Param("facilityId") Long facilityId, @Param("delta") long delta);
 
     /**
      * 시설 행을 쓰기 잠금으로 읽는다. 예약 검증을 시설 단위로 줄 세우는 데 쓴다.

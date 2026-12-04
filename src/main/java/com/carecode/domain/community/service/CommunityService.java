@@ -1,5 +1,6 @@
 package com.carecode.domain.community.service;
 
+import com.carecode.core.counter.ViewCountBuffer;
 import com.carecode.core.exception.CareServiceException;
 import com.carecode.core.exception.CommentAccessDeniedException;
 import com.carecode.core.exception.PostAccessDeniedException;
@@ -52,6 +53,7 @@ import org.springframework.data.domain.Sort;
 public class CommunityService {
     
     private final PostRepository postRepository;
+    private final ViewCountBuffer viewCountBuffer;
     private final CommentRepository commentRepository;
     private final TagRepository tagRepository;
     private final UserRepository userRepository;
@@ -101,22 +103,25 @@ public class CommunityService {
      *
      * <p>숨김 처리된 글은 ID 를 알아도 열리지 않아야 한다. 목록에서만 감추고 상세를 열어두면
      * 링크가 이미 퍼진 글에 대해서는 숨김이 아무 효과가 없다.
-     * (increment 쿼리 자체가 isActive 조건을 갖고 있어 숨김 글은 조회수도 오르지 않는다.)
+     * 숨김 글은 여기서 404 가 되므로 조회수도 오르지 않는다.
      */
     public CommunityPostDetailResponse getPostById(Long postId) {
         log.info("게시글 상세 조회 - 게시글 ID: {}", postId);
 
-        // 조회수는 DB 에서 원자적으로 증가시킨다 (동시 조회 시 증가분 유실 방지).
-        int updated = postRepository.incrementViewCount(postId);
-        if (updated == 0) {
-            throw new ResourceNotFoundException("게시글을 찾을 수 없습니다. ID: " + postId);
-        }
-
         Post post = postRepository.findActiveById(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("게시글을 찾을 수 없습니다. ID: " + postId));
 
+        // 조회수는 Redis 에 모았다가 1분마다 DB 에 더한다. Redis 를 못 쓰면 DB 에 바로 더한다.
+        java.util.OptionalLong pending = viewCountBuffer.increment(PostViewCountSink.TYPE, postId);
+        if (pending.isEmpty()) {
+            postRepository.addViewCount(postId, 1);
+        }
+
         CommunityPostDetailResponse response = communityMapper.toPostDetailResponse(post);
         if (response != null) {
+            // 아직 DB 에 반영되지 않은 조회(이번 조회 포함)를 더해 보여 준다.
+            long base = response.getViewCount() == null ? 0 : response.getViewCount();
+            response.setViewCount((int) (base + pending.orElse(1)));
             applyViewerState(List.of(post), List.of(response));
         }
         return response;

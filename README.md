@@ -5,7 +5,7 @@
 > **오픈소스 개발자 경진대회 프로젝트**
 
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.3-brightgreen.svg)](https://spring.io/projects/spring-boot)
-[![Java](https://img.shields.io/badge/Java-17-orange.svg)](https://www.oracle.com/java/technologies/javase/jdk17-archive-downloads.html)
+[![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://adoptium.net/temurin/releases/?version=21)
 [![MariaDB](https://img.shields.io/badge/MariaDB-10.x-blue.svg)](https://mariadb.org/)
 [![Redis](https://img.shields.io/badge/Redis-7.x-red.svg)](https://redis.io/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -154,7 +154,7 @@ CareCode Interface는 다음을 목표로 합니다:
 
 | 분류 | 기술 | 버전 | 설명 |
 |-----|------|------|------|
-| 언어 | Java | 17 (LTS) | 안정적이고 성능이 우수한 LTS 버전 |
+| 언어 | Java | 21 (LTS) | 가상 스레드로 외부 호출 대기가 요청 스레드를 붙잡지 않는다 |
 | 프레임워크 | Spring Boot | 3.3.3 | 최신 Spring Boot 기반 |
 | 데이터베이스 | MariaDB | 10.x | 오픈소스 관계형 데이터베이스 |
 | 캐시 | Redis | 7.x | 고성능 인메모리 캐시 |
@@ -394,7 +394,7 @@ GET    /chatbot/history                     - 대화 기록
 ### 필요한 것
 
 - **Docker Desktop** (Compose v2 포함). 이것만 있으면 됩니다. JDK·MariaDB·Redis 를 따로 설치하지 않습니다.
-- IDE 에서 앱을 직접 띄우려면 **JDK 17** 이 추가로 필요합니다 (Gradle 은 포함된 `./gradlew` 를 씁니다).
+- IDE 에서 앱을 직접 띄우려면 **JDK 21** 이 추가로 필요합니다 (Gradle 은 포함된 `./gradlew` 를 씁니다).
 
 ### 1. 한 줄로 띄우기
 

@@ -8,6 +8,8 @@ import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -26,6 +28,7 @@ import java.util.Set;
  */
 @Slf4j
 @Component
+@ConditionalOnProperty(name = "app.scheduler.batch.enabled", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor
 public class BookingReminderScheduler {
 
@@ -42,6 +45,7 @@ public class BookingReminderScheduler {
 
     /** 매일 오후 6시에 다음날 예약을 안내한다. */
     @Scheduled(cron = "${app.scheduler.booking.cron:0 0 18 * * *}", zone = "Asia/Seoul")
+    @SchedulerLock(name = "BookingReminderScheduler.sendBookingReminders", lockAtMostFor = "PT30M", lockAtLeastFor = "PT1M")
     public void sendBookingReminders() {
         LocalDate tomorrow = LocalDate.now().plusDays(1);
         List<Long> bookingIds = bookingRepository.findBookingsBetween(

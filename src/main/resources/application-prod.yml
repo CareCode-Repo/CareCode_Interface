@@ -32,6 +32,10 @@ app:
     # 배포가 -p 8082:8082 로 모든 인터페이스에 바인딩하므로, 보안그룹/방화벽이 유일한
     # 방어선이다. 확인 항목은 이슈 #90 참고.
     trust-forwarded-headers: ${RATE_LIMIT_TRUST_XFF:true}
+  notification:
+    stream:
+      # 서버가 여러 대여도 실시간 알림이 사용자가 붙은 인스턴스로 가게 Redis 로 퍼뜨린다.
+      fanout: redis
 
 
 jwt:

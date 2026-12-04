@@ -28,6 +28,7 @@ class SyncRunTrackerTest {
 
     @Mock SyncRunRepository syncRunRepository;
     @Mock OperationalAlerter alerter;
+    @Mock PublicDataCacheEvictor cacheEvictor;
     @InjectMocks SyncRunTracker tracker;
 
     @Test

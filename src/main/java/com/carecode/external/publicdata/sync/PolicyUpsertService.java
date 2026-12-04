@@ -7,7 +7,6 @@ import com.carecode.domain.policy.service.PolicyChangeDetector;
 import tools.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,7 +27,6 @@ public class PolicyUpsertService {
 
     /** 서비스 ID 기준 upsert. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    @CacheEvict(cacheNames = "policy", allEntries = true)
     public boolean upsert(JsonNode row) {
         String serviceId = text(row, "서비스ID", "servId", "SVC_ID");
         if (serviceId == null) {

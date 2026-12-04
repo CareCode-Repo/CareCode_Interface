@@ -28,6 +28,7 @@ public class SyncRunTracker {
 
     private final SyncRunRepository syncRunRepository;
     private final OperationalAlerter alerter;
+    private final PublicDataCacheEvictor cacheEvictor;
 
     /** 공공데이터 동기화처럼 {@link SyncResult} 를 돌려주는 작업. */
     public void track(SyncJob job, Supplier<SyncResult> action) {
@@ -115,6 +116,10 @@ public class SyncRunTracker {
                     .build());
         } catch (RuntimeException e) {
             log.error("작업 이력 저장 실패 - job={} status={}", job.getCode(), status, e);
+        }
+        // 일부라도 반영됐으면 캐시를 비운다. 실패한 작업은 데이터를 바꾸지 않았으므로 캐시를 그대로 둔다.
+        if (status != SyncRun.Status.FAILED) {
+            cacheEvictor.evictFor(job);
         }
     }
 
