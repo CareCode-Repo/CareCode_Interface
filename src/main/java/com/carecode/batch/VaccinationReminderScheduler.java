@@ -9,6 +9,8 @@ import com.carecode.domain.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -25,6 +27,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
+@ConditionalOnProperty(name = "app.scheduler.batch.enabled", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor
 public class VaccinationReminderScheduler {
 
@@ -37,6 +40,7 @@ public class VaccinationReminderScheduler {
 
     /** 매일 오전 9시. */
     @Scheduled(cron = "${app.scheduler.vaccination.cron:0 0 9 * * *}", zone = "Asia/Seoul")
+    @SchedulerLock(name = "VaccinationReminderScheduler.sendVaccinationReminders", lockAtMostFor = "PT30M", lockAtLeastFor = "PT1M")
     public void sendVaccinationReminders() {
         LocalDate today = LocalDate.now();
         List<Long> targetIds = scheduleRepository.findPendingReminders(today, today.plusDays(reminderDaysBefore))

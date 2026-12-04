@@ -3,6 +3,8 @@ package com.carecode.domain.facility.service;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
+import com.carecode.core.config.CacheNames;
+import com.carecode.core.counter.ViewCountBuffer;
 import org.springframework.cache.annotation.Cacheable;
 import com.carecode.core.annotation.LogExecutionTime;
 import com.carecode.core.util.BoundingBox;
@@ -53,6 +55,7 @@ public class CareFacilityService {
     private final FullTextSearchSupport fullTextSearchSupport;
     /** 캐시를 끈 환경(테스트 등)에는 CacheManager 가 없다. */
     private final ObjectProvider<CacheManager> cacheManager;
+    private final ViewCountBuffer viewCountBuffer;
 
     // 돌봄 시설 목록 조회
 
@@ -68,7 +71,7 @@ public class CareFacilityService {
 
     // 돌봄 시설 상세 조회
     @LogExecutionTime
-    @Cacheable(cacheNames = "careFacility", key = "#facilityId")
+    @Cacheable(cacheNames = CacheNames.CARE_FACILITY, key = "#facilityId")
     public CareFacilityInfo getCareFacilityById(Long facilityId) {
         CareFacility facility = careFacilityRepository.findById(facilityId)
                 .orElseThrow(() -> new CareFacilityNotFoundException("돌봄 시설을 찾을 수 없습니다: " + facilityId));
@@ -195,6 +198,8 @@ public class CareFacilityService {
 
     // 인기 돌봄 시설 조회 (평점 기준)
     @LogExecutionTime
+    @Cacheable(cacheNames = CacheNames.FACILITY_LISTS, key = "'popular:' + #limit",
+            condition = "#limit <= T(com.carecode.core.config.CacheNames).MAX_CACHED_LIST_SIZE")
     public List<CareFacilityInfo> getPopularCareFacilities(int limit) {
         Pageable pageable = PageRequest.of(0, limit);
         List<CareFacility> facilities = careFacilityRepository.findPopularFacilities(pageable);
@@ -205,6 +210,8 @@ public class CareFacilityService {
 
     // 신규 돌봄 시설 조회
     @LogExecutionTime
+    @Cacheable(cacheNames = CacheNames.FACILITY_LISTS, key = "'new:' + #limit",
+            condition = "#limit <= T(com.carecode.core.config.CacheNames).MAX_CACHED_LIST_SIZE")
     public List<CareFacilityInfo> getNewCareFacilities(int limit) {
         Pageable pageable = PageRequest.of(0, limit);
         List<CareFacility> facilities = careFacilityRepository.findNewFacilities(pageable);
@@ -216,15 +223,18 @@ public class CareFacilityService {
     // 돌봄 시설 조회수 증가
     @Transactional
     public void incrementViewCount(Long facilityId) {
-        // DB 에서 원자적으로 증가시킨다. 갱신된 행이 없으면 존재하지 않는 시설이다.
-        int updated = careFacilityRepository.incrementViewCount(facilityId);
-        if (updated == 0) {
+        if (!careFacilityRepository.existsById(facilityId)) {
             throw new CareFacilityNotFoundException("돌봄 시설을 찾을 수 없습니다: " + facilityId);
+        }
+        // Redis 에 모았다가 1분마다 DB 에 더한다. Redis 를 못 쓰면 바로 더한다.
+        if (viewCountBuffer.increment(FacilityViewCountSink.TYPE, facilityId).isEmpty()) {
+            careFacilityRepository.addViewCount(facilityId, 1);
         }
     }
 
     // 돌봄 시설 통계 조회
     @LogExecutionTime
+    @Cacheable(cacheNames = CacheNames.STATISTICS, key = "'facility'")
     public CareFacilityStatsResponse getFacilityStats() {
         // 예전에는 유형별 통계를 조회해 놓고 버린 뒤 null 을, 활성 시설 수와 예약 수는 0 을 넣었다.
         // 필드가 있으면 클라이언트는 값이 온다고 믿으므로(소개 사이트가 이 값을 그대로 보여 준다) 실제 값을 채운다.
@@ -385,7 +395,7 @@ public class CareFacilityService {
     private void refreshRating(Long facilityId) {
         careFacilityRepository.refreshRatingFromReviews(facilityId);
         cacheManager.ifAvailable(manager -> {
-            Cache cache = manager.getCache("careFacility");
+            Cache cache = manager.getCache(CacheNames.CARE_FACILITY);
             if (cache != null) {
                 cache.evict(facilityId);
             }

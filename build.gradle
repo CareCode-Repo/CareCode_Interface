@@ -10,7 +10,7 @@ version = '0.0.1-SNAPSHOT'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
@@ -42,6 +42,9 @@ dependencies {
     // 외부 HTTP 호출(카카오·공공데이터·알림 웹훅): 커넥션 풀과 재시도는 HttpClient5, 장애 격리는 서킷브레이커.
     implementation 'org.apache.httpcomponents.client5:httpclient5'
     implementation 'io.github.resilience4j:resilience4j-circuitbreaker:2.4.0'
+    // 서버를 여러 대 띄워도 배치 작업이 한 대에서만 돌게 DB 잠금을 건다.
+    implementation 'net.javacrumbs.shedlock:shedlock-spring:7.12.0'
+    implementation 'net.javacrumbs.shedlock:shedlock-provider-jdbc-template:7.12.0'
     implementation 'io.github.resilience4j:resilience4j-micrometer:2.4.0'
 
     // S3 호환 오브젝트 스토리지. 엔드포인트를 설정으로 받으므로 AWS S3·MinIO·R2 에 같은 코드가 붙는다.

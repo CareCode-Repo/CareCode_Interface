@@ -15,7 +15,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.carecode.core.config.CacheNames;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,7 +65,9 @@ public class PolicyAdminService {
 
     /** 정책 전체 교체. 요청에 없는 필드는 null 이 되므로 모든 값을 담아 보내야 한다. */
     @Transactional
-    @CacheEvict(cacheNames = "policy", key = "#policyId")
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.POLICY, key = "#policyId"),
+            @CacheEvict(cacheNames = {CacheNames.POLICY_LISTS, CacheNames.STATISTICS}, allEntries = true)})
     public AdminPolicyDetailResponse update(Long policyId, AdminPolicyRequest request) {
         Policy policy = policyRepository.findById(policyId)
                 .orElseThrow(() -> new PolicyNotFoundException("정책을 찾을 수 없습니다: " + policyId));
@@ -81,7 +85,9 @@ public class PolicyAdminService {
      * @param body 원본 요청 JSON. 어떤 키가 왔는지 확인하기 위해 트리 형태로 받는다.
      */
     @Transactional
-    @CacheEvict(cacheNames = "policy", key = "#policyId")
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.POLICY, key = "#policyId"),
+            @CacheEvict(cacheNames = {CacheNames.POLICY_LISTS, CacheNames.STATISTICS}, allEntries = true)})
     public AdminPolicyDetailResponse patch(Long policyId, JsonNode body) {
         Policy policy = policyRepository.findById(policyId)
                 .orElseThrow(() -> new PolicyNotFoundException("정책을 찾을 수 없습니다: " + policyId));
@@ -178,7 +184,9 @@ public class PolicyAdminService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = "policy", key = "#policyId")
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.POLICY, key = "#policyId"),
+            @CacheEvict(cacheNames = {CacheNames.POLICY_LISTS, CacheNames.STATISTICS}, allEntries = true)})
     public void delete(Long policyId) {
         Policy policy = policyRepository.findById(policyId)
                 .orElseThrow(() -> new PolicyNotFoundException("정책을 찾을 수 없습니다: " + policyId));

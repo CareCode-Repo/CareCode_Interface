@@ -1,5 +1,5 @@
 # 1단계: Gradle로 빌드
-FROM gradle:8.14.2-jdk17 AS builder
+FROM gradle:8.14.2-jdk21 AS builder
 
 WORKDIR /app
 COPY . .
@@ -18,8 +18,8 @@ RUN java -Djarmode=tools -jar build/libs/carecode-app.jar extract --layers --lau
 # JDK 가 아니라 JRE 를 쓴다. 이미지가 1.26GB → 300MB 대로 줄어, 1GB 인스턴스에서 배포마다
 # 받는 양과 디스크 사용이 크게 줄어든다. 예전에 JDK 를 둔 이유는 운영 중 jcmd·jstack 이었는데,
 # 그건 필요할 때 JDK 컨테이너를 같은 PID 공간에 붙여 쓰면 된다(운영 문서에 명령을 적어 두었다).
-#   docker run --rm --pid=container:carecode eclipse-temurin:17-jdk-jammy jcmd 1 VM.native_memory
-FROM eclipse-temurin:17-jre-jammy
+#   docker run --rm --pid=container:carecode eclipse-temurin:21-jdk-jammy jcmd 1 VM.native_memory
+FROM eclipse-temurin:21-jre-jammy
 
 ENV TZ=Asia/Seoul
 # 운영 이미지의 기본 프로파일. 없으면 application.yml 기본값(dev)으로 떠서 SQL·바인딩 값이 로그에 남는다.

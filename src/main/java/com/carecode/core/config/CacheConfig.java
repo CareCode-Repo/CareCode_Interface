@@ -57,26 +57,14 @@ public class CacheConfig {
     public CacheManager cacheManager(RedisConnectionFactory factory) {
         Map<String, RedisCacheConfiguration> cacheConfigurations = new HashMap<>();
         
-        // 건강 기록 캐시: 5분
-        cacheConfigurations.put("healthRecords", defaultCacheConfig()
-                .entryTtl(Duration.ofMinutes(5)));
-        
-        // 정책 캐시: 30분 (변경 빈도가 낮음)
-        cacheConfigurations.put("policy", defaultCacheConfig()
-                .entryTtl(Duration.ofMinutes(30)));
-        
-        // 돌봄 시설 캐시: 15분
-        cacheConfigurations.put("careFacility", defaultCacheConfig()
-                .entryTtl(Duration.ofMinutes(15)));
-        
-        // 사용자 정보 캐시: 10분
-        cacheConfigurations.put("user", defaultCacheConfig()
-                .entryTtl(Duration.ofMinutes(10)));
-        
-        // 통계 데이터 캐시: 1분 (자주 변경됨)
-        cacheConfigurations.put("statistics", defaultCacheConfig()
-                .entryTtl(Duration.ofMinutes(1)));
-        
+        cacheConfigurations.put(CacheNames.POLICY, defaultCacheConfig().entryTtl(Duration.ofMinutes(30)));
+        cacheConfigurations.put(CacheNames.CARE_FACILITY, defaultCacheConfig().entryTtl(Duration.ofMinutes(15)));
+        // 인기 순위는 조회수·평점으로 정해진다. 순위가 10분 늦게 바뀌는 건 괜찮다.
+        cacheConfigurations.put(CacheNames.POLICY_LISTS, defaultCacheConfig().entryTtl(Duration.ofMinutes(10)));
+        cacheConfigurations.put(CacheNames.FACILITY_LISTS, defaultCacheConfig().entryTtl(Duration.ofMinutes(10)));
+        // 오늘 예약 수처럼 자주 바뀌는 값이 섞여 있다.
+        cacheConfigurations.put(CacheNames.STATISTICS, defaultCacheConfig().entryTtl(Duration.ofMinutes(1)));
+
         return RedisCacheManager.builder(factory)
                 .cacheDefaults(defaultCacheConfig())
                 .withInitialCacheConfigurations(cacheConfigurations)
