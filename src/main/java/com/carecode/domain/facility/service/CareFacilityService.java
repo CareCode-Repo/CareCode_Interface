@@ -22,7 +22,6 @@ import com.carecode.domain.facility.entity.Review;
 import com.carecode.domain.facility.repository.CareFacilityRepository;
 import com.carecode.domain.facility.repository.ReviewRepository;
 import com.carecode.domain.facility.mapper.CareFacilityMapper;
-import com.carecode.core.util.CommonUtil;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -34,10 +33,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** 돌봄 시설 서비스 클래스 육아 지원 시설 관련 비즈니스 로직 처리 */

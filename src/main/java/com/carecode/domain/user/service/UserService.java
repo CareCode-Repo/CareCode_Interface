@@ -22,17 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.client.RestTemplate;
 
 /** 사용자 서비스 클래스 사용자 관련 비즈니스 로직 처리 */
 @Service
@@ -53,7 +45,6 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final RestTemplate restTemplate;
     private final EventLogger eventLogger;
     private final EmailVerificationService emailVerificationService;
 
@@ -110,62 +101,6 @@ public class UserService {
     @Transactional
     public User saveUser(User user) {
         return userRepository.save(user);
-    }
-
-    // 카카오 API를 통해 사용자 정보 조회
-    public Map<String, Object> getKakaoUserInfo(String accessToken) {
-        log.info("카카오 사용자 정보 조회 시작: accessToken={}", accessToken != null ? accessToken.substring(0, Math.min(20, accessToken.length())) + "..." : "null");
-        
-        try {
-            HttpHeaders headers = new HttpHeaders();
-            headers.set("Authorization", "Bearer " + accessToken);
-            headers.set("Content-Type", "application/x-www-form-urlencoded;charset=utf-8");
-            HttpEntity<String> entity = new HttpEntity<>(headers);
-
-            ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
-                "https://kapi.kakao.com/v2/user/me",
-                HttpMethod.GET,
-                entity,
-                new ParameterizedTypeReference<>() {}
-            );
-            
-            Map<String, Object> body = response.getBody();
-            Map<String, Object> userInfo = new HashMap<>();
-            
-            if (body != null) {
-                // 카카오 ID는 필수값
-                Object kakaoId = body.get("id");
-                if (kakaoId == null) {
-                    throw new RuntimeException("카카오 사용자 ID를 가져올 수 없습니다.");
-                }
-                userInfo.put("id", kakaoId);
-                
-                Object kakaoAccountObj = body.get("kakao_account");
-                if (kakaoAccountObj instanceof Map<?, ?> kakaoAccount) {
-                    Object profileObj = kakaoAccount.get("profile");
-                    if (profileObj instanceof Map<?, ?> profile) {
-                        userInfo.put("nickname", profile.get("nickname"));
-                        userInfo.put("profileImageUrl", profile.get("profile_image_url"));
-                    }
-                }
-            } else {
-                throw new RuntimeException("카카오 API 응답이 비어있습니다.");
-            }
-            
-            log.info("카카오 사용자 정보 조회 성공: id={}", userInfo.get("id"));
-            return userInfo;
-            
-        } catch (org.springframework.web.client.HttpClientErrorException e) {
-            log.error("카카오 API HTTP 에러: 상태코드={}, 응답본문={}", e.getStatusCode(), e.getResponseBodyAsString());
-            if (e.getStatusCode().value() == 401) {
-                throw new RuntimeException("카카오 액세스 토큰이 유효하지 않습니다. 토큰을 확인해주세요.", e);
-            } else {
-                throw new RuntimeException("카카오 API 호출 중 오류가 발생했습니다: " + e.getMessage(), e);
-            }
-        } catch (Exception e) {
-            log.error("카카오 사용자 정보 조회 실패: {}", e.getMessage(), e);
-            throw new RuntimeException("카카오 사용자 정보를 가져올 수 없습니다.", e);
-        }
     }
 
     // 사용자 통계 조회

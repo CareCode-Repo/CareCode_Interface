@@ -5,7 +5,6 @@ import com.carecode.core.annotation.RateLimit;
 import com.carecode.core.web.BaseController;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.core.security.RefreshTokenCookieFactory;
-import com.carecode.core.exception.UserNotFoundException;
 import com.carecode.domain.user.dto.request.LoginRequestDto;
 import com.carecode.domain.user.dto.request.RefreshTokenRequest;
 import com.carecode.domain.user.dto.request.SignUpRequest;
