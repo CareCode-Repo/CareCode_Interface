@@ -12,6 +12,7 @@ import com.carecode.domain.user.entity.UserConsent;
 import com.carecode.domain.user.repository.ChildRepository;
 import com.carecode.domain.user.repository.UserConsentRepository;
 import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.service.refreshtoken.RefreshTokenStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,7 @@ public class PrivacyService {
     private final HealthRecordRepository healthRecordRepository;
     private final PostRepository postRepository;
     private final CurrentUserFacade currentUserFacade;
+    private final RefreshTokenStore refreshTokenStore;
 
     // ====================
     // 동의 관리 ====================
@@ -119,8 +121,11 @@ public class PrivacyService {
         User user = currentUserFacade.requireCurrentUser();
 
         // 무엇을 지우는지는 User 엔티티가 안다. 관리자 탈퇴 처리도 같은 메서드를 쓴다.
+        String userId = user.getUserId();
         user.withdraw();
         userRepository.save(user);
+        // 탈퇴한 계정의 다른 기기 세션도 함께 끊는다.
+        refreshTokenStore.removeAllForUser(userId);
         log.info("회원 탈퇴 처리 완료 - userId={}", user.getId());
     }
 }

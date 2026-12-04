@@ -192,6 +192,25 @@ class AuthServiceImplKakaoTest {
 
             assertThat(existingAdmin.getRegistrationCompleted()).isTrue();
         }
+
+        @Test
+        @DisplayName("기존 계정의 이메일이 인증되지 않았으면 연결하지 않는다 (선점 가입 탈취 방지)")
+        void unverifiedExistingAccountIsNotLinked() {
+            // 공격자가 피해자 주소로 인증 없이 비밀번호 가입을 해 둔 상황이다.
+            User squatter = User.builder()
+                    .id(7L).userId("user_squatter").email(VICTIM_EMAIL).name("선점")
+                    .role(UserRole.PARENT).isActive(true).emailVerified(false).build();
+            kakaoSays(VICTIM_EMAIL, true, true);
+            when(userRepository.findByEmailAndDeletedAtIsNull(VICTIM_EMAIL)).thenReturn(Optional.of(squatter));
+
+            assertThatThrownBy(() -> authService.oAuthLoginOrRegister(CODE))
+                    .isInstanceOf(CareCodeException.class)
+                    .satisfies(e -> assertThat(((CareCodeException) e).getErrorCode()).isEqualTo(ErrorCode.USER_ALREADY_EXISTS));
+
+            assertThat(squatter.getProvider()).isNull();
+            verify(userRepository, never()).save(any());
+            verify(jwtService, never()).generateAccessToken(anyString(), anyString(), anyString(), any());
+        }
     }
 
     @Nested

@@ -163,14 +163,6 @@ class AccessControlContractTest {
                 .isNotIn(401, 403);
     }
 
-    @Test
-    @DisplayName("이메일 인증 링크는 로그인 없이 열린다")
-    void emailVerificationLinkIsPublic() throws Exception {
-        MvcResult result = mockMvc.perform(get("/auth/verify").param("token", "dummy-token")).andReturn();
-
-        assertThat(result.getResponse().getStatus()).isNotIn(401, 403);
-    }
-
     /**
      * 권한 상승 회귀 방지.
      *

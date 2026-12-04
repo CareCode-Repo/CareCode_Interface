@@ -1,29 +1,21 @@
 package com.carecode.domain.user.service;
 
-import com.carecode.domain.user.entity.EmailVerificationToken;
-import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.EmailVerificationTokenRepository;
 import com.carecode.domain.user.repository.UserRepository;
-import jakarta.transaction.Transactional;
+import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.stereotype.Service;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
-
-import java.time.LocalDateTime;
-import java.util.Optional;
-import java.util.UUID;
-import jakarta.mail.internet.MimeMessage;
-import org.springframework.mail.javamail.MimeMessageHelper;
 
 @Slf4j
 @Service
@@ -33,6 +25,10 @@ public class EmailVerificationService {
     private static final String CODE_KEY_PREFIX = "email:verify:";
     private static final String ATTEMPT_KEY_PREFIX = "email:verify:attempt:";
     private static final String COOLDOWN_KEY_PREFIX = "email:verify:cooldown:";
+    private static final String VERIFIED_KEY_PREFIX = "email:verified:";
+
+    /** 코드를 맞힌 뒤 가입을 마칠 때까지 "인증된 주소" 로 기억하는 시간. */
+    private static final Duration VERIFIED_TTL = Duration.ofMinutes(30);
 
     /** 코드 유효 시간. 짧을수록 안전하지만 사용자가 메일함을 여는 시간은 줘야 한다. */
     private static final Duration CODE_TTL = Duration.ofMinutes(5);
@@ -49,60 +45,12 @@ public class EmailVerificationService {
      */
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
-    private final EmailVerificationTokenRepository tokenRepository;
     private final UserRepository userRepository;
     private final JavaMailSender mailSender;
     private final RedisTemplate<String, String> redisTemplate;
 
     @Value("${spring.mail.username}")
     private String fromEmail;
-
-    /**
-     * 인증 링크의 기준 주소.
-     *
-     * <p>예전에는 운영 서버 IP 와 포트가 소스에 박혀 있었고, 경로도 실제 매핑에 없는
-     * {@code /users/verify} 였다. 즉 메일의 링크를 눌러도 인증이 되지 않았다.
-     */
-    @Value("${app.auth.email-verification.base-url:http://localhost:8082}")
-    private String verificationBaseUrl;
-
-    public void sendVerificationEmail(User user) {
-        String token = UUID.randomUUID().toString();
-        EmailVerificationToken verificationToken = EmailVerificationToken.builder()
-                .user(user)
-                .token(token)
-                .expiryDate(LocalDateTime.now().plusHours(24))
-                .used(false)
-                .build();
-        tokenRepository.save(verificationToken);
-
-        String subject = "[CareCode] 이메일 인증 안내";
-        String text = "아래 링크를 클릭하여 이메일 인증을 완료해 주세요.\n"
-                + trimTrailingSlash(verificationBaseUrl) + "/auth/verify?token=" + token;
-
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(user.getEmail());
-        message.setFrom(fromEmail);
-        message.setSubject(subject);
-        message.setText(text);
-        mailSender.send(message);
-    }
-
-    @Transactional
-    public boolean verifyEmail(String token) {
-        Optional<EmailVerificationToken> tokenOpt = tokenRepository.findByToken(token);
-        if (tokenOpt.isEmpty()) return false;
-        EmailVerificationToken verificationToken = tokenOpt.get();
-        if (verificationToken.isUsed() || verificationToken.getExpiryDate().isBefore(LocalDateTime.now())) {
-            return false;
-        }
-        User user = verificationToken.getUser();
-        user.setEmailVerified(true);
-        verificationToken.setUsed(true);
-        userRepository.save(user);
-        tokenRepository.save(verificationToken);
-        return true;
-    }
 
     public void sendVerificationCode(String email) {
         // 재발송 쿨다운. 메일 발송은 비용이 들고, 수신자 입장에서는 그대로 스팸이 된다.
@@ -153,6 +101,7 @@ public class EmailVerificationService {
      * <p>코드가 6자리 숫자라 후보가 90만 개뿐이다. 시도 횟수를 세지 않으면 유효 시간 5분 안에
      * 전수 조회가 가능하므로, 코드당 {@value #MAX_VERIFY_ATTEMPTS} 회를 넘기면 코드를 폐기한다.
      */
+    @Transactional
     public boolean verifyCode(String email, String code) {
         String codeKey = CODE_KEY_PREFIX + email;
         String attemptKey = ATTEMPT_KEY_PREFIX + email;
@@ -182,20 +131,35 @@ public class EmailVerificationService {
         if (matched) {
             redisTemplate.delete(codeKey);
             redisTemplate.delete(attemptKey);
+            markVerified(email);
             return true;
         }
         return false;
     }
 
+    /**
+     * 코드를 맞힌 결과를 계정에 남긴다.
+     *
+     * <p>예전에는 검증이 true 를 돌려줄 뿐 어디에도 기록되지 않아, 이메일 가입 계정은
+     * 영원히 미인증이었다. 이미 가입한 주소면 그 계정을 인증 처리하고, 아직 가입 전이면
+     * 가입 때 {@link #consumeVerified(String)} 로 확인할 수 있게 잠시 기억한다.
+     */
+    private void markVerified(String email) {
+        userRepository.findByEmailAndDeletedAtIsNull(email).ifPresentOrElse(user -> {
+            if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+                user.setEmailVerified(true);
+                userRepository.save(user);
+            }
+        }, () -> redisTemplate.opsForValue().set(VERIFIED_KEY_PREFIX + email, "1", VERIFIED_TTL));
+    }
+
+    /** 가입 직전에 이 주소가 인증번호를 통과했는지 확인하고 표시를 소모한다. */
+    public boolean consumeVerified(String email) {
+        return Boolean.TRUE.equals(redisTemplate.delete(VERIFIED_KEY_PREFIX + email));
+    }
+
     /** 000000~999999 를 균등하게 뽑는다. 앞자리가 0 이어도 6자리를 유지한다. */
     private String generateCode() {
         return String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
-    }
-
-    private String trimTrailingSlash(String url) {
-        if (url == null || url.isBlank()) {
-            return "";
-        }
-        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 }

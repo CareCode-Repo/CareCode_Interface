@@ -33,14 +33,6 @@ app:
     # 방어선이다. 확인 항목은 이슈 #90 참고.
     trust-forwarded-headers: ${RATE_LIMIT_TRUST_XFF:true}
 
-  auth:
-    email-verification:
-      # 인증 메일 링크의 기준 주소. 기본값을 두지 않는다.
-      #
-      # 비워 두면 링크가 "/auth/verify?token=..." 라는 상대 경로로 나가 메일에서 클릭할 수 없고,
-      # 사용자는 이유도 모른 채 이메일 인증에 실패한다. 그런 침묵보다 기동 실패가 낫다.
-      # DB_PASSWORD, JWT_SECRET 과 같은 취급이다.
-      base-url: ${EMAIL_VERIFICATION_BASE_URL}
 
 jwt:
   refresh-token:

@@ -135,7 +135,6 @@ public class SecurityConfig {
                 // anyRequest().authenticated() 에 걸려 있어서, 가입 전 인증코드 발송과
                 // 메일로 받은 인증 링크 클릭이 전부 401 이었다. 경로를 실제 매핑에 맞춘다.
                 .requestMatchers(HttpMethod.POST, "/auth/send-code", "/auth/verify-code").permitAll()
-                .requestMatchers(HttpMethod.GET, "/auth/verify").permitAll()
 
                 // 관리자 API (ADMIN 권한 필요).
                 // /api/** 인증 규칙보다 반드시 먼저 선언해야 한다.

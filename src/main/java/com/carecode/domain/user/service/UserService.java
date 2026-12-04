@@ -55,6 +55,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final RestTemplate restTemplate;
     private final EventLogger eventLogger;
+    private final EmailVerificationService emailVerificationService;
 
     // 사용자 상세 조회 (String ID) - 삭제되지 않은 사용자만
     @LogExecutionTime
@@ -282,7 +283,9 @@ public class UserService {
                 .provider(null)
                 .providerId(null)
                 .isActive(true)
-                .emailVerified(false) // 인증 메일을 통과해야 true 가 된다
+                // 가입 직전에 /auth/verify-code 를 통과한 주소만 인증된 것으로 본다.
+                // 인증 없이 가입한 계정은 카카오 자동 연결 대상이 되지 않는다(AuthServiceImpl).
+                .emailVerified(emailVerificationService.consumeVerified(request.getEmail()))
                 .build();
 
         User savedUser = userRepository.save(user);

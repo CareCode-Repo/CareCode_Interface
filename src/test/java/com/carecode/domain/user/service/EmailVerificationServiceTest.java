@@ -1,6 +1,6 @@
 package com.carecode.domain.user.service;
 
-import com.carecode.domain.user.repository.EmailVerificationTokenRepository;
+import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.repository.UserRepository;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,7 +55,6 @@ class EmailVerificationServiceTest {
     private static final String ATTEMPT_KEY = "email:verify:attempt:" + EMAIL;
     private static final String COOLDOWN_KEY = "email:verify:cooldown:" + EMAIL;
 
-    @Mock private EmailVerificationTokenRepository tokenRepository;
     @Mock private UserRepository userRepository;
     @Mock private JavaMailSender mailSender;
     @Mock private RedisTemplate<String, String> redisTemplate;
@@ -68,7 +67,6 @@ class EmailVerificationServiceTest {
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         when(mailSender.createMimeMessage()).thenReturn(mock(MimeMessage.class));
         ReflectionTestUtils.setField(service, "fromEmail", "noreply@example.com");
-        ReflectionTestUtils.setField(service, "verificationBaseUrl", "https://carecode.example.com");
     }
 
     private void cooldownFree() {
@@ -160,6 +158,32 @@ class EmailVerificationServiceTest {
 
             verify(redisTemplate).delete(CODE_KEY);
             verify(redisTemplate).delete(ATTEMPT_KEY);
+        }
+
+        @Test
+        @DisplayName("이미 가입한 주소면 코드를 맞힌 순간 그 계정을 인증 처리한다")
+        void marksExistingAccountVerified() {
+            User user = User.builder().id(1L).email(EMAIL).emailVerified(false).build();
+            when(userRepository.findByEmailAndDeletedAtIsNull(EMAIL)).thenReturn(java.util.Optional.of(user));
+            when(valueOperations.get(CODE_KEY)).thenReturn("123456");
+            when(valueOperations.increment(ATTEMPT_KEY)).thenReturn(1L);
+
+            assertThat(service.verifyCode(EMAIL, "123456")).isTrue();
+
+            assertThat(user.getEmailVerified()).isTrue();
+            verify(userRepository).save(user);
+        }
+
+        @Test
+        @DisplayName("가입 전 주소면 인증 표시를 남겨 가입 때 한 번만 소모할 수 있다")
+        void remembersVerificationForSignUp() {
+            when(userRepository.findByEmailAndDeletedAtIsNull(EMAIL)).thenReturn(java.util.Optional.empty());
+            when(valueOperations.get(CODE_KEY)).thenReturn("123456");
+            when(valueOperations.increment(ATTEMPT_KEY)).thenReturn(1L);
+
+            assertThat(service.verifyCode(EMAIL, "123456")).isTrue();
+
+            verify(valueOperations).set(eq("email:verified:" + EMAIL), eq("1"), any(Duration.class));
         }
 
         @Test

@@ -141,6 +141,13 @@ public class AuthController extends BaseController {
         // 사용자 존재 확인
         UserDto user = userService.getUserById(userId);
 
+        // 정지된 계정은 갱신해 주지 않는다. 로그인은 막으면서 여기만 열려 있어,
+        // 정지 전에 받은 리프레시 토큰으로 30일씩 계속 연장할 수 있었다.
+        if (Boolean.FALSE.equals(user.getIsActive())) {
+            refreshTokenStore.removeAllForUser(userId);
+            return unauthorizedRefresh("비활성화된 계정입니다.");
+        }
+
         // 새로운 Access Token 생성
         String newAccessToken = jwtService.generateAccessToken(userId, email, user.getRole(), user.getName());
 
@@ -186,16 +193,6 @@ public class AuthController extends BaseController {
 
     // ====================
     // 이메일 인증 ====================
-
-    // 이메일 인증 토큰 검증
-    @GetMapping("/verify")
-    @LogExecutionTime
-    @Operation(summary = "이메일 인증", description = "이메일 인증 토큰을 검증")
-    public ResponseEntity<ApiSuccess> verifyEmail(@RequestParam String token) {
-        boolean ok = emailVerificationService.verifyEmail(token);
-        String message = ok ? "이메일 인증이 완료되었습니다." : "유효하지 않거나 만료된 토큰입니다.";
-        return ResponseEntity.ok(ApiSuccess.of(message));
-    }
 
     // 인증 코드 발송
     // 메일 발송은 비용이 들고 수신자에게는 스팸이 된다. 서비스 계층의 주소별 쿨다운(60초)과 별개로,

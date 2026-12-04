@@ -488,7 +488,6 @@ DB_URL=jdbc:mariadb://localhost:3307/carecode DB_USERNAME=carecode DB_PASSWORD=c
 REDIS_PORT=6380 SPRING_FLYWAY_ENABLED=true \
 JWT_SECRET=local-only-jwt-secret-do-not-use-in-production-0123456789 \
 KAKAO_CLIENT_ID=x KAKAO_CLIENT_SECRET=x MAIL_USERNAME=x MAIL_PASSWORD=x \
-EMAIL_VERIFICATION_BASE_URL=http://localhost:8082 \
 ./gradlew bootRun --args='--spring.profiles.active=dev'
 ```
 
@@ -592,7 +591,7 @@ main 에 머지
 | `dev` | `application-dev.yml` | 로컬·`docker compose`. Swagger 공개, 상세 로그, 샘플 데이터 옵션 |
 | `prod` | `application-prod.yml` | 운영. Swagger 차단, 필수 환경변수가 없으면 기동 실패 |
 
-운영 설정은 비밀값을 기본값으로 두지 않습니다. `JWT_SECRET`, `EMAIL_VERIFICATION_BASE_URL` 같은 값이 빠지면
+운영 설정은 비밀값을 기본값으로 두지 않습니다. `JWT_SECRET`, `DB_PASSWORD` 같은 값이 빠지면
 잘못된 값으로 조용히 뜨는 대신 **기동 단계에서 멈춥니다.**
 
 ### 데이터베이스 마이그레이션

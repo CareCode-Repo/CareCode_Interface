@@ -50,6 +50,7 @@ class UserServiceSignUpTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private RestTemplate restTemplate;
     @Mock private EventLogger eventLogger;
+    @Mock private EmailVerificationService emailVerificationService;
 
     @InjectMocks private UserService userService;
 

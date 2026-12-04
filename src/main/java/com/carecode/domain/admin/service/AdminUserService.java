@@ -5,6 +5,7 @@ import com.carecode.domain.admin.dto.AdminUserResponse;
 import com.carecode.domain.admin.dto.AdminUserUpdateRequest;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.service.refreshtoken.RefreshTokenStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminUserService {
 
     private final UserRepository userRepository;
+    private final RefreshTokenStore refreshTokenStore;
 
     public Page<AdminUserResponse> list(Pageable pageable) {
         return userRepository.findAll(pageable).map(AdminUserResponse::from);
@@ -45,14 +47,24 @@ public class AdminUserService {
         if (request.getPhoneNumber() != null) {
             user.setPhoneNumber(request.getPhoneNumber());
         }
+        // 역할이 바뀌거나 정지되면 이미 발급된 세션을 끊는다. 그대로 두면 정지된 사용자가
+        // 리프레시 토큰으로 30일짜리 토큰을 계속 새로 받아, 정지가 사실상 효력이 없었다.
+        boolean revokeSessions = false;
         if (request.getRole() != null) {
+            revokeSessions |= request.getRole() != user.getRole();
             user.setRole(request.getRole());
         }
         if (request.getIsActive() != null) {
+            revokeSessions |= !request.getIsActive();
             user.setIsActive(request.getIsActive());
         }
 
-        return AdminUserResponse.from(userRepository.save(user));
+        User saved = userRepository.save(user);
+        if (revokeSessions) {
+            refreshTokenStore.removeAllForUser(saved.getUserId());
+            log.info("관리자 계정 변경으로 세션 폐기 - userId={}", id);
+        }
+        return AdminUserResponse.from(saved);
     }
 
     /**
@@ -65,8 +77,10 @@ public class AdminUserService {
     @Transactional
     public void withdraw(Long id) {
         User user = require(id);
+        String userId = user.getUserId();
         user.withdraw();
         userRepository.save(user);
+        refreshTokenStore.removeAllForUser(userId);
         log.info("관리자 탈퇴 처리 완료 - userId={}", id);
     }
 

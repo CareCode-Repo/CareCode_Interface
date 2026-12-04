@@ -100,6 +100,15 @@ public class AuthServiceImpl implements AuthService {
                 }
 
                 if (linkingExistingAccount) {
+                    // 기존 계정의 이메일이 검증되지 않았으면 연결하지 않는다. 남의 주소로 먼저
+                    // 비밀번호 가입을 해 두면(가입은 이메일 인증 없이 끝난다), 나중에 진짜 주인이
+                    // 카카오로 들어왔을 때 그 계정에 붙고, 선점한 쪽이 비밀번호로 계속 들어와
+                    // 주인이 입력한 자녀·건강기록을 볼 수 있었다.
+                    if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+                        log.warn("이메일 미인증 계정에 카카오 자동 연결 거부: userId={}", user.getUserId());
+                        throw new BusinessException(ErrorCode.USER_ALREADY_EXISTS,
+                                "같은 이메일로 가입된 계정이 있습니다. 이메일 로그인 후 이메일 인증을 마치면 카카오로 로그인할 수 있습니다.");
+                    }
                     user.setProvider("kakao");
                     user.setProviderId(providerId);
                     // 이메일로 이미 가입을 마친 계정이다. 이메일 가입은 registrationCompleted 가
