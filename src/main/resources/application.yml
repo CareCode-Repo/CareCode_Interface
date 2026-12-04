@@ -4,6 +4,8 @@ spring:
 
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
 
   flyway:
     enabled: false
@@ -102,6 +104,8 @@ server:
     context-path: /
   # 리버스 프록시 뒤에서 클라이언트 IP/프로토콜을 복원한다 (rate limit 정확도에 필요).
   forward-headers-strategy: framework
+  # 배포 때 컨테이너가 멈추면 처리 중인 요청을 마치고 내려간다 (docker stop -t 30 안에서 끝나도록 20초).
+  shutdown: graceful
 
 app:
   api:

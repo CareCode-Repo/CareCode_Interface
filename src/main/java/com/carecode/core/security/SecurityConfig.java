@@ -99,7 +99,9 @@ public class SecurityConfig {
                 }
                 authz
                 // 공개 엔드포인트
-                .requestMatchers("/actuator/health", "/actuator/info", "/actuator/prometheus").permitAll()
+                .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                // 지표에는 경로별 요청 수·지연·연결 수가 그대로 드러난다. 수집기가 아직 없으므로 관리자만 본다.
+                .requestMatchers("/actuator/prometheus").hasRole("ADMIN")
                 .requestMatchers("/", "/error", "/favicon.ico").permitAll()
                 // 약관·방침은 동의하기 전에 읽어야 하므로 비로그인도 볼 수 있어야 한다.
                 .requestMatchers("/legal/**").permitAll()

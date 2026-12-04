@@ -39,7 +39,7 @@ flowchart TD
 
 | 경로 | 비고 |
 |------|------|
-| `/actuator/health`, `/actuator/info`, `/actuator/prometheus` | 로드밸런서·모니터링 |
+| `/actuator/health`, `/actuator/info` | 로드밸런서·헬스체크. `/actuator/prometheus` 는 **ADMIN 전용** |
 | `/legal/privacy-policy`, `/legal/terms`, `/legal/version` | **동의하기 전에 읽어야 하므로 공개** |
 | `/`, `/error`, `/favicon.ico` | — |
 | `/css/**`, `/js/**`, `/images/**`, `/static/**` | 정적 리소스 |

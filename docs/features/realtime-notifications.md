@@ -49,7 +49,7 @@
 
 | 항목 | 내용 |
 |------|------|
-| 지표 | `carecode.notification.stream.connections` — 열린 연결 수 (`/actuator/prometheus`) |
+| 지표 | `carecode.notification.stream.connections` — 열린 연결 수 (`/actuator/prometheus`, ADMIN 토큰 필요) |
 | 프록시 | 응답에 `X-Accel-Buffering: no`. Nginx 를 앞에 두면 `proxy_read_timeout` 을 heartbeat(25초)보다 길게 |
 | 설정 | `app.notification.stream.timeout-millis`(30분), `heartbeat-millis`(25초), `max-connections-per-user`(5) |
 | 보안 | 연결 종료 시 컨테이너의 ASYNC 디스패치는 인가를 다시 하지 않는다 (원 요청에서 이미 통과) |

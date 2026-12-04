@@ -134,7 +134,9 @@ class AccessControlContractTest {
             "/users/me",
             // 관리 API 는 비로그인부터 막힌다
             "/api/admin/users",
-            "/api/admin/users/statistics"
+            "/api/admin/users/statistics",
+            // 경로별 요청 수·지연이 드러나는 운영 지표
+            "/actuator/prometheus"
     })
     void protectedPathsRequireLogin(String path) throws Exception {
         MvcResult result = mockMvc.perform(get(path)).andReturn();

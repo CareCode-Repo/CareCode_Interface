@@ -22,6 +22,9 @@ RUN java -Djarmode=tools -jar build/libs/carecode-app.jar extract --layers --lau
 FROM eclipse-temurin:17-jre-jammy
 
 ENV TZ=Asia/Seoul
+# 운영 이미지의 기본 프로파일. 없으면 application.yml 기본값(dev)으로 떠서 SQL·바인딩 값이 로그에 남는다.
+# 로컬 docker-compose 는 dev 로 덮어쓴다.
+ENV SPRING_PROFILES_ACTIVE=prod
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # 작은 인스턴스(1GB)를 기준으로 잡은 기본값. 컨테이너에 --memory 가 걸려 있어야 의미가 있다
@@ -38,7 +41,8 @@ ENV JAVA_OPTS="-XX:MaxRAMPercentage=55.0 -XX:MaxMetaspaceSize=192m -XX:+UseSeria
 
 WORKDIR /app
 
-RUN addgroup --system carecode && adduser --system --ingroup carecode carecode
+# UID/GID 를 고정한다. 호스트의 업로드 볼륨 소유권을 이미지가 바뀌어도 같은 번호로 맞출 수 있다.
+RUN addgroup --system --gid 1000 carecode && adduser --system --uid 1000 --ingroup carecode carecode
 
 # 업로드 저장소. 이미지에 폴더가 있어야 볼륨을 처음 붙일 때 소유권이 이어진다
 # (없으면 볼륨이 root 소유로 생겨 carecode 사용자가 파일을 쓰지 못한다).

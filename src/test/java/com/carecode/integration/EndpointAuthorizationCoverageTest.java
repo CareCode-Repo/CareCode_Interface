@@ -87,7 +87,7 @@ class EndpointAuthorizationCoverageTest {
     private static final Set<String> INTENTIONALLY_PUBLIC = new TreeSet<>(Set.of(
             // 시스템·문서
             "GET /", "GET /error", "GET /favicon.ico",
-            "GET /actuator/health", "GET /actuator/info", "GET /actuator/prometheus",
+            "GET /actuator/health", "GET /actuator/info",
             "GET /legal/privacy-policy", "GET /legal/terms", "GET /legal/version",
 
             // 인증 흐름 (로그인 전에 호출된다)
