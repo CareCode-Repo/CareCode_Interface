@@ -4,7 +4,6 @@ import com.carecode.core.annotation.LogExecutionTime;
 import com.carecode.core.annotation.RateLimit;
 import com.carecode.core.web.BaseController;
 import com.carecode.domain.user.app.CurrentUserFacade;
-import com.carecode.core.exception.CareServiceException;
 import com.carecode.domain.chatbot.dto.request.ChatbotMessageRequest;
 import com.carecode.domain.chatbot.dto.response.ChatbotMessageResponse;
 import com.carecode.domain.chatbot.dto.response.ChatbotChatHistoryDtoResponse;
@@ -15,7 +14,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +26,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/chatbot")
 @RequiredArgsConstructor
-@Slf4j
 @PreAuthorize("isAuthenticated()")
 @Tag(name = "챗봇", description = "육아 관련 챗봇 서비스 API")
 public class ChatbotController extends BaseController {
@@ -45,21 +43,10 @@ public class ChatbotController extends BaseController {
     @RateLimit(requests = 20, windowSeconds = 60, message = "대화 요청이 너무 많습니다. 잠시 후 다시 시도해주세요.")
     @Operation(summary = "챗봇 메시지 전송", description = "챗봇과 대화를 시작")
     public ResponseEntity<ChatbotMessageResponse> sendMessage(
-            @Parameter(description = "챗봇 요청 정보", required = true) @RequestBody ChatbotMessageRequest request) {
-        String userId = currentUserFacade.requireCurrentUserId();
-        request.setUserId(userId);
-        log.info("챗봇 메시지 전송: 사용자ID={}, 메시지={}", userId, request.getMessage());
-        
-        try {
-            ChatbotMessageResponse response = chatbotFacade.processMessage(request);
-            return ResponseEntity.ok(response);
-        } catch (CareServiceException e) {
-            log.error("챗봇 처리 오류: {}", e.getMessage());
-            throw e;
-        } catch (Exception e) {
-            log.error("챗봇 처리 중 예상치 못한 오류: {}", e.getMessage(), e);
-            throw new CareServiceException("챗봇 처리 중 오류가 발생했습니다: " + e.getMessage(), e);
-        }
+            @Parameter(description = "챗봇 요청 정보", required = true) @Valid @RequestBody ChatbotMessageRequest request) {
+        // 대화 원문은 로그에 남기지 않는다. 아이 건강·가정 사정이 담긴다.
+        request.setUserId(currentUserFacade.requireCurrentUserId());
+        return ResponseEntity.ok(chatbotFacade.processMessage(request));
     }
 
     // 대화 기록 조회
@@ -70,16 +57,7 @@ public class ChatbotController extends BaseController {
             @Parameter(description = "세션 ID") @RequestParam(required = false) String sessionId,
             @Parameter(description = "페이지 번호") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "페이지 크기") @RequestParam(defaultValue = "20") int size) {
-        String userId = currentUserFacade.requireCurrentUserId();
-        log.info("대화 기록 조회: 사용자ID={}, 세션ID={}, 페이지={}, 크기={}", userId, sessionId, page, size);
-        
-        try {
-            List<ChatbotChatHistoryDtoResponse> history = chatbotFacade.getChatHistory(userId, sessionId, page, size);
-            return ResponseEntity.ok(history);
-        } catch (CareServiceException e) {
-            log.error("대화 기록 조회 오류: {}", e.getMessage());
-            throw e;
-        }
+        return ResponseEntity.ok(chatbotFacade.getChatHistory(currentUserId(), sessionId, page, size));
     }
 
     // 세션 목록 조회
@@ -89,16 +67,7 @@ public class ChatbotController extends BaseController {
     public ResponseEntity<List<ChatbotSessionDtoResponse>> getSessions(
             @Parameter(description = "페이지 번호") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "페이지 크기") @RequestParam(defaultValue = "10") int size) {
-        String userId = currentUserFacade.requireCurrentUserId();
-        log.info("세션 목록 조회: 사용자ID={}, 페이지={}, 크기={}", userId, page, size);
-        
-        try {
-            List<ChatbotSessionDtoResponse> sessions = chatbotFacade.getSessions(userId, page, size);
-            return ResponseEntity.ok(sessions);
-        } catch (CareServiceException e) {
-            log.error("세션 목록 조회 오류: {}", e.getMessage());
-            throw e;
-        }
+        return ResponseEntity.ok(chatbotFacade.getSessions(currentUserId(), page, size));
     }
 
     // 메시지 피드백 처리
@@ -108,21 +77,13 @@ public class ChatbotController extends BaseController {
     public ResponseEntity<ChatbotFeedbackDtoResponse> processFeedback(
             @Parameter(description = "메시지 ID", required = true) @RequestParam Long messageId,
             @Parameter(description = "도움됨 여부", required = true) @RequestParam boolean isHelpful) {
-        log.info("메시지 피드백 처리: 메시지ID={}, 도움됨={}", messageId, isHelpful);
-        
-        try {
-            chatbotFacade.processFeedback(messageId, isHelpful);
-            ChatbotFeedbackDtoResponse response = ChatbotFeedbackDtoResponse.builder()
-                    .messageId(messageId)
-                    .isHelpful(isHelpful)
-                    .message("피드백이 성공적으로 처리되었습니다.")
-                    .updatedAt(java.time.LocalDateTime.now())
-                    .build();
-            return ResponseEntity.ok(response);
-        } catch (CareServiceException e) {
-            log.error("메시지 피드백 처리 오류: {}", e.getMessage());
-            throw e;
-        }
+        chatbotFacade.processFeedback(currentUserId(), messageId, isHelpful);
+        return ResponseEntity.ok(ChatbotFeedbackDtoResponse.builder()
+                .messageId(messageId)
+                .isHelpful(isHelpful)
+                .message("피드백이 성공적으로 처리되었습니다.")
+                .updatedAt(java.time.LocalDateTime.now())
+                .build());
     }
 
     // ====================

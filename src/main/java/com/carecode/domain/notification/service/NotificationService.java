@@ -232,12 +232,12 @@ public class NotificationService {
     // 알림 타입별 분포 계산
     private Map<String, Integer> calculateTypeDistribution(Long userId) {
         Map<String, Integer> distribution = new HashMap<>();
-        
         for (Notification.NotificationType type : Notification.NotificationType.values()) {
-            long count = notificationRepository.countByUserIdAndNotificationType(userId, type);
-            distribution.put(type.name(), (int) count);
+            distribution.put(type.name(), 0);
         }
-        
+        for (Object[] row : notificationRepository.countByTypeForUser(userId)) {
+            distribution.put(((Notification.NotificationType) row[0]).name(), ((Number) row[1]).intValue());
+        }
         return distribution;
     }
 

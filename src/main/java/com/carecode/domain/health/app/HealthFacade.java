@@ -1,7 +1,6 @@
 package com.carecode.domain.health.app;
 
 import com.carecode.domain.health.dto.request.HealthCreateHealthRecordRequest;
-import com.carecode.domain.health.dto.request.HealthRecordAttachmentRequest;
 import com.carecode.domain.health.dto.request.HealthUpdateHealthRecordRequest;
 import com.carecode.domain.health.dto.response.HealthRecommendationResponse;
 import com.carecode.domain.health.dto.response.HealthRecordResponse;
@@ -14,6 +13,7 @@ import com.carecode.core.exception.HospitalNotFoundException;
 import com.carecode.core.exception.HospitalReviewNotFoundException;
 import com.carecode.core.exception.HospitalReviewAccessDeniedException;
 import com.carecode.domain.health.service.HealthInsightService;
+import com.carecode.domain.health.service.HealthRecordAttachmentService;
 import com.carecode.domain.health.service.HealthService;
 import com.carecode.domain.health.entity.Hospital;
 import com.carecode.domain.health.entity.HospitalLike;
@@ -39,6 +39,7 @@ import java.util.Map;
 public class HealthFacade {
 
     private final HealthService healthService;
+    private final HealthRecordAttachmentService attachmentService;
     private final HealthInsightService healthInsightService;
     private final HospitalRepository hospitalRepository;
     private final com.carecode.core.ops.sync.SyncFreshnessService syncFreshnessService;
@@ -86,16 +87,14 @@ public class HealthFacade {
         return healthService.getHealthRecordsByType(childId, recordType, actorUserId);
     }
 
-    public HealthRecordAttachmentResponse addAttachment(Long recordId, HealthRecordAttachmentRequest request, Long actorUserId) {
-        return healthService.addAttachment(recordId, request, actorUserId);
-    }
-
     public List<HealthRecordAttachmentResponse> getAttachments(Long recordId, Long actorUserId) {
         return healthService.getAttachments(recordId, actorUserId);
     }
 
-    public void deleteAttachment(Long attachmentId, Long actorUserId) {
-        healthService.deleteAttachment(attachmentId, actorUserId);
+    /** 행과 저장된 파일을 함께 지운다. 예전에는 비활성 표시만 해서 파일이 남고 다운로드도 계속 됐다. */
+    @Transactional
+    public void deleteAttachment(Long attachmentId) {
+        attachmentService.delete(attachmentId);
     }
 
     public HealthRecommendationResponse getIntegratedRecommendations(String userId, Long actorUserId) {

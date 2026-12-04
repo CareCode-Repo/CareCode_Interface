@@ -12,7 +12,6 @@ import com.carecode.core.exception.ChildNotFoundException;
 import com.carecode.core.exception.BusinessException;
 import com.carecode.core.exception.ErrorCode;
 import com.carecode.domain.health.dto.request.HealthCreateHealthRecordRequest;
-import com.carecode.domain.health.dto.request.HealthRecordAttachmentRequest;
 import com.carecode.domain.health.dto.request.HealthUpdateHealthRecordRequest;
 import com.carecode.domain.health.dto.response.HealthRecordAttachmentResponse;
 import com.carecode.domain.health.dto.response.HealthRecordResponse;
@@ -247,24 +246,6 @@ public class HealthService {
     }
 
     @LogExecutionTime
-    @Transactional
-    public HealthRecordAttachmentResponse addAttachment(Long recordId, HealthRecordAttachmentRequest request, Long actorUserId) {
-        HealthRecord record = healthRecordRepository.findById(recordId)
-                .orElseThrow(() -> new HealthRecordNotFoundException(recordId));
-        assertHealthRecordOwnedByUser(record, actorUserId);
-        HealthRecordAttachment attachment = HealthRecordAttachment.builder()
-                .healthRecord(record)
-                .fileUrl(request.getFileUrl())
-                .fileName(request.getFileName())
-                .fileType(request.getFileType())
-                .fileSize(request.getFileSize())
-                .description(request.getDescription())
-                .displayOrder(request.getDisplayOrder() != null ? request.getDisplayOrder() : 0)
-                .build();
-        return toAttachmentResponse(healthRecordAttachmentRepository.save(attachment));
-    }
-
-    @LogExecutionTime
     public List<HealthRecordAttachmentResponse> getAttachments(Long recordId, Long actorUserId) {
         HealthRecord record = healthRecordRepository.findById(recordId)
                 .orElseThrow(() -> new HealthRecordNotFoundException(recordId));
@@ -272,16 +253,6 @@ public class HealthService {
         return healthRecordAttachmentRepository.findByHealthRecordAndIsActiveTrueOrderByDisplayOrderAscCreatedAtDesc(record).stream()
                 .map(this::toAttachmentResponse)
                 .collect(Collectors.toList());
-    }
-
-    @LogExecutionTime
-    @Transactional
-    public void deleteAttachment(Long attachmentId, Long actorUserId) {
-        HealthRecordAttachment attachment = healthRecordAttachmentRepository.findById(attachmentId)
-                .orElseThrow(() -> new ResourceNotFoundException("첨부파일을 찾을 수 없습니다: " + attachmentId));
-        assertHealthRecordOwnedByUser(attachment.getHealthRecord(), actorUserId);
-        attachment.deactivate();
-        healthRecordAttachmentRepository.save(attachment);
     }
 
     // ===== 차트 및 시각화 =====

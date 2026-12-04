@@ -304,8 +304,8 @@ ssh 인자로 넘기면 서버의 프로세스 목록에 그대로 보입니다.
 
 - Docker 가 설치돼 있고 배포 사용자가 `docker` 를 실행할 수 있어야 합니다
 - `/opt/carecode/.env` 가 있어야 합니다. 없으면 배포가 그 자리에서 멈춥니다
-- 그 안에 `EMAIL_VERIFICATION_BASE_URL` 이 있어야 합니다. 없으면 애플리케이션이
-  기동 단계에서 실패합니다(의도된 fail-fast). 검증 단계에서 걸리므로 **운영은 무사합니다**. 이슈 #90
+- 그 안에 `SPRING_PROFILES_ACTIVE=prod` 가 있어야 합니다(이미지 기본값도 prod 입니다).
+  dev 로 뜨면 Swagger·샘플 데이터 API 가 열리고 스키마를 자동 변경합니다
 - 컨테이너 이름은 `carecode` 로 통일합니다. 예전 워크플로가 만들던
   `carecode-blue` / `carecode-green` 은 교체 단계에서 함께 정리합니다
 - **오브젝트 스토리지(MinIO)를 쓰려면** 서버 `.env` 에 `STORAGE_TYPE=s3` 와

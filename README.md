@@ -85,7 +85,7 @@ CareCode Interface는 다음을 목표로 합니다:
 ### 1. 사용자 관리 (User Domain)
 
 - **회원가입/로그인**: 이메일 인증 기반 일반 회원가입
-- **소셜 로그인**: 카카오, 구글 OAuth2 지원
+- **소셜 로그인**: 카카오 (구글은 미구현)
 - **JWT 토큰 인증**: 안전한 인증 및 세션 관리
 - **자녀 정보 관리**: 다수의 자녀 정보 등록 및 관리
 - **알림 설정**: 개인화된 알림 채널 및 시간대 설정
@@ -125,7 +125,7 @@ CareCode Interface는 다음을 목표로 합니다:
 ### 6. 알림 시스템 (Notification Domain)
 
 - **실시간 알림**: 예약, 댓글, 정책 업데이트 즉시 알림
-- **다중 채널**: 이메일, 푸시, SMS 중 선택
+- **다중 채널**: 인앱, 이메일, 푸시 (SMS 는 설정 항목만 있고 발송은 미구현)
 - **알림 템플릿**: 일관된 형식의 알림 메시지
 - **야간 모드**: 방해 금지 시간대 설정
 - **알림 이력**: 놓친 알림 확인
@@ -184,7 +184,6 @@ CareCode Interface는 다음을 목표로 합니다:
 ### External APIs
 
 - **카카오 OAuth2**: 소셜 로그인
-- **구글 OAuth2**: 소셜 로그인
 - **서울시 공공 데이터 API**: 돌봄 시설, 정책 정보
 - **이메일 서비스**: 이메일 인증 및 알림
 
@@ -488,7 +487,6 @@ DB_URL=jdbc:mariadb://localhost:3307/carecode DB_USERNAME=carecode DB_PASSWORD=c
 REDIS_PORT=6380 SPRING_FLYWAY_ENABLED=true \
 JWT_SECRET=local-only-jwt-secret-do-not-use-in-production-0123456789 \
 KAKAO_CLIENT_ID=x KAKAO_CLIENT_SECRET=x MAIL_USERNAME=x MAIL_PASSWORD=x \
-EMAIL_VERIFICATION_BASE_URL=http://localhost:8082 \
 ./gradlew bootRun --args='--spring.profiles.active=dev'
 ```
 
@@ -592,7 +590,7 @@ main 에 머지
 | `dev` | `application-dev.yml` | 로컬·`docker compose`. Swagger 공개, 상세 로그, 샘플 데이터 옵션 |
 | `prod` | `application-prod.yml` | 운영. Swagger 차단, 필수 환경변수가 없으면 기동 실패 |
 
-운영 설정은 비밀값을 기본값으로 두지 않습니다. `JWT_SECRET`, `EMAIL_VERIFICATION_BASE_URL` 같은 값이 빠지면
+운영 설정은 비밀값을 기본값으로 두지 않습니다. `JWT_SECRET`, `DB_PASSWORD` 같은 값이 빠지면
 잘못된 값으로 조용히 뜨는 대신 **기동 단계에서 멈춥니다.**
 
 ### 데이터베이스 마이그레이션

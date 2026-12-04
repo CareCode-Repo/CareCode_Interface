@@ -64,4 +64,7 @@ public class SignUpRequest {
 
     @Size(max = 255, message = "주소가 너무 깁니다")
     private String address;
+
+    /** POST /auth/verify-code 가 돌려준 가입 토큰. 없으면 이메일 미인증으로 가입된다. */
+    private String verificationToken;
 }

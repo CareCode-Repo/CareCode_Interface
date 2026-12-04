@@ -5,7 +5,9 @@ import com.carecode.domain.facility.entity.CareFacility;
 import com.carecode.domain.facility.entity.FacilityType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -196,4 +198,24 @@ public interface CareFacilityRepository extends JpaRepository<CareFacility, Long
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE CareFacility cf SET cf.viewCount = COALESCE(cf.viewCount, 0) + 1 WHERE cf.id = :facilityId")
     int incrementViewCount(@Param("facilityId") Long facilityId);
+
+    /**
+     * 시설 행을 쓰기 잠금으로 읽는다. 예약 검증을 시설 단위로 줄 세우는 데 쓴다.
+     *
+     * <p>예전에는 겹치는 예약을 세는 COUNT 쿼리에 잠금을 걸었다. 겹치는 예약이 0건이면 잠글 행이
+     * 없어서, REPEATABLE READ 에서는 갭 락끼리 데드락이 나 한쪽이 500 으로 끝났고, READ COMMITTED
+     * 로 바꾸면 그대로 이중 예약이 됐다. 항상 존재하는 시설 행을 잠그면 격리 수준과 무관하게
+     * 같은 시설의 예약 검증이 하나씩 진행된다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT cf FROM CareFacility cf WHERE cf.id = :facilityId")
+    Optional<CareFacility> lockById(@Param("facilityId") Long facilityId);
+
+    /** 평점·리뷰 수를 리뷰 테이블에서 한 번에 다시 계산한다. 엔티티 전체를 다시 쓰지 않는다. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE CareFacility cf SET "
+            + "cf.rating = (SELECT COALESCE(AVG(r.rating), 0.0) FROM Review r WHERE r.careFacility.id = :facilityId), "
+            + "cf.reviewCount = (SELECT COUNT(r) FROM Review r WHERE r.careFacility.id = :facilityId) "
+            + "WHERE cf.id = :facilityId")
+    int refreshRatingFromReviews(@Param("facilityId") Long facilityId);
 } 

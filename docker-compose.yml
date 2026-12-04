@@ -89,7 +89,6 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME:-local@example.com}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-local-mail-password}
       PUBLIC_DATA_API_KEY: ${PUBLIC_DATA_API_KEY:-local-public-data-key}
-      EMAIL_VERIFICATION_BASE_URL: ${EMAIL_VERIFICATION_BASE_URL:-http://localhost:8082}
 
       # 프런트에서 붙을 수 있게. 로컬에서는 쿠키를 http 로도 주고받아야 한다.
       #

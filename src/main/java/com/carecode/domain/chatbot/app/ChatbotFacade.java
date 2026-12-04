@@ -20,7 +20,7 @@ public class ChatbotFacade {
 
     private final ChatbotService chatbotService;
 
-    @Transactional
+    // 트랜잭션을 열지 않는다. 서비스가 LLM 호출을 트랜잭션 밖에 두고 저장만 짧게 묶는다.
     public ChatbotMessageResponse processMessage(ChatbotMessageRequest request) {
         return chatbotService.processMessage(request);
     }
@@ -36,8 +36,8 @@ public class ChatbotFacade {
     }
 
     @Transactional
-    public void processFeedback(Long messageId, boolean isHelpful) {
-        chatbotService.processFeedback(messageId, isHelpful);
+    public void processFeedback(String userId, Long messageId, boolean isHelpful) {
+        chatbotService.processFeedback(userId, messageId, isHelpful);
     }
 
     @Transactional(readOnly = true)

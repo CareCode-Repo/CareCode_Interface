@@ -80,13 +80,14 @@ public class BenefitReportSolicitor {
                 continue;
             }
 
+            java.util.Set<Long> answered = reportRepository.findAnsweredPolicyIds(user.getId());
             int asked = 0;
             for (Policy policy : candidates) {
                 if (asked >= maxAsksPerUser) {
                     break;
                 }
                 // 이미 답한 사람에게 다시 묻지 않는다.
-                if (reportRepository.findByPolicyIdAndUserId(policy.getId(), user.getId()).isPresent()) {
+                if (answered.contains(policy.getId())) {
                     continue;
                 }
                 ask(user, policy);

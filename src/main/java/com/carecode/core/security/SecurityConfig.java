@@ -18,10 +18,19 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import com.carecode.core.security.audit.SecurityAuditLogger;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /** Spring Security 설정 */
 @Slf4j
@@ -39,14 +48,30 @@ public class SecurityConfig {
     private final UserDetailsService userDetailsService;
     private final List<String> allowedOrigins;
     private final Environment environment;
+    private final SecurityAuditLogger auditLogger;
+
+    /**
+     * API 응답용 CSP. 이 서버는 JSON 만 내보내므로 아무것도 불러오지 못하게 막는다.
+     * 응답이 어떤 경로로든 문서로 렌더링되더라도(파일 다운로드·오류 페이지) 스크립트가 돌지 않는다.
+     */
+    static final String API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+
+    /** Swagger UI(비운영 전용)용 CSP. 자체 번들과 인라인 스타일만 허용한다. */
+    static final String SWAGGER_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            + "img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'";
+
+    /** 브라우저 기능은 API 응답에 필요 없다. */
+    static final String PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()";
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, 
                          UserDetailsService userDetailsService,
                          Environment environment,
+                         SecurityAuditLogger auditLogger,
                          @Value("${app.security.cors.allowed-origins:http://localhost:3000,http://127.0.0.1:3000}") String allowedOrigins) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.userDetailsService = userDetailsService;
         this.environment = environment;
+        this.auditLogger = auditLogger;
         this.allowedOrigins = Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim)
                 .filter(origin -> !origin.isEmpty())
@@ -78,6 +103,7 @@ public class SecurityConfig {
                     response.getWriter().write("{\"error\":\"Unauthorized\",\"message\":\"Authentication required\"}");
                 })
                 .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    auditLogger.record(SecurityAuditLogger.Event.ACCESS_DENIED, Map.of("layer", "url"));
                     response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                     response.setContentType("application/json;charset=UTF-8");
                     response.getWriter().write("{\"error\":\"Forbidden\",\"message\":\"Access denied\"}");
@@ -91,21 +117,15 @@ public class SecurityConfig {
                 if (!environment.matchesProfiles("prod")) {
                     authz.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/api-docs/**", "/v3/api-docs/**").permitAll();
                 }
-                if (environment.matchesProfiles("dev", "docker")) {
-                    authz.requestMatchers("/kakao-test.html", "/kakao-debug.html").permitAll();
-                }
-                if (!environment.matchesProfiles("prod")) {
-                    authz.requestMatchers("/*.html").permitAll();
-                }
                 authz
                 // 공개 엔드포인트
-                .requestMatchers("/actuator/health", "/actuator/info", "/actuator/prometheus").permitAll()
+                .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                // 지표에는 경로별 요청 수·지연·연결 수가 그대로 드러난다. 수집기가 아직 없으므로 관리자만 본다.
+                .requestMatchers("/actuator/prometheus").hasRole("ADMIN")
                 .requestMatchers("/", "/error", "/favicon.ico").permitAll()
                 // 약관·방침은 동의하기 전에 읽어야 하므로 비로그인도 볼 수 있어야 한다.
                 .requestMatchers("/legal/**").permitAll()
-                
-                // 정적 리소스 (공개 접근)
-                .requestMatchers("/css/**", "/js/**", "/images/**").permitAll()
+
                 // 프로필 이미지는 <img src> 로 불러가므로 인증 헤더를 붙일 수 없다.
                 // 파일명이 UUID 라 주소를 모르면 찾을 수 없고, 원래 화면에 노출되는 값이다.
                 //
@@ -113,7 +133,6 @@ public class SecurityConfig {
                 // 들어 있기 때문이다. 그쪽은 민감정보라 주소만 알면 열리는 상태로 두면 안 되고,
                 // 인증을 거치는 별도 다운로드 경로가 필요하다.
                 .requestMatchers("/files/profile-images/**").permitAll()
-                .requestMatchers("/static/**").permitAll()
                 
                 // 통합 인증 관련 엔드포인트 (공개 접근)
                 .requestMatchers("/auth/login", "/auth/register").permitAll() // 일반 로그인/회원가입
@@ -124,10 +143,6 @@ public class SecurityConfig {
                 // permitAll 로 두면 JWT 필터 예외와 겹쳐 인증 없이 들어오고, 컨트롤러가 401 을 냈다.
                 .requestMatchers("/auth/kakao/complete-registration").authenticated()
                 
-                // OAuth2 authorize/token (Spring Client beans).
-                .requestMatchers("/oauth2/**").permitAll()
-                .requestMatchers("/kakao-callback.html").permitAll()
-                
                 // 이메일 인증 관련 엔드포인트 (공개 접근)
                 //
                 // 주의: 이 규칙은 오랫동안 /users/send-code 등을 가리키고 있었는데, 실제 엔드포인트는
@@ -135,7 +150,6 @@ public class SecurityConfig {
                 // anyRequest().authenticated() 에 걸려 있어서, 가입 전 인증코드 발송과
                 // 메일로 받은 인증 링크 클릭이 전부 401 이었다. 경로를 실제 매핑에 맞춘다.
                 .requestMatchers(HttpMethod.POST, "/auth/send-code", "/auth/verify-code").permitAll()
-                .requestMatchers(HttpMethod.GET, "/auth/verify").permitAll()
 
                 // 관리자 API (ADMIN 권한 필요).
                 // /api/** 인증 규칙보다 반드시 먼저 선언해야 한다.
@@ -265,7 +279,23 @@ public class SecurityConfig {
                 .anyRequest().authenticated();
             })
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-            .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.sameOrigin())); // H2 콘솔 사용 시 필요
+            // 기본 헤더(X-Content-Type-Options: nosniff, Cache-Control: no-store 등)는 그대로 두고 더한다.
+            .headers(headers -> {
+                RequestMatcher swagger = new OrRequestMatcher(
+                        new AntPathRequestMatcher("/swagger-ui/**"), new AntPathRequestMatcher("/swagger-ui.html"));
+                headers
+                    // 예전에는 H2 콘솔 때문에 sameOrigin 이었다. H2 콘솔은 없다.
+                    .frameOptions(frameOptions -> frameOptions.deny())
+                    // HTTPS 요청에만 붙는다(프록시 뒤에서는 X-Forwarded-Proto 로 판단). 1년.
+                    .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000))
+                    .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                    .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", PERMISSIONS_POLICY))
+                    .addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Opener-Policy", "same-origin"))
+                    .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(new NegatedRequestMatcher(swagger),
+                            new StaticHeadersWriter("Content-Security-Policy", API_CSP)))
+                    .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(swagger,
+                            new StaticHeadersWriter("Content-Security-Policy", SWAGGER_CSP)));
+            });
         return http.build();
     }
 

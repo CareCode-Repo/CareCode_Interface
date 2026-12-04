@@ -39,10 +39,9 @@ flowchart TD
 
 | 경로 | 비고 |
 |------|------|
-| `/actuator/health`, `/actuator/info`, `/actuator/prometheus` | 로드밸런서·모니터링 |
+| `/actuator/health`, `/actuator/info` | 로드밸런서·헬스체크. `/actuator/prometheus` 는 **ADMIN 전용** |
 | `/legal/privacy-policy`, `/legal/terms`, `/legal/version` | **동의하기 전에 읽어야 하므로 공개** |
 | `/`, `/error`, `/favicon.ico` | — |
-| `/css/**`, `/js/**`, `/images/**`, `/static/**` | 정적 리소스 |
 
 ### 인증 흐름
 
@@ -50,10 +49,8 @@ flowchart TD
 |------|------|
 | `/auth/login`, `/auth/register` | — |
 | `/auth/refresh` | 토큰 갱신 |
-| `/auth/kakao/login`, `/auth/kakao/login-url`, `/auth/kakao/complete-registration` | 카카오 |
-| `/oauth2/**` | — |
+| `/auth/kakao/login`, `/auth/kakao/login-url` | 카카오 (가입 완료 `/auth/kakao/complete-registration` 은 로그인 필요) |
 | `POST /auth/send-code`, `POST /auth/verify-code` | 이메일 인증번호 발송·검증 |
-| `GET /auth/verify` | 메일로 받은 인증 링크 |
 
 ### 지원금
 

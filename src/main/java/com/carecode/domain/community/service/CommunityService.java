@@ -39,8 +39,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -204,41 +202,27 @@ public class CommunityService {
 
     // 댓글 작성
     public CommunityCommentResponse createComment(Long postId, CommunityCreateCommentRequest request) {
-        log.info("댓글 작성 - 게시글 ID: {}, 부모 댓글 ID: {}", postId, request.getParentCommentId());
-        try {
-            Post post = postRepository.findById(postId)
-                    .orElseThrow(() -> new ResourceNotFoundException("게시글을 찾을 수 없습니다. ID: " + postId));
-            
-            // 현재 인증된 사용자 가져오기
-            User author = getCurrentUser();
-            
-            Comment parentComment = null;
-            if (request.getParentCommentId() != null) {
-                parentComment = commentRepository.findById(request.getParentCommentId())
-                        .orElseThrow(() -> new ResourceNotFoundException("부모 댓글을 찾을 수 없습니다. ID: " + request.getParentCommentId()));
-            }
-            
-            Comment comment = Comment.builder()
-                    .post(post)
-                    .content(request.getContent())
-                    .author(author)
-                    .authorName(author.getName())
-                    .parentComment(parentComment)
-                    .build();
-            
-            Comment savedComment = commentRepository.save(comment);
-            
-            // 게시글의 댓글 수 업데이트
-            post.setCommentCount((int) commentRepository.countByPostId(postId));
-            postRepository.save(post);
-            
-            return communityMapper.toCommentResponse(savedComment);
-        } catch (ResourceNotFoundException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("댓글 작성 중 오류 발생: {}", e.getMessage());
-            throw new CareServiceException("댓글을 작성하는 중 오류가 발생했습니다.");
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new ResourceNotFoundException("게시글을 찾을 수 없습니다. ID: " + postId));
+        User author = getCurrentUser();
+
+        Comment parentComment = null;
+        if (request.getParentCommentId() != null) {
+            parentComment = commentRepository.findById(request.getParentCommentId())
+                    .orElseThrow(() -> new ResourceNotFoundException("부모 댓글을 찾을 수 없습니다. ID: " + request.getParentCommentId()));
         }
+
+        Comment savedComment = commentRepository.save(Comment.builder()
+                .post(post)
+                .content(request.getContent())
+                .author(author)
+                .authorName(author.getName())
+                .parentComment(parentComment)
+                .build());
+        CommunityCommentResponse response = communityMapper.toCommentResponse(savedComment);
+
+        postRepository.syncCommentCount(postId);
+        return response;
     }
 
     // 댓글 수정
@@ -263,13 +247,7 @@ public class CommunityService {
 
         Long postId = comment.getPost().getId();
         commentRepository.delete(comment);
-
-        // 게시글의 댓글 수 업데이트
-        Post post = postRepository.findById(postId).orElse(null);
-        if (post != null) {
-            post.setCommentCount((int) commentRepository.countByPostId(postId));
-            postRepository.save(post);
-        }
+        postRepository.syncCommentCount(postId);
     }
     
     // ==========
@@ -351,29 +329,9 @@ public class CommunityService {
         }
     }
 
+    /** 정지된 계정은 여기서 거절된다. 예전 자체 구현은 이 확인이 없어 정지된 회원도 글을 쓸 수 있었다. */
     private User getCurrentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        if (authentication == null || !authentication.isAuthenticated() || 
-            "anonymousUser".equals(authentication.getName())) {
-            log.warn("getCurrentUser() - 인증되지 않은 사용자");
-            throw new ResourceNotFoundException("인증된 사용자 정보를 찾을 수 없습니다.");
-        }
-        
-        String userEmail = authentication.getName();
-        log.info("getCurrentUser() - 인증된 사용자 이메일: {}", userEmail);
-        
-        // 이메일 형식 검증
-        if (userEmail == null || !userEmail.contains("@")) {
-            log.error("getCurrentUser() - 유효하지 않은 이메일 형식: {}", userEmail);
-            throw new CareServiceException("유효하지 않은 사용자 정보입니다.");
-        }
-
-        return userRepository.findByEmailAndDeletedAtIsNull(userEmail)
-                .orElseThrow(() -> {
-                    log.error("getCurrentUser() - 사용자를 찾을 수 없음: {}", userEmail);
-                    return new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userEmail);
-                });
+        return currentUserFacade.requireCurrentUser();
     }
 
     // 게시글 소유권 검증 (작성자 본인 또는 관리자만 허용)

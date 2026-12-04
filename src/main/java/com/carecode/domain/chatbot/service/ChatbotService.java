@@ -1,7 +1,6 @@
 package com.carecode.domain.chatbot.service;
 
 import com.carecode.core.annotation.LogExecutionTime;
-import com.carecode.core.exception.CareServiceException;
 import com.carecode.core.exception.ResourceNotFoundException;
 import com.carecode.domain.chatbot.dto.request.ChatbotMessageRequest;
 import com.carecode.domain.chatbot.dto.response.ChatbotMessageResponse;
@@ -24,10 +23,16 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -45,315 +50,204 @@ public class ChatbotService {
     private final CareFacilityRepository careFacilityRepository;
     private final CareKnowledgeRetriever knowledgeRetriever;
     private final ChatCompletionClient chatCompletionClient;
+    private final TransactionTemplate transactionTemplate;
 
     // 의도 분석을 위한 키워드 패턴
-    private static final Map<ChatMessage.IntentType, List<Pattern>> INTENT_PATTERNS = new HashMap<>();
+    // 넣은 순서대로 검사한다. 도메인 의도가 먼저다: 감사·작별 패턴(좋은, 도움, 끝 …)은 넓어서
+    // 먼저 보면 "좋은 어린이집 추천해줘" 가 감사 인사로 분류돼 LLM 을 건너뛴 정형 응답이 나간다.
+    // 인사는 작별보다 앞선다("안녕" 이 둘 다에 걸린다).
+    private static final Map<ChatMessage.IntentType, List<Pattern>> INTENT_PATTERNS = new LinkedHashMap<>();
     
     static {
-        // 인사 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.GREETING, Arrays.asList(
-            Pattern.compile("안녕|하이|헬로|반가워|만나서"),
-            Pattern.compile("안녕하세요|안녕하신가요|반갑습니다")
-        ));
-        
-        // 질문 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.QUESTION, Arrays.asList(
-            Pattern.compile("무엇|뭐|어떻게|언제|어디서|왜|어떤"),
-            Pattern.compile("\\?|\\?\\?|물어보고|궁금해|알려줘")
-        ));
-        
-        // 불만/문의 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.COMPLAINT, Arrays.asList(
-            Pattern.compile("문제|불만|어려워|힘들어|도와줘|해결"),
-            Pattern.compile("안되|안돼|오류|에러|버그")
-        ));
-        
-        // 감사 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.THANKS, Arrays.asList(
-            Pattern.compile("감사|고마워|고맙습니다|감사합니다|thank"),
-            Pattern.compile("도움|도움이|좋아|좋은")
-        ));
-        
-        // 작별인사 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.GOODBYE, Arrays.asList(
-            Pattern.compile("안녕|잘가|바이|goodbye|bye"),
-            Pattern.compile("다음에|나중에|끝|종료")
-        ));
-        
         // 건강 정보 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.HEALTH_INFO, Arrays.asList(
-            Pattern.compile("건강|병원|의사|약|증상|아프|열|기침"),
+        INTENT_PATTERNS.put(ChatMessage.IntentType.HEALTH_INFO, List.of(
+            Pattern.compile("건강|병원|의사|약국|약을|약 |복용|증상|아프|아파|발열|열이|열나|해열|기침"),
             Pattern.compile("예방접종|백신|검진|진찰|치료")
         ));
-        
+
         // 정책 정보 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.POLICY_INFO, Arrays.asList(
-            Pattern.compile("정책|지원|보조금|혜택|혜택|도움"),
+        INTENT_PATTERNS.put(ChatMessage.IntentType.POLICY_INFO, List.of(
+            Pattern.compile("정책|지원|보조금|혜택"),
             Pattern.compile("신청|지원금|수당|급여|복지")
         ));
-        
+
         // 시설 정보 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.FACILITY_INFO, Arrays.asList(
+        INTENT_PATTERNS.put(ChatMessage.IntentType.FACILITY_INFO, List.of(
             Pattern.compile("어린이집|유치원|보육|시설|원"),
             Pattern.compile("위치|주소|전화|연락처|운영시간")
         ));
-        
+
         // 교육 정보 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.EDUCATION_INFO, Arrays.asList(
+        INTENT_PATTERNS.put(ChatMessage.IntentType.EDUCATION_INFO, List.of(
             Pattern.compile("교육|학습|공부|프로그램|강의"),
             Pattern.compile("육아|양육|부모|아이|아동")
         ));
+
+        // 불만/문의 패턴
+        INTENT_PATTERNS.put(ChatMessage.IntentType.COMPLAINT, List.of(
+            Pattern.compile("문제|불만|어려워|힘들어|도와줘|해결"),
+            Pattern.compile("안되|안돼|오류|에러|버그")
+        ));
+
+        // 질문 패턴
+        INTENT_PATTERNS.put(ChatMessage.IntentType.QUESTION, List.of(
+            Pattern.compile("무엇|뭐|어떻게|언제|어디서|왜|어떤"),
+            Pattern.compile("\\?|\\?\\?|물어보고|궁금해|알려줘")
+        ));
+
+        // 인사 패턴
+        INTENT_PATTERNS.put(ChatMessage.IntentType.GREETING, List.of(
+            Pattern.compile("안녕|하이|헬로|반가워|만나서"),
+            Pattern.compile("안녕하세요|안녕하신가요|반갑습니다")
+        ));
+
+        // 감사 패턴
+        INTENT_PATTERNS.put(ChatMessage.IntentType.THANKS, List.of(
+            Pattern.compile("감사|고마워|고맙습니다|감사합니다|thank"),
+            Pattern.compile("도움|도움이|좋아|좋은")
+        ));
+
+        // 작별인사 패턴
+        INTENT_PATTERNS.put(ChatMessage.IntentType.GOODBYE, List.of(
+            Pattern.compile("안녕|잘가|바이|goodbye|bye"),
+            Pattern.compile("다음에|나중에|끝|종료")
+        ));
     }
 
-    // 챗봇 메시지 처리
+    /**
+     * 챗봇 메시지 처리.
+     *
+     * <p>LLM 호출은 트랜잭션 밖에서 한다. 예전에는 메서드 전체가 트랜잭션이라 Claude 응답을
+     * 기다리는 동안(SDK 기본 최대 10분 × 재시도) DB 커넥션을 쥐고 있었고, 운영 풀이 8개라
+     * 동시 대화 몇 건으로 사이트 전체 API 가 커넥션 대기에 걸렸다.
+     * 그래서 (1) 사용자·세션 확인 → (2) 응답 생성 → (3) 저장 을 짧은 트랜잭션 둘로 나눈다.
+     */
     @LogExecutionTime
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ChatbotMessageResponse processMessage(ChatbotMessageRequest request) {
-        log.info("챗봇 메시지 처리: 사용자ID={}, 메시지={}", request.getUserId(), request.getMessage());
-        
-        try {
-            // 인증 기반 사용자만 허용
+        String message = request.getMessage();
+
+        Conversation conversation = transactionTemplate.execute(status -> {
             User user = resolveUser(request.getUserId());
-            
-            // 세션 관리
-            ChatSession session = getOrCreateSession(user, request.getSessionId());
-            
-            // 의도 분석
-            ChatMessage.IntentType intentType = analyzeIntent(request.getMessage());
-            double confidence = calculateConfidence(request.getMessage(), intentType);
-            
-            // 응답 생성 (LLM 우선, 실패 시 규칙 기반 폴백)
-            String response = generateReply(request.getMessage(), intentType, user);
-            
-            // 메시지 저장
-            ChatMessage chatMessage = saveChatMessage(user, session, request.getMessage(), response, intentType, confidence);
-            
-            // 세션 업데이트
-            updateSession(session, request.getMessage());
-            
-            return ChatbotMessageResponse.builder()
-                    .messageId(chatMessage.getId())
-                    .response(response)
-                    .intentType(intentType.name())
-                    .confidence(confidence)
-                    .sessionId(session.getSessionId())
-                    .timestamp(LocalDateTime.now())
-                    .build();
-                    
-        } catch (Exception e) {
-            log.error("챗봇 메시지 처리 중 오류 발생: {}", e.getMessage(), e);
-            // 상세한 오류 정보 로깅
-            if (e.getCause() != null) {
-                log.error("원인: {}", e.getCause().getMessage());
-            }
-            throw new CareServiceException("챗봇 메시지 처리 중 오류가 발생했습니다: " + e.getMessage(), e);
-        }
+            return new Conversation(user, getOrCreateSession(user, request.getSessionId()));
+        });
+        User user = conversation.user();
+        ChatSession session = conversation.session();
+
+        ChatMessage.IntentType intentType = analyzeIntent(message);
+        double confidence = calculateConfidence(message, intentType);
+        String response = generateReply(message, intentType, user);
+
+        ChatMessage saved = transactionTemplate.execute(status -> {
+            ChatMessage chatMessage = saveChatMessage(user, session, message, response, intentType, confidence);
+            updateSession(session.getId(), message);
+            return chatMessage;
+        });
+
+        return ChatbotMessageResponse.builder()
+                .messageId(saved.getId())
+                .response(response)
+                .intentType(intentType.name())
+                .confidence(confidence)
+                .sessionId(session.getSessionId())
+                .timestamp(LocalDateTime.now())
+                .build();
     }
 
     // 대화 기록 조회
     @LogExecutionTime
     public List<ChatbotChatHistoryDtoResponse> getChatHistory(String userId, String sessionId, int page, int size) {
-        log.info("대화 기록 조회: 사용자ID={}, 세션ID={}", userId, sessionId);
-        
-        try {
-            User user = resolveUser(userId);
-            
-            Pageable pageable = PageRequest.of(page, size);
-            Page<ChatMessage> messages;
-            
-            if (sessionId != null && !sessionId.isEmpty()) {
-                messages = chatMessageRepository.findByUserAndSessionIdOrderByCreatedAtDesc(user, sessionId, pageable);
-            } else {
-                messages = chatMessageRepository.findByUserOrderByCreatedAtDesc(user, pageable);
-            }
-            
-            return messages.getContent().stream()
-                    .map(this::convertToHistoryResponse)
-                    .toList();
-                    
-        } catch (Exception e) {
-            log.error("대화 기록 조회 중 오류 발생: {}", e.getMessage(), e);
-            throw new CareServiceException("대화 기록 조회 중 오류가 발생했습니다.", e);
-        }
+        User user = resolveUser(userId);
+        Pageable pageable = PageRequest.of(page, size);
+        Page<ChatMessage> messages = (sessionId != null && !sessionId.isEmpty())
+                ? chatMessageRepository.findByUserAndSessionIdOrderByCreatedAtDesc(user, sessionId, pageable)
+                : chatMessageRepository.findByUserOrderByCreatedAtDesc(user, pageable);
+        return toHistory(messages.getContent());
     }
 
     // 세션 목록 조회
     @LogExecutionTime
     public List<ChatbotSessionDtoResponse> getSessions(String userId, int page, int size) {
-        log.info("세션 목록 조회: 사용자ID={}", userId);
-        
-        try {
-            User user = resolveUser(userId);
-            
-            Pageable pageable = PageRequest.of(page, size);
-            Page<ChatSession> sessions = chatSessionRepository.findByUserOrderByCreatedAtDesc(user, pageable);
-            
-            return sessions.getContent().stream()
-                    .map(this::convertToSessionResponse)
-                    .toList();
-                    
-        } catch (Exception e) {
-            log.error("세션 목록 조회 중 오류 발생: {}", e.getMessage(), e);
-            throw new CareServiceException("세션 목록 조회 중 오류가 발생했습니다.", e);
-        }
+        User user = resolveUser(userId);
+        return toSessions(chatSessionRepository.findByUserOrderByCreatedAtDesc(user, PageRequest.of(page, size)).getContent());
     }
 
-    // 메시지 피드백 처리
+    /**
+     * 메시지 피드백. 본인 메시지에만 남길 수 있다.
+     *
+     * <p>예전에는 메시지 ID 만 받아, 로그인한 누구나 남의 메시지 평가를 바꿀 수 있었다.
+     * 남의 메시지는 존재 여부도 드러내지 않도록 없는 것과 같은 404 로 답한다.
+     */
     @LogExecutionTime
     @Transactional
-    public void processFeedback(Long messageId, boolean isHelpful) {
-        log.info("메시지 피드백 처리: 메시지ID={}, 도움됨={}", messageId, isHelpful);
-        
-        try {
-            ChatMessage message = chatMessageRepository.findById(messageId)
-                    .orElseThrow(() -> new ResourceNotFoundException("메시지를 찾을 수 없습니다."));
-            
-            message.setIsHelpful(isHelpful);
-            chatMessageRepository.save(message);
-            
-        } catch (Exception e) {
-            log.error("메시지 피드백 처리 중 오류 발생: {}", e.getMessage(), e);
-            throw new CareServiceException("메시지 피드백 처리 중 오류가 발생했습니다.", e);
-        }
+    public void processFeedback(String userId, Long messageId, boolean isHelpful) {
+        User user = resolveUser(userId);
+        ChatMessage message = chatMessageRepository.findById(messageId)
+                .filter(m -> m.getUser() != null && user.getId().equals(m.getUser().getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("메시지를 찾을 수 없습니다."));
+        message.setIsHelpful(isHelpful);
     }
 
     // 의도 타입별 메시지 조회
     @LogExecutionTime
     public List<ChatbotChatHistoryDtoResponse> getMessagesByIntentType(String userId, ChatMessage.IntentType intentType) {
-        log.info("의도 타입별 메시지 조회: 사용자ID={}, 의도타입={}", userId, intentType);
-        
-        try {
-            User user = resolveUser(userId);
-            
-            List<ChatMessage> messages = chatMessageRepository.findByUserAndIntentTypeOrderByCreatedAtDesc(user, intentType);
-            
-            return messages.stream()
-                    .map(this::convertToHistoryResponse)
-                    .collect(Collectors.toList());
-        } catch (Exception e) {
-            log.error("의도 타입별 메시지 조회 중 오류 발생: {}", e.getMessage(), e);
-            throw new CareServiceException("의도 타입별 메시지 조회 중 오류가 발생했습니다.", e);
-        }
+        return toHistory(chatMessageRepository.findByUserAndIntentTypeOrderByCreatedAtDesc(resolveUser(userId), intentType));
     }
 
     // 기간별 메시지 조회
     @LogExecutionTime
     public List<ChatbotChatHistoryDtoResponse> getMessagesByDateRange(String userId, LocalDateTime startDate, LocalDateTime endDate) {
-        log.info("기간별 메시지 조회: 사용자ID={}, 시작일={}, 종료일={}", userId, startDate, endDate);
-        
-        try {
-            User user = resolveUser(userId);
-            
-            List<ChatMessage> messages = chatMessageRepository.findByUserAndDateRange(user, startDate, endDate);
-            
-            return messages.stream()
-                    .map(this::convertToHistoryResponse)
-                    .collect(Collectors.toList());
-        } catch (Exception e) {
-            log.error("기간별 메시지 조회 중 오류 발생: {}", e.getMessage(), e);
-            throw new CareServiceException("기간별 메시지 조회 중 오류가 발생했습니다.", e);
-        }
+        return toHistory(chatMessageRepository.findByUserAndDateRange(resolveUser(userId), startDate, endDate));
     }
 
     // 도움됨 여부별 메시지 조회
     @LogExecutionTime
     public List<ChatbotChatHistoryDtoResponse> getMessagesByHelpfulStatus(String userId, Boolean isHelpful) {
-        log.info("도움됨 여부별 메시지 조회: 사용자ID={}, 도움됨={}", userId, isHelpful);
-        
-        try {
-            User user = resolveUser(userId);
-            
-            List<ChatMessage> messages = chatMessageRepository.findByUserAndIsHelpfulOrderByCreatedAtDesc(user, isHelpful);
-            
-            return messages.stream()
-                    .map(this::convertToHistoryResponse)
-                    .collect(Collectors.toList());
-        } catch (Exception e) {
-            log.error("도움됨 여부별 메시지 조회 중 오류 발생: {}", e.getMessage(), e);
-            throw new CareServiceException("도움됨 여부별 메시지 조회 중 오류가 발생했습니다.", e);
-        }
+        return toHistory(chatMessageRepository.findByUserAndIsHelpfulOrderByCreatedAtDesc(resolveUser(userId), isHelpful));
     }
 
     // 키워드로 메시지 검색
     @LogExecutionTime
     public List<ChatbotChatHistoryDtoResponse> searchMessagesByKeyword(String userId, String keyword) {
-        log.info("키워드로 메시지 검색: 사용자ID={}, 키워드={}", userId, keyword);
-        
-        try {
-            User user = resolveUser(userId);
-            
-            List<ChatMessage> messages = chatMessageRepository.findByUserAndKeyword(user, keyword);
-            
-            return messages.stream()
-                    .map(this::convertToHistoryResponse)
-                    .collect(Collectors.toList());
-        } catch (Exception e) {
-            log.error("키워드로 메시지 검색 중 오류 발생: {}", e.getMessage(), e);
-            throw new CareServiceException("키워드로 메시지 검색 중 오류가 발생했습니다.", e);
-        }
+        return toHistory(chatMessageRepository.findByUserAndKeyword(resolveUser(userId), keyword));
     }
 
     // 상태별 세션 조회
     @LogExecutionTime
     public List<ChatbotSessionDtoResponse> getSessionsByStatus(String userId, ChatSession.SessionStatus status) {
-        log.info("상태별 세션 조회: 사용자ID={}, 상태={}", userId, status);
-        
-        try {
-            User user = resolveUser(userId);
-            
-            List<ChatSession> sessions = chatSessionRepository.findByUserAndStatusOrderByCreatedAtDesc(user, status);
-            
-            return sessions.stream()
-                    .map(this::convertToSessionResponse)
-                    .collect(Collectors.toList());
-        } catch (Exception e) {
-            log.error("상태별 세션 조회 중 오류 발생: {}", e.getMessage(), e);
-            throw new CareServiceException("상태별 세션 조회 중 오류가 발생했습니다.", e);
-        }
+        return toSessions(chatSessionRepository.findByUserAndStatusOrderByCreatedAtDesc(resolveUser(userId), status));
     }
 
     // 기간별 세션 조회
     @LogExecutionTime
     public List<ChatbotSessionDtoResponse> getSessionsByDateRange(String userId, LocalDateTime startDate, LocalDateTime endDate) {
-        log.info("기간별 세션 조회: 사용자ID={}, 시작일={}, 종료일={}", userId, startDate, endDate);
-        
-        try {
-            User user = resolveUser(userId);
-            
-            List<ChatSession> sessions = chatSessionRepository.findByUserAndDateRange(user, startDate, endDate);
-            
-            return sessions.stream()
-                    .map(this::convertToSessionResponse)
-                    .collect(Collectors.toList());
-        } catch (Exception e) {
-            log.error("기간별 세션 조회 중 오류 발생: {}", e.getMessage(), e);
-            throw new CareServiceException("기간별 세션 조회 중 오류가 발생했습니다.", e);
-        }
+        return toSessions(chatSessionRepository.findByUserAndDateRange(resolveUser(userId), startDate, endDate));
     }
 
     // 사용자별 세션 수 조회
     @LogExecutionTime
     public long getSessionCountByUser(String userId) {
-        log.info("사용자별 세션 수 조회: 사용자ID={}", userId);
-        
-        try {
-            User user = resolveUser(userId);
-            
-            return chatSessionRepository.countByUser(user);
-        } catch (Exception e) {
-            log.error("사용자별 세션 수 조회 중 오류 발생: {}", e.getMessage(), e);
-            throw new CareServiceException("사용자별 세션 수 조회 중 오류가 발생했습니다.", e);
-        }
+        return chatSessionRepository.countByUser(resolveUser(userId));
     }
 
-    // 세션 생성 또는 조회
+    /**
+     * 세션 조회 또는 생성. 남의 세션 ID 를 보내면 거절한다.
+     *
+     * <p>예전에는 세션 ID 만 맞으면 소유자를 보지 않아, 남의 세션에 메시지를 붙이고
+     * 제목을 바꿀 수 있었다.
+     */
     private ChatSession getOrCreateSession(User user, String sessionId) {
-        if (sessionId != null && !sessionId.isEmpty()) {
-            return chatSessionRepository.findBySessionId(sessionId)
-                    .orElseGet(() -> createNewSession(user, sessionId));
-        } else {
+        if (sessionId == null || sessionId.isEmpty()) {
             return createNewSession(user, generateSessionId());
         }
+        return chatSessionRepository.findBySessionId(sessionId)
+                .map(session -> {
+                    if (session.getUser() == null || !user.getId().equals(session.getUser().getId())) {
+                        throw new ResourceNotFoundException("세션을 찾을 수 없습니다.");
+                    }
+                    return session;
+                })
+                .orElseGet(() -> createNewSession(user, sessionId));
     }
 
     // 새 세션 생성
@@ -368,19 +262,19 @@ public class ChatbotService {
                 .lastActivityAt(LocalDateTime.now())
                 .createdAt(LocalDateTime.now())
                 .build();
-        
         return chatSessionRepository.save(session);
     }
 
-    // 세션 ID 생성
     private String generateSessionId() {
         return "session_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 8);
     }
 
-    private User resolveUser(String userIdOrEmail) {
-        return userRepository.findByUserId(userIdOrEmail)
-                .or(() -> userRepository.findByEmail(userIdOrEmail))
-                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userIdOrEmail));
+    private record Conversation(User user, ChatSession session) {}
+
+    /** 컨트롤러는 언제나 인증 주체의 userId 를 넘긴다. */
+    private User resolveUser(String userId) {
+        return userRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
     }
 
     // 의도 분석
@@ -444,7 +338,7 @@ public class ChatbotService {
             case GREETING:
                 return generateGreetingResponse(user);
             case QUESTION:
-                return generateQuestionResponse(message);
+                return generateQuestionResponse();
             case COMPLAINT:
                 return generateComplaintResponse();
             case THANKS:
@@ -471,7 +365,7 @@ public class ChatbotService {
     }
 
     // 질문 응답 생성
-    private String generateQuestionResponse(String message) {
+    private String generateQuestionResponse() {
         return "좋은 질문이네요! 구체적으로 어떤 부분에 대해 알고 싶으신지 말씀해 주시면 더 자세히 답변해드릴 수 있습니다.";
     }
 
@@ -565,18 +459,25 @@ public class ChatbotService {
         return chatMessageRepository.save(chatMessage);
     }
 
-    // 세션 업데이트
-    private void updateSession(ChatSession session, String message) {
+    // 세션 업데이트. 트랜잭션 안에서 다시 읽어 갱신한다(앞 트랜잭션의 객체는 분리 상태다).
+    private void updateSession(Long sessionPk, String message) {
+        ChatSession session = chatSessionRepository.findById(sessionPk)
+                .orElseThrow(() -> new ResourceNotFoundException("세션을 찾을 수 없습니다."));
         session.setMessageCount(session.getMessageCount() + 1);
         session.setLastActivityAt(LocalDateTime.now());
-        
+
         // 첫 번째 메시지인 경우 제목 설정
         if (session.getMessageCount() == 1) {
-            String title = message.length() > 20 ? message.substring(0, 20) + "..." : message;
-            session.setTitle(title);
+            session.setTitle(message.length() > 20 ? message.substring(0, 20) + "..." : message);
         }
-        
-        chatSessionRepository.save(session);
+    }
+
+    private List<ChatbotChatHistoryDtoResponse> toHistory(List<ChatMessage> messages) {
+        return messages.stream().map(this::convertToHistoryResponse).toList();
+    }
+
+    private List<ChatbotSessionDtoResponse> toSessions(List<ChatSession> sessions) {
+        return sessions.stream().map(this::convertToSessionResponse).toList();
     }
 
     // 대화 기록 응답 변환

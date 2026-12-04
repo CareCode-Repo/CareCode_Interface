@@ -87,12 +87,12 @@ class EndpointAuthorizationCoverageTest {
     private static final Set<String> INTENTIONALLY_PUBLIC = new TreeSet<>(Set.of(
             // 시스템·문서
             "GET /", "GET /error", "GET /favicon.ico",
-            "GET /actuator/health", "GET /actuator/info", "GET /actuator/prometheus",
+            "GET /actuator/health", "GET /actuator/info",
             "GET /legal/privacy-policy", "GET /legal/terms", "GET /legal/version",
 
             // 인증 흐름 (로그인 전에 호출된다)
             "POST /auth/login", "POST /auth/register", "POST /auth/refresh",
-            "POST /auth/send-code", "POST /auth/verify-code", "GET /auth/verify",
+            "POST /auth/send-code", "POST /auth/verify-code",
             "POST /auth/kakao/login", "GET /auth/kakao/login-url",
             // /auth/kakao/complete-registration 은 공개가 아니다. 카카오 로그인이 준 토큰으로
             // 자기 계정의 가입을 끝내는 동작이다. 예전에 여기 공개로 적혀 있었고, 그래서

@@ -117,16 +117,6 @@ public class UserController extends BaseController {
         return ResponseEntity.ok(ApiSuccess.of("닉네임이 업데이트되었습니다"));
     }
 
-    @PutMapping("/me/profile-image")
-    @LogExecutionTime
-    @Operation(summary = "프로필 이미지 변경")
-    @SecurityRequirement(name = "Bearer Authentication")
-    public ResponseEntity<Void> updateMyProfileImage(
-            @Parameter(description = "프로필 이미지 URL", required = true) @RequestParam String profileImageUrl) {
-        userFacade.updateProfileImage(selfDbId(), profileImageUrl);
-        return ResponseEntity.ok().build();
-    }
-
     /**
      * 프로필 이미지 업로드.
      *
@@ -142,18 +132,6 @@ public class UserController extends BaseController {
         return ResponseEntity.ok(userFacade.uploadProfileImage(selfDbId(), file));
     }
 
-    @LogExecutionTime
-    @Operation(summary = "프로필 이미지 변경 (구 경로)",
-            description = "본인만 변경할 수 있습니다. 신규 클라이언트는 /users/me/profile-image 를 사용하세요")
-    @SecurityRequirement(name = "Bearer Authentication")
-    public ResponseEntity<Void> updateProfileImage(
-            @Parameter(description = "사용자 ID", required = true) @PathVariable String userId,
-            @Parameter(description = "프로필 이미지 URL", required = true) @RequestParam String profileImageUrl) {
-        User self = currentUserFacade.requireSelf(userId);
-        userFacade.updateProfileImage(String.valueOf(self.getId()), profileImageUrl);
-        return ResponseEntity.ok().build();
-    }
-
     // ==================== 위치 ====================
 
     @PutMapping("/me/location")
@@ -164,18 +142,6 @@ public class UserController extends BaseController {
             @Parameter(description = "위도", required = true) @RequestParam Double latitude,
             @Parameter(description = "경도", required = true) @RequestParam Double longitude) {
         return ResponseEntity.ok(userFacade.updateUserLocation(selfDbId(), latitude, longitude));
-    }
-
-    @LogExecutionTime
-    @Operation(summary = "위치 갱신 (구 경로)",
-            description = "본인만 변경할 수 있습니다. 신규 클라이언트는 /users/me/location 을 사용하세요")
-    @SecurityRequirement(name = "Bearer Authentication")
-    public ResponseEntity<UserDto> updateUserLocation(
-            @Parameter(description = "사용자 ID", required = true) @PathVariable String userId,
-            @Parameter(description = "위도", required = true) @RequestParam Double latitude,
-            @Parameter(description = "경도", required = true) @RequestParam Double longitude) {
-        User self = currentUserFacade.requireSelf(userId);
-        return ResponseEntity.ok(userFacade.updateUserLocation(String.valueOf(self.getId()), latitude, longitude));
     }
 
     // ==================== 회원 탈퇴 ====================
@@ -189,16 +155,6 @@ public class UserController extends BaseController {
         return ResponseEntity.ok(ApiSuccess.of("회원 탈퇴가 완료되었습니다."));
     }
 
-    @LogExecutionTime
-    @Operation(summary = "계정 비활성화 (구 경로)", description = "본인만 요청할 수 있습니다")
-    @SecurityRequirement(name = "Bearer Authentication")
-    public ResponseEntity<ApiSuccess> deactivateUser(
-            @Parameter(description = "사용자 ID", required = true) @PathVariable String userId) {
-        User self = currentUserFacade.requireSelf(userId);
-        userFacade.deactivateUser(String.valueOf(self.getId()));
-        return ResponseEntity.ok(ApiSuccess.of("회원 탈퇴가 완료되었습니다."));
-    }
-
     @DeleteMapping("/me")
     @LogExecutionTime
     @Operation(summary = "회원 탈퇴 (소프트 삭제)", description = "데이터는 보존되며 필요시 복구 가능")
@@ -208,20 +164,11 @@ public class UserController extends BaseController {
         return ResponseEntity.ok(ApiSuccess.of("회원 탈퇴가 완료되었습니다. 데이터는 보존되며 필요시 복구 가능합니다."));
     }
 
-    @LogExecutionTime
-    @Operation(summary = "회원 탈퇴 (구 경로)", description = "본인만 요청할 수 있습니다")
-    @SecurityRequirement(name = "Bearer Authentication")
-    public ResponseEntity<ApiSuccess> deleteUser(
-            @Parameter(description = "사용자 ID", required = true) @PathVariable String userId) {
-        User self = currentUserFacade.requireSelf(userId);
-        userFacade.deleteUser(String.valueOf(self.getId()));
-        return ResponseEntity.ok(ApiSuccess.of("회원 탈퇴가 완료되었습니다. 데이터는 보존되며 필요시 복구 가능합니다."));
-    }
-
     // ==================== 유틸리티 ====================
 
+    /** 정지된 계정은 여기서 거절된다 (requireCurrentUser 가 isActive 를 확인한다). */
     private String getCurrentUserEmail() {
-        return currentUserFacade.requireCurrentUserEmail();
+        return currentUserFacade.requireCurrentUser().getEmail();
     }
 
     /** 서비스 계층이 DB PK 를 기대하므로, 본인 확인 뒤에는 항상 PK 로 정규화해 넘긴다. */

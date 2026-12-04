@@ -1,6 +1,8 @@
 package com.carecode.domain.user.app;
 
+import com.carecode.core.exception.BusinessException;
 import com.carecode.core.exception.CareServiceException;
+import com.carecode.core.exception.ErrorCode;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -55,13 +57,25 @@ public class CurrentUserFacade {
         if (email == null || "anonymousUser".equals(email)) {
             return Optional.empty();
         }
-        return userRepository.findByEmailAndDeletedAtIsNull(email);
+        return userRepository.findByEmailAndDeletedAtIsNull(email)
+                .filter(user -> !Boolean.FALSE.equals(user.getIsActive()));
     }
 
+    /**
+     * 로그인한 사용자. 정지된 계정이면 403 으로 거절한다.
+     *
+     * <p>액세스 토큰은 상태 없이 검증되므로, 정지 직후에도 이미 발급된 토큰(최대 1시간)은
+     * 서명상 유효하다. 사용자 API 는 모두 이 메서드로 본인을 찾으므로 여기서 막으면
+     * 정지가 바로 효력을 갖는다.
+     */
     public User requireCurrentUser() {
         String email = requireCurrentUserEmail();
-        return userRepository.findByEmailAndDeletedAtIsNull(email)
+        User user = userRepository.findByEmailAndDeletedAtIsNull(email)
                 .orElseThrow(() -> new CareServiceException("USER_NOT_FOUND", "인증 사용자를 찾을 수 없습니다."));
+        if (Boolean.FALSE.equals(user.getIsActive())) {
+            throw new BusinessException(ErrorCode.USER_INACTIVE, "비활성화된 계정입니다.");
+        }
+        return user;
     }
 
     public String requireCurrentUserId() {
@@ -95,14 +109,6 @@ public class CurrentUserFacade {
         }
         log.warn("본인이 아닌 사용자 자원 접근 시도 - 요청자={}, 대상={}", current.getUserId(), pathUserId);
         throw new CareServiceException("FORBIDDEN", "본인의 정보만 조회·변경할 수 있습니다.");
-    }
-
-    /** 본인이거나 관리자면 통과. 관리 화면과 본인 화면이 같은 엔드포인트를 쓰는 경우에만 사용한다. */
-    public User requireSelfOrAdmin(String pathUserId) {
-        if (isAdmin()) {
-            return requireCurrentUser();
-        }
-        return requireSelf(pathUserId);
     }
 
     private boolean matches(User current, String pathUserId) {

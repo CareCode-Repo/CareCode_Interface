@@ -63,7 +63,7 @@ public class KakaoAuthController extends BaseController {
             @Parameter(description = "가입 완료 정보", required = true) @Valid @RequestBody KakaoRegistrationRequest request) {
         String email = currentUserFacade.requireCurrentUserEmail();
         UserDto updatedUser = userService.completeKakaoRegistration(email, request.getName(), request.getRole());
-        log.info("카카오 사용자 가입 완료: email={}, role={}", email, request.getRole());
+        log.info("카카오 사용자 가입 완료: userId={}, role={}", updatedUser.getUserId(), request.getRole());
         return ResponseEntity.ok(updatedUser);
     }
 

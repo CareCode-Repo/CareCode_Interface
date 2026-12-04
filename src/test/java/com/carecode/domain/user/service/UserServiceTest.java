@@ -22,26 +22,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -69,8 +59,8 @@ class UserServiceTest {
 
     @Mock private UserRepository userRepository;
     @Mock private PasswordEncoder passwordEncoder;
-    @Mock private RestTemplate restTemplate;
     @Mock private EventLogger eventLogger;
+    @Mock private EmailVerificationService emailVerificationService;
 
     @InjectMocks private UserService userService;
 
@@ -521,51 +511,4 @@ class UserServiceTest {
     }
 
     // =====================================================================
-
-    @Nested
-    @DisplayName("카카오 사용자 정보 조회")
-    class KakaoUserInfo {
-
-        @SuppressWarnings("unchecked")
-        private void kakaoReturns(Map<String, Object> body) {
-            when(restTemplate.exchange(eq("https://kapi.kakao.com/v2/user/me"), eq(HttpMethod.GET),
-                    any(HttpEntity.class), any(ParameterizedTypeReference.class)))
-                    .thenReturn(ResponseEntity.ok(body));
-        }
-
-        @Test
-        @DisplayName("id 와 프로필을 뽑아낸다")
-        void extractsProfile() {
-            kakaoReturns(Map.of(
-                    "id", 12345L,
-                    "kakao_account", Map.of("profile", Map.of(
-                            "nickname", "맘편한", "profile_image_url", "https://k.kakao.com/p.png"))));
-
-            Map<String, Object> info = userService.getKakaoUserInfo("kakao-access-token");
-
-            assertThat(info).containsEntry("id", 12345L)
-                    .containsEntry("nickname", "맘편한")
-                    .containsEntry("profileImageUrl", "https://k.kakao.com/p.png");
-        }
-
-        @Test
-        @DisplayName("id 가 없으면 실패한다")
-        void requiresId() {
-            kakaoReturns(Map.of("kakao_account", Map.of()));
-
-            assertThatThrownBy(() -> userService.getKakaoUserInfo("t")).isInstanceOf(RuntimeException.class);
-        }
-
-        @Test
-        @DisplayName("카카오가 401 을 주면 토큰 문제로 알린다")
-        void unauthorizedToken() {
-            when(restTemplate.exchange(anyString(), eq(HttpMethod.GET), any(HttpEntity.class),
-                    any(ParameterizedTypeReference.class)))
-                    .thenThrow(new HttpClientErrorException(HttpStatus.UNAUTHORIZED));
-
-            assertThatThrownBy(() -> userService.getKakaoUserInfo("expired"))
-                    .isInstanceOf(RuntimeException.class)
-                    .hasMessageContaining("유효하지 않습니다");
-        }
-    }
 }

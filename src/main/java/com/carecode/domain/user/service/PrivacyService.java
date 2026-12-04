@@ -1,5 +1,6 @@
 package com.carecode.domain.user.service;
 
+import com.carecode.core.security.audit.SecurityAuditLogger;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.domain.community.repository.PostRepository;
 import com.carecode.domain.health.repository.HealthRecordRepository;
@@ -12,6 +13,7 @@ import com.carecode.domain.user.entity.UserConsent;
 import com.carecode.domain.user.repository.ChildRepository;
 import com.carecode.domain.user.repository.UserConsentRepository;
 import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.service.refreshtoken.RefreshTokenStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /** 개인정보 관련 기능: 동의 이력 관리, 내 데이터 열람, 파기. 개인정보보호법상 정보주체는 자신의 정보를 열람하고 처리 정지·삭제를 요구할 수 있다. */
 @Slf4j
@@ -34,6 +37,8 @@ public class PrivacyService {
     private final HealthRecordRepository healthRecordRepository;
     private final PostRepository postRepository;
     private final CurrentUserFacade currentUserFacade;
+    private final RefreshTokenStore refreshTokenStore;
+    private final SecurityAuditLogger auditLogger;
 
     // ====================
     // 동의 관리 ====================
@@ -63,9 +68,15 @@ public class PrivacyService {
     public ConsentStatusResponse getConsentStatus() {
         User user = currentUserFacade.requireCurrentUser();
 
+        // 항목마다 조회하지 않고 이력을 한 번 읽어 항목별 최신 기록을 고른다(최신순이라 처음 본 것이 최신).
+        Map<ConsentType, UserConsent> latestByType = new java.util.EnumMap<>(ConsentType.class);
+        for (UserConsent consent : consentRepository.findHistory(user.getId())) {
+            latestByType.putIfAbsent(consent.getConsentType(), consent);
+        }
+
         List<ConsentStatusResponse.ConsentItem> items = new ArrayList<>();
         for (ConsentType type : ConsentType.values()) {
-            UserConsent latest = consentRepository.findLatest(user.getId(), type).orElse(null);
+            UserConsent latest = latestByType.get(type);
             items.add(ConsentStatusResponse.ConsentItem.builder()
                     .consentType(type.name())
                     .displayName(type.getDisplayName())
@@ -119,8 +130,12 @@ public class PrivacyService {
         User user = currentUserFacade.requireCurrentUser();
 
         // 무엇을 지우는지는 User 엔티티가 안다. 관리자 탈퇴 처리도 같은 메서드를 쓴다.
+        String userId = user.getUserId();
         user.withdraw();
         userRepository.save(user);
+        // 탈퇴한 계정의 다른 기기 세션도 함께 끊는다.
+        refreshTokenStore.removeAllForUser(userId);
+        auditLogger.record(SecurityAuditLogger.Event.ACCOUNT_DELETED_BY_USER, Map.of("target", user.getId()));
         log.info("회원 탈퇴 처리 완료 - userId={}", user.getId());
     }
 }

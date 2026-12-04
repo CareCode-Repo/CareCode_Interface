@@ -62,11 +62,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         "/api-docs/**",
                         "/v3/api-docs/**",
                         "/error",
-                        "/favicon.ico",
-                        "/css/**",
-                        "/js/**",
-                        "/images/**",
-                        "/static/**"
+                        "/favicon.ico"
                 );
     }
 }

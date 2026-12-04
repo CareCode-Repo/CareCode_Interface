@@ -22,6 +22,9 @@ RUN java -Djarmode=tools -jar build/libs/carecode-app.jar extract --layers --lau
 FROM eclipse-temurin:17-jre-jammy
 
 ENV TZ=Asia/Seoul
+# 운영 이미지의 기본 프로파일. 없으면 application.yml 기본값(dev)으로 떠서 SQL·바인딩 값이 로그에 남는다.
+# 로컬 docker-compose 는 dev 로 덮어쓴다.
+ENV SPRING_PROFILES_ACTIVE=prod
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # 작은 인스턴스(1GB)를 기준으로 잡은 기본값. 컨테이너에 --memory 가 걸려 있어야 의미가 있다

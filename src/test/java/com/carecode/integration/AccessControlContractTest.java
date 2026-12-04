@@ -76,6 +76,20 @@ class AccessControlContractTest {
     @Autowired
     com.carecode.domain.user.service.JwtService jwtService;
 
+    @org.junit.jupiter.api.Test
+    @DisplayName("모든 응답에 보안 헤더가 붙는다")
+    void securityHeaders() throws Exception {
+        MvcResult result = mockMvc.perform(get("/policies").secure(true)).andReturn();
+        var response = result.getResponse();
+
+        assertThat(response.getHeader("Content-Security-Policy")).contains("default-src 'none'").contains("frame-ancestors 'none'");
+        assertThat(response.getHeader("Strict-Transport-Security")).contains("max-age=31536000").contains("includeSubDomains");
+        assertThat(response.getHeader("X-Frame-Options")).isEqualTo("DENY");
+        assertThat(response.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+        assertThat(response.getHeader("Referrer-Policy")).isEqualTo("strict-origin-when-cross-origin");
+        assertThat(response.getHeader("Permissions-Policy")).contains("camera=()");
+    }
+
     /**
      * 로그인 전에도 보여야 하는 경로.
      *
@@ -134,7 +148,9 @@ class AccessControlContractTest {
             "/users/me",
             // 관리 API 는 비로그인부터 막힌다
             "/api/admin/users",
-            "/api/admin/users/statistics"
+            "/api/admin/users/statistics",
+            // 경로별 요청 수·지연이 드러나는 운영 지표
+            "/actuator/prometheus"
     })
     void protectedPathsRequireLogin(String path) throws Exception {
         MvcResult result = mockMvc.perform(get(path)).andReturn();
@@ -161,14 +177,6 @@ class AccessControlContractTest {
         assertThat(result.getResponse().getStatus())
                 .as("%s 는 비로그인 접근이 가능해야 한다", path)
                 .isNotIn(401, 403);
-    }
-
-    @Test
-    @DisplayName("이메일 인증 링크는 로그인 없이 열린다")
-    void emailVerificationLinkIsPublic() throws Exception {
-        MvcResult result = mockMvc.perform(get("/auth/verify").param("token", "dummy-token")).andReturn();
-
-        assertThat(result.getResponse().getStatus()).isNotIn(401, 403);
     }
 
     /**

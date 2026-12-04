@@ -3,6 +3,7 @@ package com.carecode.external.kakao;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -21,7 +22,12 @@ import java.nio.charset.StandardCharsets;
 /** 카카오 OAuth2 <strong>authorization_code</strong> 토큰 교환 및 프로필 조회 */
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class KakaoUtil {
+
+    /** 공용 빈(RestTemplateConfig: 연결 5초·응답 30초, 호스트별 서킷브레이커 — 카카오 장애가 이어지면 기다리지 않고 바로 실패한다). 예전에는 호출마다 타임아웃 없는 new RestTemplate() 을 써서, 카카오가 느리면 로그인 스레드가 무기한 대기했다. */
+    private final RestTemplate restTemplate;
+
     @Value("${spring.security.oauth2.client.registration.kakao.client-id}") 
     private String clientId;
     
@@ -59,7 +65,6 @@ public class KakaoUtil {
             throw new IllegalArgumentException("인증 코드가 비어있습니다.");
         }
         
-        RestTemplate restTemplate = new RestTemplate();
         HttpHeaders headers = new HttpHeaders();
         headers.add("Content-type", "application/x-www-form-urlencoded;charset=utf-8");
 
@@ -120,7 +125,6 @@ public class KakaoUtil {
         
         log.debug("카카오 프로필 요청 시작");
         
-        RestTemplate restTemplate = new RestTemplate();
         HttpHeaders headers = new HttpHeaders();
         headers.add("Authorization", "Bearer " + oAuthToken.getAccess_token());
 

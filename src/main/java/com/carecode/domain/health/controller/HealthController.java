@@ -5,7 +5,6 @@ import com.carecode.core.web.BaseController;
 import com.carecode.core.util.PageRequestUtil;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.domain.health.dto.request.HealthCreateHealthRecordRequest;
-import com.carecode.domain.health.dto.request.HealthRecordAttachmentRequest;
 import com.carecode.domain.health.dto.request.HealthUpdateHealthRecordRequest;
 import com.carecode.domain.health.dto.request.HealthCreateHospitalReviewRequest;
 import com.carecode.domain.health.dto.request.HealthUpdateHospitalReviewRequest;
@@ -100,14 +99,6 @@ public class HealthController extends BaseController {
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/records/{recordId}/attachments")
-    @LogExecutionTime
-    @Operation(summary = "건강 기록 첨부 추가", description = "건강 기록에 첨부파일 메타 정보 추가")
-    public ResponseEntity<HealthRecordAttachmentResponse> addAttachment(@PathVariable Long recordId,
-                                                                        @RequestBody HealthRecordAttachmentRequest request) {
-        return ResponseEntity.ok(healthFacade.addAttachment(recordId, request, getAuthenticatedUserPk()));
-    }
-
     @GetMapping("/records/{recordId}/attachments")
     @LogExecutionTime
     @Operation(summary = "건강 기록 첨부 조회", description = "건강 기록의 첨부파일 목록 조회")
@@ -117,9 +108,9 @@ public class HealthController extends BaseController {
 
     @DeleteMapping("/records/attachments/{attachmentId}")
     @LogExecutionTime
-    @Operation(summary = "건강 기록 첨부 삭제", description = "건강 기록 첨부파일을 비활성화")
+    @Operation(summary = "건강 기록 첨부 삭제", description = "첨부와 저장된 파일을 영구 삭제한다(되돌릴 수 없다)")
     public ResponseEntity<ApiSuccess> deleteAttachment(@PathVariable Long attachmentId) {
-        healthFacade.deleteAttachment(attachmentId, getAuthenticatedUserPk());
+        healthFacade.deleteAttachment(attachmentId);
         return ResponseEntity.ok(ApiSuccess.builder().timestamp(new Date()).message("첨부파일이 삭제되었습니다.").build());
     }
 

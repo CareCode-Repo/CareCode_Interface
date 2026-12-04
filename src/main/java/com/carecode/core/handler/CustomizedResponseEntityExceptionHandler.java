@@ -1,5 +1,6 @@
 package com.carecode.core.handler;
 
+import com.carecode.core.security.audit.SecurityAuditLogger;
 import com.carecode.core.exception.*;
 import com.carecode.core.ops.OperationalAlerter;
 import com.carecode.core.exception.ConsentRequiredException;
@@ -26,6 +27,7 @@ import java.util.stream.Collectors;
 public class CustomizedResponseEntityExceptionHandler {
 
     private final OperationalAlerter alerter;
+    private final SecurityAuditLogger auditLogger;
 
     // CareCodeException 계층의 예외 처리
     @ExceptionHandler(CareCodeException.class)
@@ -38,9 +40,11 @@ public class CustomizedResponseEntityExceptionHandler {
             request.getDescription(false)
         );
         
-        return ResponseEntity
-                .status(ex.getHttpStatus())
-                .body(errorResponse);
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(ex.getHttpStatus());
+        if (ex instanceof RateLimitExceededException rateLimited && rateLimited.getRetryAfterSeconds() > 0) {
+            builder.header(org.springframework.http.HttpHeaders.RETRY_AFTER, String.valueOf(rateLimited.getRetryAfterSeconds()));
+        }
+        return builder.body(errorResponse);
     }
 
     // UserNotFoundException 처리 (하위 호환성 유지)
@@ -234,7 +238,7 @@ public class CustomizedResponseEntityExceptionHandler {
     // 그냥 두면 최후 핸들러가 500 을 주고 운영 알림이 울린다.
     @ExceptionHandler(AuthorizationDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAuthorizationDenied(AuthorizationDeniedException ex, WebRequest request) {
-        log.warn("권한 없는 접근: {}", request.getDescription(false));
+        auditLogger.record(SecurityAuditLogger.Event.ACCESS_DENIED, java.util.Map.of("layer", "method"));
 
         ErrorResponse errorResponse = ErrorResponse.of(
             ErrorCode.FORBIDDEN,
