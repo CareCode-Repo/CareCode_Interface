@@ -198,6 +198,10 @@ app:
       api-key: ${ANTHROPIC_API_KEY:}
       model: ${CHATBOT_MODEL:claude-opus-5}
       max-tokens: ${CHATBOT_MAX_TOKENS:1024}
+      # 채팅은 사람이 기다리는 요청이다. 넘으면 규칙 기반 응답으로 폴백한다(재시도 1회).
+      timeout: ${CHATBOT_TIMEOUT:30s}
+      # 3~5문장 FAQ 응답이라 low 로 충분하다. 높이면 사고 토큰이 max-tokens 를 먼저 쓴다.
+      effort: ${CHATBOT_EFFORT:low}
   community:
     # 이 횟수 이상 신고되면 관리자 확인 전까지 자동으로 숨긴다.
     auto-hide-report-threshold: ${COMMUNITY_AUTO_HIDE_THRESHOLD:5}
