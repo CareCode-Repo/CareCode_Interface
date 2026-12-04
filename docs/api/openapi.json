@@ -4176,6 +4176,9 @@
           "phoneNumber" : {
             "pattern" : "^[0-9+\\-() ]{0,20}$",
             "type" : "string"
+          },
+          "verificationToken" : {
+            "type" : "string"
           }
         },
         "required" : [ "email", "name", "password" ],
@@ -4699,6 +4702,24 @@
           },
           "vaccineType" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "VerifyCodeResponse" : {
+        "properties" : {
+          "message" : {
+            "type" : "string"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "verificationToken" : {
+            "type" : "string"
+          },
+          "verified" : {
+            "type" : "boolean"
           }
         },
         "type" : "object"
@@ -7526,7 +7547,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiSuccess"
+                  "$ref" : "#/components/schemas/VerifyCodeResponse"
                 }
               }
             },
@@ -12047,7 +12068,7 @@
     },
     "/health/records/attachments/{attachmentId}" : {
       "delete" : {
-        "description" : "건강 기록 첨부파일을 비활성화",
+        "description" : "첨부와 저장된 파일을 영구 삭제한다(되돌릴 수 없다)",
         "operationId" : "deleteAttachment",
         "parameters" : [ {
           "in" : "path",

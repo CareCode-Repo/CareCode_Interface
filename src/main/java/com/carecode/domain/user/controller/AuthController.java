@@ -142,7 +142,7 @@ public class AuthController extends BaseController {
 
         if (!refreshTokenStore.isRegistered(refreshToken, userId)) {
             // 폐기된 토큰의 재사용. 로그아웃 뒤 남은 토큰이거나, 탈취된 토큰일 수 있다.
-            auditLogger.record(SecurityAuditLogger.Event.REFRESH_REJECTED, java.util.Map.of("reason", "revoked", "target", userId));
+            auditLogger.record(SecurityAuditLogger.Event.REFRESH_REJECTED, java.util.Map.of("reason", "revoked", "target", String.valueOf(userId)));
             return unauthorizedRefresh("세션이 만료되었거나 로그아웃된 Refresh Token입니다.");
         }
 
@@ -153,7 +153,7 @@ public class AuthController extends BaseController {
         // 정지 전에 받은 리프레시 토큰으로 30일씩 계속 연장할 수 있었다.
         if (Boolean.FALSE.equals(user.getIsActive())) {
             refreshTokenStore.removeAllForUser(userId);
-            auditLogger.record(SecurityAuditLogger.Event.REFRESH_REJECTED, java.util.Map.of("reason", "inactive", "target", userId));
+            auditLogger.record(SecurityAuditLogger.Event.REFRESH_REJECTED, java.util.Map.of("reason", "inactive", "target", String.valueOf(userId)));
             return unauthorizedRefresh("비활성화된 계정입니다.");
         }
 
@@ -222,7 +222,7 @@ public class AuthController extends BaseController {
     @LogExecutionTime
     @RateLimit(requests = 10, windowSeconds = 600, message = "인증 시도가 너무 많습니다. 잠시 후 다시 시도해주세요.")
     @Operation(summary = "이메일 인증 코드 검증", description = "발송된 인증 코드를 검증")
-    public ResponseEntity<ApiSuccess> verifyCode(@RequestParam String email, @RequestParam String code) {
+    public ResponseEntity<VerifyCodeResponse> verifyCode(@RequestParam String email, @RequestParam String code) {
         boolean ok = emailVerificationService.verifyCode(email, code);
         if (ok) {
             // 로그인한 본인이 자기 주소를 인증했을 때만 계정에 기록한다. 비로그인 검증은 가입용 표시만
@@ -235,8 +235,15 @@ public class AuthController extends BaseController {
                         userService.saveUser(user);
                     });
         }
-        String message = ok ? "인증 코드가 확인되었습니다." : "유효하지 않거나 만료된 코드입니다.";
-        return ResponseEntity.ok(ApiSuccess.of(message));
+        // 가입 토큰은 코드를 맞힌 이 클라이언트에게만 준다. 가입 요청(verificationToken)으로 돌려받아야 인증된 주소가 된다.
+        return ResponseEntity.ok(new VerifyCodeResponse(new java.util.Date(),
+                ok ? "인증 코드가 확인되었습니다." : "유효하지 않거나 만료된 코드입니다.",
+                ok,
+                ok ? emailVerificationService.issueSignupToken(email) : null));
     }
 
+
+    /** 인증번호 검증 결과. timestamp·message 는 예전 ApiSuccess 응답과 같다. */
+    public record VerifyCodeResponse(java.util.Date timestamp, String message, boolean verified, String verificationToken) {
+    }
 }

@@ -60,7 +60,7 @@ public class SecurityAuditLogger {
         this.meterRegistry = meterRegistry;
     }
 
-    /** @param details 이벤트별 부가 정보. 개인정보를 넣지 않는다. null 값은 빠진다. */
+    /** @param details 이벤트별 부가 정보. 개인정보를 넣지 않는다. null 값은 빠진다(Map.of 는 null 을 받지 않으니 호출부에서 String.valueOf 등으로 감싼다). */
     public void record(Event event, Map<String, ?> details) {
         Map<String, Object> fields = new LinkedHashMap<>();
         fields.put("audit_event", event.name());

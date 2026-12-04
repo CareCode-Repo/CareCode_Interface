@@ -65,7 +65,7 @@ class SignUpContractTest {
 
     @MockBean RedisConnectionFactory redisConnectionFactory;
     @MockBean StringRedisTemplate stringRedisTemplate;
-    // 가입은 "인증 완료" 표시를 Redis 에서 꺼낸다(EmailVerificationService.consumeVerified). 표시가 없으면 미인증.
+    // 가입은 "인증 완료" 표시를 Redis 에서 꺼낸다(EmailVerificationService.isVerifiedForSignup). 토큰이 없으면 미인증.
     @MockBean(name = "redisTemplate") RedisTemplate<String, String> redisTemplate;
     @MockBean JavaMailSender javaMailSender;
 

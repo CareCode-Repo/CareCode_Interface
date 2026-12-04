@@ -108,7 +108,7 @@ public class HealthController extends BaseController {
 
     @DeleteMapping("/records/attachments/{attachmentId}")
     @LogExecutionTime
-    @Operation(summary = "건강 기록 첨부 삭제", description = "건강 기록 첨부파일을 비활성화")
+    @Operation(summary = "건강 기록 첨부 삭제", description = "첨부와 저장된 파일을 영구 삭제한다(되돌릴 수 없다)")
     public ResponseEntity<ApiSuccess> deleteAttachment(@PathVariable Long attachmentId) {
         healthFacade.deleteAttachment(attachmentId);
         return ResponseEntity.ok(ApiSuccess.builder().timestamp(new Date()).message("첨부파일이 삭제되었습니다.").build());

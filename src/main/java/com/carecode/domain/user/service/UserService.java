@@ -216,12 +216,13 @@ public class UserService {
                 .provider(null)
                 .providerId(null)
                 .isActive(true)
-                // 가입 직전에 /auth/verify-code 를 통과한 주소만 인증된 것으로 본다.
+                // /auth/verify-code 를 통과한 클라이언트가 받은 토큰이 있어야 인증된 주소로 본다.
                 // 인증 없이 가입한 계정은 카카오 자동 연결 대상이 되지 않는다(AuthServiceImpl).
-                .emailVerified(emailVerificationService.consumeVerified(request.getEmail()))
+                .emailVerified(emailVerificationService.isVerifiedForSignup(request.getEmail(), request.getVerificationToken()))
                 .build();
 
         User savedUser = userRepository.save(user);
+        emailVerificationService.consumeSignupToken(request.getVerificationToken());
         eventLogger.log(EventType.SIGNED_UP, savedUser.getId(), null);
         return convertToDto(savedUser);
     }

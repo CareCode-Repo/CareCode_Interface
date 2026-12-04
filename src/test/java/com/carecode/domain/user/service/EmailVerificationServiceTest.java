@@ -172,25 +172,14 @@ class EmailVerificationServiceTest {
         }
 
         @Test
-        @DisplayName("대소문자가 달라도 같은 주소로 본다")
-        void normalizesEmail() {
-            when(valueOperations.get(CODE_KEY)).thenReturn("123456");
-            when(valueOperations.increment(ATTEMPT_KEY)).thenReturn(1L);
-            when(redisTemplate.delete("email:verified:" + EMAIL)).thenReturn(true);
+        @DisplayName("가입 토큰은 발급받은 주소에만 통한다 (대소문자 무관)")
+        void signupTokenBoundToEmail() {
+            String token = service.issueSignupToken(" User@Example.com ");
+            when(valueOperations.get("email:verified:" + token)).thenReturn(EMAIL);
 
-            assertThat(service.verifyCode(" User@Example.com ", "123456")).isTrue();
-            assertThat(service.consumeVerified("USER@example.com")).isTrue();
-        }
-
-        @Test
-        @DisplayName("가입 전 주소면 인증 표시를 남겨 가입 때 한 번만 소모할 수 있다")
-        void remembersVerificationForSignUp() {
-            when(valueOperations.get(CODE_KEY)).thenReturn("123456");
-            when(valueOperations.increment(ATTEMPT_KEY)).thenReturn(1L);
-
-            assertThat(service.verifyCode(EMAIL, "123456")).isTrue();
-
-            verify(valueOperations).set(eq("email:verified:" + EMAIL), eq("1"), any(Duration.class));
+            assertThat(service.isVerifiedForSignup("USER@example.com", token)).isTrue();
+            assertThat(service.isVerifiedForSignup("other@example.com", token)).isFalse();
+            assertThat(service.isVerifiedForSignup(EMAIL, null)).isFalse();
         }
 
         @Test

@@ -14,6 +14,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -130,20 +131,39 @@ public class EmailVerificationService {
         if (matched) {
             redisTemplate.delete(codeKey);
             redisTemplate.delete(attemptKey);
-            // 가입 때 한 번 확인할 수 있게 잠시 기억한다.
-            //
-            // 이미 있는 계정을 여기서 인증 처리하지 않는다. 이 경로는 비로그인 공개 API 라,
-            // 남의 주소로 먼저 가입해 둔 계정(비밀번호는 가입한 쪽이 안다)을 주소 주인이 코드를 맞히는
-            // 순간 "인증됨" 으로 만들어 주게 된다. 그러면 주소 주인의 카카오 로그인이 그 계정에 연결된다.
-            redisTemplate.opsForValue().set(VERIFIED_KEY_PREFIX + email, "1", VERIFIED_TTL);
             return true;
         }
         return false;
     }
 
-    /** 가입 직전에 이 주소가 인증번호를 통과했는지 확인하고 표시를 소모한다. */
-    public boolean consumeVerified(String email) {
-        return Boolean.TRUE.equals(redisTemplate.delete(VERIFIED_KEY_PREFIX + normalize(email)));
+    /**
+     * 코드를 맞힌 사람에게 가입용 일회성 토큰을 준다. 가입 요청은 이 토큰을 함께 보내야 인증된 주소로 저장된다.
+     *
+     * <p>표시를 이메일로만 기억하면, 주인이 코드를 맞힌 뒤 가입을 마치기 전에 다른 사람이 같은 주소로
+     * 먼저 가입해 "인증됨" 을 가져갈 수 있다. 토큰은 코드를 맞힌 클라이언트만 갖는다.
+     *
+     * <p>기존 계정을 여기서 인증 처리하지 않는다. 이 경로는 비로그인 공개 API 라, 남의 주소로 먼저 가입해 둔
+     * 계정을 주소 주인이 대신 인증해 주게 된다(로그인한 본인의 인증은 AuthController 가 따로 기록한다).
+     */
+    public String issueSignupToken(String email) {
+        String token = UUID.randomUUID().toString();
+        redisTemplate.opsForValue().set(VERIFIED_KEY_PREFIX + token, normalize(email), VERIFIED_TTL);
+        return token;
+    }
+
+    /** 가입 토큰이 이 주소로 발급된 것인지. 토큰이 없으면 미인증. */
+    public boolean isVerifiedForSignup(String email, String token) {
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+        return normalize(email).equals(redisTemplate.opsForValue().get(VERIFIED_KEY_PREFIX + token));
+    }
+
+    /** 가입이 저장된 뒤 토큰을 지운다. 저장이 실패하면 토큰이 남아 다시 가입할 수 있다. */
+    public void consumeSignupToken(String token) {
+        if (token != null && !token.isBlank()) {
+            redisTemplate.delete(VERIFIED_KEY_PREFIX + token);
+        }
     }
 
     /** 주소 대소문자·앞뒤 공백이 달라도 같은 키를 쓴다 (DB 조회는 대소문자를 가리지 않는다). */

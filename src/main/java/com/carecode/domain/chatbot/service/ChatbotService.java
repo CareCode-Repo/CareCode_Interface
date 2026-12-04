@@ -61,13 +61,13 @@ public class ChatbotService {
     static {
         // 건강 정보 패턴
         INTENT_PATTERNS.put(ChatMessage.IntentType.HEALTH_INFO, List.of(
-            Pattern.compile("건강|병원|의사|약|증상|아프|열|기침"),
+            Pattern.compile("건강|병원|의사|약국|약을|약 |복용|증상|아프|아파|발열|열이|열나|해열|기침"),
             Pattern.compile("예방접종|백신|검진|진찰|치료")
         ));
 
         // 정책 정보 패턴
         INTENT_PATTERNS.put(ChatMessage.IntentType.POLICY_INFO, List.of(
-            Pattern.compile("정책|지원|보조금|혜택|혜택|도움"),
+            Pattern.compile("정책|지원|보조금|혜택"),
             Pattern.compile("신청|지원금|수당|급여|복지")
         ));
 
