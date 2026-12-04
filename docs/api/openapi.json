@@ -294,6 +294,7 @@
       "AdminNotificationCreateRequest" : {
         "properties" : {
           "message" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "notificationType" : {
@@ -301,6 +302,7 @@
             "type" : "string"
           },
           "title" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "userId" : {
@@ -942,9 +944,7 @@
       "CareFacilityInfo" : {
         "properties" : {
           "additionalInfo" : {
-            "additionalProperties" : {
-              "type" : "object"
-            },
+            "additionalProperties" : { },
             "type" : "object"
           },
           "address" : {
@@ -1828,6 +1828,7 @@
             "type" : "boolean"
           },
           "policyVersion" : {
+            "minLength" : 1,
             "type" : "string"
           }
         },
@@ -2188,6 +2189,7 @@
             "type" : "string"
           },
           "childId" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "description" : {
@@ -2197,11 +2199,9 @@
             "type" : "string"
           },
           "height" : {
-            "exclusiveMaximum" : false,
-            "exclusiveMinimum" : true,
+            "exclusiveMinimum" : 0.0,
             "format" : "double",
             "maximum" : 250.0,
-            "minimum" : 0.0,
             "type" : "number"
           },
           "hospitalName" : {
@@ -2225,28 +2225,26 @@
             "type" : "string"
           },
           "recordType" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "temperature" : {
-            "exclusiveMaximum" : false,
-            "exclusiveMinimum" : false,
             "format" : "double",
             "maximum" : 45.0,
             "minimum" : 30.0,
             "type" : "number"
           },
           "title" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "vaccineName" : {
             "type" : "string"
           },
           "weight" : {
-            "exclusiveMaximum" : false,
-            "exclusiveMinimum" : true,
+            "exclusiveMinimum" : 0.0,
             "format" : "double",
             "maximum" : 200.0,
-            "minimum" : 0.0,
             "type" : "number"
           }
         },
@@ -2257,6 +2255,7 @@
         "description" : "리뷰 정보",
         "properties" : {
           "content" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "hospitalId" : {
@@ -2459,11 +2458,9 @@
             "type" : "string"
           },
           "height" : {
-            "exclusiveMaximum" : false,
-            "exclusiveMinimum" : true,
+            "exclusiveMinimum" : 0.0,
             "format" : "double",
             "maximum" : 250.0,
-            "minimum" : 0.0,
             "type" : "number"
           },
           "hospitalName" : {
@@ -2490,25 +2487,22 @@
             "type" : "string"
           },
           "temperature" : {
-            "exclusiveMaximum" : false,
-            "exclusiveMinimum" : false,
             "format" : "double",
             "maximum" : 45.0,
             "minimum" : 30.0,
             "type" : "number"
           },
           "title" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "vaccineName" : {
             "type" : "string"
           },
           "weight" : {
-            "exclusiveMaximum" : false,
-            "exclusiveMinimum" : true,
+            "exclusiveMinimum" : 0.0,
             "format" : "double",
             "maximum" : 200.0,
-            "minimum" : 0.0,
             "type" : "number"
           }
         },
@@ -2519,6 +2513,7 @@
         "description" : "수정할 리뷰 정보",
         "properties" : {
           "content" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "rating" : {
@@ -2686,9 +2681,6 @@
         },
         "type" : "object"
       },
-      "JsonNode" : {
-        "type" : "object"
-      },
       "KakaoLoginUrlResponse" : {
         "properties" : {
           "loginUrl" : {
@@ -2709,12 +2701,14 @@
           "name" : {
             "description" : "사용자 이름",
             "example" : "홍길동",
+            "minLength" : 1,
             "type" : "string"
           },
           "role" : {
             "description" : "역할",
             "enum" : [ "PARENT", "CAREGIVER", "ADMIN", "GUEST" ],
             "example" : "PARENT",
+            "minLength" : 1,
             "pattern" : "^(PARENT|CAREGIVER|ADMIN|GUEST)$",
             "type" : "string"
           }
@@ -2866,9 +2860,11 @@
         "description" : "알림 정보",
         "properties" : {
           "message" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "notificationType" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "priority" : {
@@ -2879,9 +2875,11 @@
             "type" : "string"
           },
           "title" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "userId" : {
+            "minLength" : 1,
             "type" : "string"
           }
         },
@@ -2984,9 +2982,11 @@
             "type" : "string"
           },
           "pushToken" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "userId" : {
+            "minLength" : 1,
             "type" : "string"
           }
         },
@@ -4155,6 +4155,7 @@
             "type" : "string"
           },
           "email" : {
+            "format" : "email",
             "maxLength" : 255,
             "minLength" : 0,
             "type" : "string"
@@ -4848,6 +4849,8 @@
       "Bearer Authentication" : {
         "bearerFormat" : "JWT",
         "description" : "JWT 토큰을 입력하세요. 예: Bearer {token}",
+        "in" : "header",
+        "name" : "Authorization",
         "scheme" : "bearer",
         "type" : "http"
       }
@@ -4867,7 +4870,7 @@
     "title" : "CareCode API",
     "version" : "1"
   },
-  "openapi" : "3.0.1",
+  "openapi" : "3.1.0",
   "paths" : {
     "/api/admin/analytics/events" : {
       "get" : {
@@ -5857,7 +5860,7 @@
     },
     "/api/admin/notifications" : {
       "get" : {
-        "operationId" : "list_2",
+        "operationId" : "list_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "pageable",
@@ -5997,7 +6000,7 @@
     "/api/admin/policies" : {
       "get" : {
         "description" : "수정 요청과 1:1 로 대응하는 원본 값을 반환합니다 (사용자용 PolicyDto 는 가공된 값이라 수정에 쓸 수 없음)",
-        "operationId" : "list_1",
+        "operationId" : "list",
         "parameters" : [ {
           "in" : "query",
           "name" : "pageable",
@@ -6104,7 +6107,7 @@
     },
     "/api/admin/policies/{id}" : {
       "delete" : {
-        "operationId" : "delete_1",
+        "operationId" : "delete",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6132,7 +6135,7 @@
         "tags" : [ "어드민 - 정책" ]
       },
       "get" : {
-        "operationId" : "detail_1",
+        "operationId" : "detail",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6191,7 +6194,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/JsonNode"
+                "type" : "object"
               }
             }
           },
@@ -6698,7 +6701,7 @@
     },
     "/api/admin/users" : {
       "get" : {
-        "operationId" : "list",
+        "operationId" : "list_2",
         "parameters" : [ {
           "in" : "query",
           "name" : "pageable",
@@ -6985,7 +6988,7 @@
     "/api/admin/users/{id}" : {
       "delete" : {
         "description" : "물리 삭제하지 않고 개인 식별 정보를 파기한 뒤 비활성화합니다. 본인 탈퇴와 같은 처리입니다",
-        "operationId" : "delete",
+        "operationId" : "delete_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7013,7 +7016,7 @@
         "tags" : [ "어드민 - 사용자" ]
       },
       "get" : {
-        "operationId" : "detail",
+        "operationId" : "detail_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",

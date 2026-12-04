@@ -4,7 +4,8 @@ import com.carecode.domain.facility.entity.FacilityCapacitySnapshot;
 import com.carecode.domain.facility.entity.ForecastAccuracy;
 import com.carecode.domain.facility.repository.FacilityCapacitySnapshotRepository;
 import com.carecode.domain.facility.repository.ForecastAccuracyRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,7 @@ class ForecastBacktestServiceTest {
         accuracyRepository = mock(ForecastAccuracyRepository.class);
         when(accuracyRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         service = new ForecastBacktestService(snapshotRepository, accuracyRepository,
-                new AdmissionForecastCalculator(), new ObjectMapper(), 2000);
+                new AdmissionForecastCalculator(), JsonMapper.builderWithJackson2Defaults().build(), 2000);
     }
 
     @Test
@@ -126,7 +127,7 @@ class ForecastBacktestServiceTest {
         when(snapshotRepository.findFacilityIdsWithAtLeast(anyLong())).thenReturn(List.of(1L, 2L, 3L));
         when(snapshotRepository.findHistory(any(), any())).thenReturn(weekly(LocalDate.now().minusMonths(14), 60, true));
         ForecastBacktestService capped = new ForecastBacktestService(snapshotRepository, accuracyRepository,
-                new AdmissionForecastCalculator(), new ObjectMapper(), 2);
+                new AdmissionForecastCalculator(), JsonMapper.builderWithJackson2Defaults().build(), 2);
 
         ForecastAccuracy result = capped.runAll(List.of(3)).get(0);
 
@@ -135,8 +136,8 @@ class ForecastBacktestServiceTest {
 
     private List<ForecastBacktestService.Bucket> buckets(ForecastAccuracy accuracy) {
         try {
-            return new ObjectMapper().readValue(accuracy.getCalibrationJson(),
-                    new com.fasterxml.jackson.core.type.TypeReference<List<ForecastBacktestService.Bucket>>() {
+            return JsonMapper.builderWithJackson2Defaults().build().readValue(accuracy.getCalibrationJson(),
+                    new tools.jackson.core.type.TypeReference<List<ForecastBacktestService.Bucket>>() {
                     });
         } catch (Exception e) {
             throw new IllegalStateException(e);

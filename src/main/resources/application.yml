@@ -7,6 +7,11 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
+  # Spring Boot 4 는 Jackson 3 을 쓴다. Jackson 3 은 기본값이 바뀌었다(원시 타입 필드가 빠진 요청을 400 으로 거절,
+  # 키 알파벳 정렬, enum 을 toString 으로 직렬화 등). API 의 JSON 모양과 관대한 요청 해석을 그대로 유지한다.
+  jackson:
+    use-jackson2-defaults: true
+
   flyway:
     enabled: false
     baseline-on-migrate: true

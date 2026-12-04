@@ -4,10 +4,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
-/** Redis 설정 클래스 캐싱과 Rate Limiting에 사용됩니다. */
+/** 문자열 RedisTemplate (인증번호·가입 토큰). 캐시는 CacheConfig, 레이트리밋은 StringRedisTemplate 을 쓴다. */
 @Configuration
 public class RedisConfig {
 
@@ -23,17 +22,4 @@ public class RedisConfig {
         template.afterPropertiesSet();
         return template;
     }
-
-    // 객체 기반 RedisTemplate (캐싱용)
-    @Bean
-    public RedisTemplate<String, Object> redisObjectTemplate(RedisConnectionFactory connectionFactory) {
-        RedisTemplate<String, Object> template = new RedisTemplate<>();
-        template.setConnectionFactory(connectionFactory);
-        template.setKeySerializer(new StringRedisSerializer());
-        template.setValueSerializer(new GenericJackson2JsonRedisSerializer());
-        template.setHashKeySerializer(new StringRedisSerializer());
-        template.setHashValueSerializer(new GenericJackson2JsonRedisSerializer());
-        template.afterPropertiesSet();
-        return template;
-    }
-} 
+}

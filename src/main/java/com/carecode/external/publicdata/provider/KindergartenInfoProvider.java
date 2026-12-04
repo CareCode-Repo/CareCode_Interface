@@ -51,7 +51,7 @@ public class KindergartenInfoProvider implements PublicDataProvider {
             throw new PublicDataApiException("유치원알리미 서비스 키가 설정되지 않았습니다.");
         }
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(toAbsoluteUrl(resource))
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(toAbsoluteUrl(resource))
                 .queryParam("key", serviceKey);
 
         if (params != null) {

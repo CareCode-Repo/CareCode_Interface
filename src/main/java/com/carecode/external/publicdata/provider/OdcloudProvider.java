@@ -50,7 +50,7 @@ public class OdcloudProvider implements PublicDataProvider {
             throw new PublicDataApiException("공공데이터포털 서비스 키가 설정되지 않았습니다.");
         }
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(toAbsoluteUrl(resource))
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(toAbsoluteUrl(resource))
                 .queryParam("page", pageNo)
                 .queryParam("perPage", numOfRows);
 

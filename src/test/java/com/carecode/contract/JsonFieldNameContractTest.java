@@ -23,9 +23,9 @@ import com.carecode.domain.health.dto.response.HealthRecommendationResponse;
 import com.carecode.domain.notification.dto.response.NotificationInfoResponse;
 import com.carecode.domain.user.dto.response.KakaoLoginUrlResponse;
 import com.carecode.domain.user.dto.response.MyDataExportResponse;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("JSON 필드 이름 계약")
 class JsonFieldNameContractTest {
 
-    private final ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
 
     @Test
     @DisplayName("게시글·댓글 작성 요청은 isAnonymous 를 읽는다 (예전 키 anonymous 도 받는다)")
@@ -160,9 +160,8 @@ class JsonFieldNameContractTest {
     /** 키가 빠졌는지와 **새 키가 늘었는지**를 함께 본다. 늘어난 키도 계약 변경이다. */
     private void assertKeys(Object response, String... expected) {
         JsonNode json = mapper.valueToTree(response);
-        assertThat(json.fieldNames())
+        assertThat(json.propertyNames())
                 .as("%s 의 JSON 키", response.getClass().getSimpleName())
-                .toIterable()
                 .containsExactlyInAnyOrder(expected);
     }
 }

@@ -3,7 +3,7 @@ package com.carecode.domain.admin.controller;
 import com.carecode.domain.admin.dto.AdminPolicyDetailResponse;
 import com.carecode.domain.admin.dto.AdminPolicyRequest;
 import com.carecode.domain.admin.service.PolicyAdminService;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

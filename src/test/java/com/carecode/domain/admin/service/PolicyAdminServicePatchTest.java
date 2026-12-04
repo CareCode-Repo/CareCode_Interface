@@ -6,9 +6,9 @@ import com.carecode.domain.policy.entity.Policy;
 import com.carecode.domain.policy.entity.PolicyCategory;
 import com.carecode.domain.policy.repository.PolicyCategoryRepository;
 import com.carecode.domain.policy.repository.PolicyRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -40,7 +40,7 @@ class PolicyAdminServicePatchTest {
     void setUp() {
         policyRepository = mock(PolicyRepository.class);
         policyCategoryRepository = mock(PolicyCategoryRepository.class);
-        objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        objectMapper = JsonMapper.builderWithJackson2Defaults().build();
         service = new PolicyAdminService(policyRepository, policyCategoryRepository, objectMapper);
 
         when(policyRepository.save(any(Policy.class))).thenAnswer(inv -> inv.getArgument(0));

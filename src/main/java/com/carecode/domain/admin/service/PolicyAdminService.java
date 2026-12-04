@@ -10,9 +10,9 @@ import com.carecode.domain.policy.entity.Policy;
 import com.carecode.domain.policy.entity.PolicyCategory;
 import com.carecode.domain.policy.repository.PolicyCategoryRepository;
 import com.carecode.domain.policy.repository.PolicyRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -137,7 +137,7 @@ public class PolicyAdminService {
         }
         try {
             return objectMapper.treeToValue(body, AdminPolicyPatchRequest.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "요청 값을 해석할 수 없습니다: " + e.getOriginalMessage());
         }
     }
@@ -173,7 +173,7 @@ public class PolicyAdminService {
 
     private String fieldNames(JsonNode body) {
         List<String> names = new ArrayList<>();
-        body.fieldNames().forEachRemaining(names::add);
+        names.addAll(body.propertyNames());
         return String.join(", ", names);
     }
 

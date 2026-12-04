@@ -1,6 +1,6 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '3.3.3'
+    id 'org.springframework.boot' version '4.1.3'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'jacoco'
 }
@@ -25,24 +25,24 @@ repositories {
 }
 
 dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-    implementation 'org.flywaydb:flyway-core'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
     implementation 'org.flywaydb:flyway-mysql'
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
-    implementation 'org.springframework.boot:spring-boot-starter-aop'
+    implementation 'org.springframework.boot:spring-boot-starter-aspectj'
 
     // Swagger/OpenAPI 3
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.3.0'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1'
 
     implementation 'io.micrometer:micrometer-registry-prometheus'
 
     // 외부 HTTP 호출(카카오·공공데이터·알림 웹훅): 커넥션 풀과 재시도는 HttpClient5, 장애 격리는 서킷브레이커.
     implementation 'org.apache.httpcomponents.client5:httpclient5'
-    implementation 'io.github.resilience4j:resilience4j-circuitbreaker:2.2.0'
-    implementation 'io.github.resilience4j:resilience4j-micrometer:2.2.0'
+    implementation 'io.github.resilience4j:resilience4j-circuitbreaker:2.4.0'
+    implementation 'io.github.resilience4j:resilience4j-micrometer:2.4.0'
 
     // S3 호환 오브젝트 스토리지. 엔드포인트를 설정으로 받으므로 AWS S3·MinIO·R2 에 같은 코드가 붙는다.
     // (netty 는 비동기 클라이언트용이다. 동기 클라이언트만 쓰므로 apache-client 하나로 충분하다.)
@@ -64,7 +64,9 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'org.springframework.security:spring-security-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
     // 가벼운 스프링 테스트(application-test.yml)용 인메모리 DB. 운영 JAR 에는 들어가지 않는다.
     testRuntimeOnly 'com.h2database:h2'
 
@@ -77,8 +79,8 @@ dependencies {
     testImplementation 'org.testcontainers:minio:1.21.3'
 
     runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
-    // 소셜 로그인(OAuth2)
-    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+    // 카카오 로그인은 REST(KakaoUtil)로 직접 처리한다. OAuth2 클라이언트 스타터는 쓰지 않아 뺐다
+    // (spring.security.oauth2.client.registration.kakao.* 는 자격 증명을 담는 설정값으로만 남아 있다).
     // 이메일 인증
     implementation 'org.springframework.boot:spring-boot-starter-mail'
     // Redis
@@ -88,10 +90,14 @@ dependencies {
     implementation 'com.google.firebase:firebase-admin:9.4.1'
 
     // Claude API (챗봇). API 키가 없으면 룰 기반 응답으로 폴백한다.
-    implementation 'com.anthropic:anthropic-java:2.34.0'
+    // SDK 가 끌고 오는 swagger-annotations(비-jakarta, 구버전)는 springdoc 의 swagger-annotations-jakarta 와
+    // 같은 패키지라 먼저 로딩되면 /api-docs 가 NoSuchMethodError 로 500 이 된다. SDK 는 메타데이터로만 쓴다.
+    implementation('com.anthropic:anthropic-java:2.34.0') {
+        exclude group: 'io.swagger.core.v3', module: 'swagger-annotations'
+    }
 
     // Logging - JSON 형식 로깅 지원
-    implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
+    implementation 'net.logstash.logback:logstash-logback-encoder:9.0'
     
     // API 문서는 springdoc-openapi 가 런타임에 생성한다(운영 프로파일에서는 비공개).
     // asciidoctor 로 정적 산출물을 만들던 시절의 의존성이 남아 있었는데, .adoc 도 사용처도 없이

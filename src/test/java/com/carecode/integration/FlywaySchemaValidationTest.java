@@ -5,7 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -34,9 +34,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(
         classes = CareCodeApplication.class,
         properties = {
-                "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration",
+                "spring.autoconfigure.exclude=org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration,"
+                        + "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration,"
+                        + "org.springframework.boot.mail.autoconfigure.MailSenderAutoConfiguration",
                 "spring.cache.type=none",
                 "jwt.secret=testJwtSecretKeyForIntegrationTestsMustBe256BitsLong012345678901234567890",
                 // 운영과 동일하게: 스키마는 Flyway 가 만들고 Hibernate 는 검증만 한다.
@@ -74,13 +74,13 @@ class FlywaySchemaValidationTest {
         registry.add("spring.datasource.password", MARIA_DB::getPassword);
     }
 
-    @MockBean
+    @MockitoBean
     RedisConnectionFactory redisConnectionFactory;
 
-    @MockBean
+    @MockitoBean
     StringRedisTemplate stringRedisTemplate;
 
-    @MockBean
+    @MockitoBean
     JavaMailSender javaMailSender;
 
     @Autowired
