@@ -214,6 +214,17 @@ public class AuthController extends BaseController {
     @Operation(summary = "이메일 인증 코드 검증", description = "발송된 인증 코드를 검증")
     public ResponseEntity<ApiSuccess> verifyCode(@RequestParam String email, @RequestParam String code) {
         boolean ok = emailVerificationService.verifyCode(email, code);
+        if (ok) {
+            // 로그인한 본인이 자기 주소를 인증했을 때만 계정에 기록한다. 비로그인 검증은 가입용 표시만
+            // 남긴다 — 남이 선점한 계정을 주소 주인이 대신 인증해 주는 일이 없어야 한다.
+            currentUserFacade.findCurrentUser()
+                    .filter(user -> user.getEmail() != null && user.getEmail().equalsIgnoreCase(email.trim()))
+                    .filter(user -> !Boolean.TRUE.equals(user.getEmailVerified()))
+                    .ifPresent(user -> {
+                        user.setEmailVerified(true);
+                        userService.saveUser(user);
+                    });
+        }
         String message = ok ? "인증 코드가 확인되었습니다." : "유효하지 않거나 만료된 코드입니다.";
         return ResponseEntity.ok(ApiSuccess.of(message));
     }

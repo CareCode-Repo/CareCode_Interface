@@ -1,6 +1,5 @@
 package com.carecode.domain.user.service;
 
-import com.carecode.domain.user.repository.UserRepository;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -9,12 +8,12 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -45,7 +44,6 @@ public class EmailVerificationService {
      */
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
-    private final UserRepository userRepository;
     private final JavaMailSender mailSender;
     private final RedisTemplate<String, String> redisTemplate;
 
@@ -53,6 +51,7 @@ public class EmailVerificationService {
     private String fromEmail;
 
     public void sendVerificationCode(String email) {
+        email = normalize(email);
         // 재발송 쿨다운. 메일 발송은 비용이 들고, 수신자 입장에서는 그대로 스팸이 된다.
         String cooldownKey = COOLDOWN_KEY_PREFIX + email;
         Boolean acquired = redisTemplate.opsForValue().setIfAbsent(cooldownKey, "1", RESEND_COOLDOWN);
@@ -101,8 +100,8 @@ public class EmailVerificationService {
      * <p>코드가 6자리 숫자라 후보가 90만 개뿐이다. 시도 횟수를 세지 않으면 유효 시간 5분 안에
      * 전수 조회가 가능하므로, 코드당 {@value #MAX_VERIFY_ATTEMPTS} 회를 넘기면 코드를 폐기한다.
      */
-    @Transactional
     public boolean verifyCode(String email, String code) {
+        email = normalize(email);
         String codeKey = CODE_KEY_PREFIX + email;
         String attemptKey = ATTEMPT_KEY_PREFIX + email;
 
@@ -131,31 +130,25 @@ public class EmailVerificationService {
         if (matched) {
             redisTemplate.delete(codeKey);
             redisTemplate.delete(attemptKey);
-            markVerified(email);
+            // 가입 때 한 번 확인할 수 있게 잠시 기억한다.
+            //
+            // 이미 있는 계정을 여기서 인증 처리하지 않는다. 이 경로는 비로그인 공개 API 라,
+            // 남의 주소로 먼저 가입해 둔 계정(비밀번호는 가입한 쪽이 안다)을 주소 주인이 코드를 맞히는
+            // 순간 "인증됨" 으로 만들어 주게 된다. 그러면 주소 주인의 카카오 로그인이 그 계정에 연결된다.
+            redisTemplate.opsForValue().set(VERIFIED_KEY_PREFIX + email, "1", VERIFIED_TTL);
             return true;
         }
         return false;
     }
 
-    /**
-     * 코드를 맞힌 결과를 계정에 남긴다.
-     *
-     * <p>예전에는 검증이 true 를 돌려줄 뿐 어디에도 기록되지 않아, 이메일 가입 계정은
-     * 영원히 미인증이었다. 이미 가입한 주소면 그 계정을 인증 처리하고, 아직 가입 전이면
-     * 가입 때 {@link #consumeVerified(String)} 로 확인할 수 있게 잠시 기억한다.
-     */
-    private void markVerified(String email) {
-        userRepository.findByEmailAndDeletedAtIsNull(email).ifPresentOrElse(user -> {
-            if (!Boolean.TRUE.equals(user.getEmailVerified())) {
-                user.setEmailVerified(true);
-                userRepository.save(user);
-            }
-        }, () -> redisTemplate.opsForValue().set(VERIFIED_KEY_PREFIX + email, "1", VERIFIED_TTL));
-    }
-
     /** 가입 직전에 이 주소가 인증번호를 통과했는지 확인하고 표시를 소모한다. */
     public boolean consumeVerified(String email) {
-        return Boolean.TRUE.equals(redisTemplate.delete(VERIFIED_KEY_PREFIX + email));
+        return Boolean.TRUE.equals(redisTemplate.delete(VERIFIED_KEY_PREFIX + normalize(email)));
+    }
+
+    /** 주소 대소문자·앞뒤 공백이 달라도 같은 키를 쓴다 (DB 조회는 대소문자를 가리지 않는다). */
+    private static String normalize(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
     }
 
     /** 000000~999999 를 균등하게 뽑는다. 앞자리가 0 이어도 6자리를 유지한다. */

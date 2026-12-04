@@ -15,6 +15,8 @@ import com.carecode.domain.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -100,10 +102,20 @@ public class HealthRecordAttachmentService {
         // 새어 나가지는 않지만, 진단서·처방전 같은 민감정보가 "지웠다" 고 생각한 뒤에도 서버에
         // 남는다. 파기 의무를 생각하면 그게 문제다.
         //
-        // 행을 먼저 지우는 순서다. 파일 삭제가 실패해도 사용자에게는 삭제된 것으로 보이고,
-        // 남은 파일은 가리키는 행이 없어 접근 경로가 없다. 반대 순서라면 파일은 사라졌는데
-        // 행이 남아 다운로드가 깨진다.
-        fileStorageService.delete(fileStorageService.toKey(attachment.getFileUrl()));
+        // 행 삭제가 커밋된 뒤에 파일을 지운다. delete() 는 DELETE 를 예약할 뿐이라 바로 파일을 지우면,
+        // 커밋이 실패해 롤백될 때 행은 남고 파일만 사라져 다운로드가 영영 깨진다.
+        // 파일 삭제가 실패하면 반대로 파일만 남지만, 가리키는 행이 없어 접근 경로가 없다.
+        String key = fileStorageService.toKey(attachment.getFileUrl());
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    fileStorageService.delete(key);
+                }
+            });
+        } else {
+            fileStorageService.delete(key);
+        }
     }
 
     /** 건강기록 조회 + 소유권 검증. 건강기록은 민감정보이므로 본인 기록만 접근할 수 있어야 한다. */

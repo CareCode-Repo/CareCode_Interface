@@ -41,8 +41,7 @@ ENV JAVA_OPTS="-XX:MaxRAMPercentage=55.0 -XX:MaxMetaspaceSize=192m -XX:+UseSeria
 
 WORKDIR /app
 
-# UID/GID 를 고정한다. 호스트의 업로드 볼륨 소유권을 이미지가 바뀌어도 같은 번호로 맞출 수 있다.
-RUN addgroup --system --gid 1000 carecode && adduser --system --uid 1000 --ingroup carecode carecode
+RUN addgroup --system carecode && adduser --system --ingroup carecode carecode
 
 # 업로드 저장소. 이미지에 폴더가 있어야 볼륨을 처음 붙일 때 소유권이 이어진다
 # (없으면 볼륨이 root 소유로 생겨 carecode 사용자가 파일을 쓰지 못한다).

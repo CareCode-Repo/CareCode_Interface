@@ -96,6 +96,20 @@ class ChatbotServiceTest {
     }
 
     @Test
+    @DisplayName("'좋은'·'도움' 이 들어간 질문도 감사 인사로 분류하지 않고 LLM 이 답한다")
+    void domainQuestionWithBroadWordsReachesLlm() {
+        when(chatCompletionClient.isAvailable()).thenReturn(true);
+        when(chatCompletionClient.generateReply(anyString(), any())).thenReturn(Optional.of("답변"));
+        when(chatSessionRepository.findById(10L)).thenReturn(Optional.of(
+                ChatSession.builder().id(10L).sessionId("s").user(me).messageCount(0).build()));
+
+        ChatbotMessageRequest request = ChatbotMessageRequest.builder()
+                .userId("user_me").message("좋은 어린이집 추천해줘").build();
+
+        assertThat(service.processMessage(request).getResponse()).isEqualTo("답변");
+    }
+
+    @Test
     @DisplayName("남의 세션 ID 로는 메시지를 보낼 수 없다")
     void rejectsOthersSession() {
         ChatSession victims = ChatSession.builder().id(20L).sessionId("victim-session").user(other).messageCount(3).build();

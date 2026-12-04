@@ -1,6 +1,5 @@
 package com.carecode.domain.user.service;
 
-import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.repository.UserRepository;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +32,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -161,23 +161,30 @@ class EmailVerificationServiceTest {
         }
 
         @Test
-        @DisplayName("이미 가입한 주소면 코드를 맞힌 순간 그 계정을 인증 처리한다")
-        void marksExistingAccountVerified() {
-            User user = User.builder().id(1L).email(EMAIL).emailVerified(false).build();
-            when(userRepository.findByEmailAndDeletedAtIsNull(EMAIL)).thenReturn(java.util.Optional.of(user));
+        @DisplayName("이미 있는 계정은 코드를 맞혀도 인증 처리하지 않는다 — 남이 선점한 계정을 인증해 주지 않는다")
+        void doesNotVerifyExistingAccount() {
             when(valueOperations.get(CODE_KEY)).thenReturn("123456");
             when(valueOperations.increment(ATTEMPT_KEY)).thenReturn(1L);
 
             assertThat(service.verifyCode(EMAIL, "123456")).isTrue();
 
-            assertThat(user.getEmailVerified()).isTrue();
-            verify(userRepository).save(user);
+            verifyNoInteractions(userRepository);
+        }
+
+        @Test
+        @DisplayName("대소문자가 달라도 같은 주소로 본다")
+        void normalizesEmail() {
+            when(valueOperations.get(CODE_KEY)).thenReturn("123456");
+            when(valueOperations.increment(ATTEMPT_KEY)).thenReturn(1L);
+            when(redisTemplate.delete("email:verified:" + EMAIL)).thenReturn(true);
+
+            assertThat(service.verifyCode(" User@Example.com ", "123456")).isTrue();
+            assertThat(service.consumeVerified("USER@example.com")).isTrue();
         }
 
         @Test
         @DisplayName("가입 전 주소면 인증 표시를 남겨 가입 때 한 번만 소모할 수 있다")
         void remembersVerificationForSignUp() {
-            when(userRepository.findByEmailAndDeletedAtIsNull(EMAIL)).thenReturn(java.util.Optional.empty());
             when(valueOperations.get(CODE_KEY)).thenReturn("123456");
             when(valueOperations.increment(ATTEMPT_KEY)).thenReturn(1L);
 

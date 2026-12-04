@@ -166,8 +166,9 @@ public class UserController extends BaseController {
 
     // ==================== 유틸리티 ====================
 
+    /** 정지된 계정은 여기서 거절된다 (requireCurrentUser 가 isActive 를 확인한다). */
     private String getCurrentUserEmail() {
-        return currentUserFacade.requireCurrentUserEmail();
+        return currentUserFacade.requireCurrentUser().getEmail();
     }
 
     /** 서비스 계층이 DB PK 를 기대하므로, 본인 확인 뒤에는 항상 PK 로 정규화해 넘긴다. */

@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -53,63 +53,64 @@ public class ChatbotService {
     private final TransactionTemplate transactionTemplate;
 
     // 의도 분석을 위한 키워드 패턴
-    // EnumMap 이라 enum 선언 순서로 검사한다. HashMap 이던 때는 "안녕" 처럼 여러 의도에 걸리는
-    // 단어의 결과가 해시 순서에 따라 정해졌다.
-    private static final Map<ChatMessage.IntentType, List<Pattern>> INTENT_PATTERNS = new EnumMap<>(ChatMessage.IntentType.class);
+    // 넣은 순서대로 검사한다. 도메인 의도가 먼저다: 감사·작별 패턴(좋은, 도움, 끝 …)은 넓어서
+    // 먼저 보면 "좋은 어린이집 추천해줘" 가 감사 인사로 분류돼 LLM 을 건너뛴 정형 응답이 나간다.
+    // 인사는 작별보다 앞선다("안녕" 이 둘 다에 걸린다).
+    private static final Map<ChatMessage.IntentType, List<Pattern>> INTENT_PATTERNS = new LinkedHashMap<>();
     
     static {
-        // 인사 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.GREETING, List.of(
-            Pattern.compile("안녕|하이|헬로|반가워|만나서"),
-            Pattern.compile("안녕하세요|안녕하신가요|반갑습니다")
-        ));
-        
-        // 질문 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.QUESTION, List.of(
-            Pattern.compile("무엇|뭐|어떻게|언제|어디서|왜|어떤"),
-            Pattern.compile("\\?|\\?\\?|물어보고|궁금해|알려줘")
-        ));
-        
-        // 불만/문의 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.COMPLAINT, List.of(
-            Pattern.compile("문제|불만|어려워|힘들어|도와줘|해결"),
-            Pattern.compile("안되|안돼|오류|에러|버그")
-        ));
-        
-        // 감사 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.THANKS, List.of(
-            Pattern.compile("감사|고마워|고맙습니다|감사합니다|thank"),
-            Pattern.compile("도움|도움이|좋아|좋은")
-        ));
-        
-        // 작별인사 패턴
-        INTENT_PATTERNS.put(ChatMessage.IntentType.GOODBYE, List.of(
-            Pattern.compile("안녕|잘가|바이|goodbye|bye"),
-            Pattern.compile("다음에|나중에|끝|종료")
-        ));
-        
         // 건강 정보 패턴
         INTENT_PATTERNS.put(ChatMessage.IntentType.HEALTH_INFO, List.of(
             Pattern.compile("건강|병원|의사|약|증상|아프|열|기침"),
             Pattern.compile("예방접종|백신|검진|진찰|치료")
         ));
-        
+
         // 정책 정보 패턴
         INTENT_PATTERNS.put(ChatMessage.IntentType.POLICY_INFO, List.of(
             Pattern.compile("정책|지원|보조금|혜택|혜택|도움"),
             Pattern.compile("신청|지원금|수당|급여|복지")
         ));
-        
+
         // 시설 정보 패턴
         INTENT_PATTERNS.put(ChatMessage.IntentType.FACILITY_INFO, List.of(
             Pattern.compile("어린이집|유치원|보육|시설|원"),
             Pattern.compile("위치|주소|전화|연락처|운영시간")
         ));
-        
+
         // 교육 정보 패턴
         INTENT_PATTERNS.put(ChatMessage.IntentType.EDUCATION_INFO, List.of(
             Pattern.compile("교육|학습|공부|프로그램|강의"),
             Pattern.compile("육아|양육|부모|아이|아동")
+        ));
+
+        // 불만/문의 패턴
+        INTENT_PATTERNS.put(ChatMessage.IntentType.COMPLAINT, List.of(
+            Pattern.compile("문제|불만|어려워|힘들어|도와줘|해결"),
+            Pattern.compile("안되|안돼|오류|에러|버그")
+        ));
+
+        // 질문 패턴
+        INTENT_PATTERNS.put(ChatMessage.IntentType.QUESTION, List.of(
+            Pattern.compile("무엇|뭐|어떻게|언제|어디서|왜|어떤"),
+            Pattern.compile("\\?|\\?\\?|물어보고|궁금해|알려줘")
+        ));
+
+        // 인사 패턴
+        INTENT_PATTERNS.put(ChatMessage.IntentType.GREETING, List.of(
+            Pattern.compile("안녕|하이|헬로|반가워|만나서"),
+            Pattern.compile("안녕하세요|안녕하신가요|반갑습니다")
+        ));
+
+        // 감사 패턴
+        INTENT_PATTERNS.put(ChatMessage.IntentType.THANKS, List.of(
+            Pattern.compile("감사|고마워|고맙습니다|감사합니다|thank"),
+            Pattern.compile("도움|도움이|좋아|좋은")
+        ));
+
+        // 작별인사 패턴
+        INTENT_PATTERNS.put(ChatMessage.IntentType.GOODBYE, List.of(
+            Pattern.compile("안녕|잘가|바이|goodbye|bye"),
+            Pattern.compile("다음에|나중에|끝|종료")
         ));
     }
 
