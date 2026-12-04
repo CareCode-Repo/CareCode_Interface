@@ -117,7 +117,7 @@ public class EmailVerificationService {
             redisTemplate.expire(attemptKey, CODE_TTL);
         }
         if (attempts != null && attempts > MAX_VERIFY_ATTEMPTS) {
-            log.warn("이메일 인증번호 시도 횟수 초과 - 코드를 폐기합니다. email={}", email);
+            log.warn("이메일 인증번호 시도 횟수 초과 - 코드를 폐기합니다.");
             redisTemplate.delete(codeKey);
             redisTemplate.delete(attemptKey);
             return false;

@@ -54,11 +54,6 @@ spring:
     oauth2:
       client:
         registration:
-          google:
-            client-id: ${GOOGLE_CLIENT_ID:YOUR_GOOGLE_CLIENT_ID}
-            client-secret: ${GOOGLE_CLIENT_SECRET:YOUR_GOOGLE_CLIENT_SECRET}
-            redirect-uri: "{baseUrl}/login/oauth2/code/google"
-            scope: profile,email
           # Kakao: 실제 로그인 흐름은 REST(POST /auth/kakao/login + KakaoUtil)다.
           # 아래 registration 은 클라이언트 자격증명 제공용이며 oauth2Login() 은 활성화하지 않는다.
           kakao:

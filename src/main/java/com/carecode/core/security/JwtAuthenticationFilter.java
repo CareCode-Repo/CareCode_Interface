@@ -73,7 +73,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (!StringUtils.hasText(email) || !StringUtils.hasText(role)) {
             // role 이 없으면 "ROLE_null" 권한으로 인증되던 문제를 차단한다.
-            log.warn("JWT 인증 거부: 필수 클레임 누락 (email={}, role={})", email, role);
+            log.warn("JWT 인증 거부: 필수 클레임 누락 (userId={}, emailPresent={}, role={})", userId, StringUtils.hasText(email), role);
             SecurityContextHolder.clearContext();
             return;
         }
@@ -86,7 +86,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         );
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        log.debug("JWT 인증 성공: userId={}, email={}, role={}", userId, email, role);
+        log.debug("JWT 인증 성공: userId={}, role={}", userId, role);
     }
 
     // 요청에서 JWT 토큰 추출

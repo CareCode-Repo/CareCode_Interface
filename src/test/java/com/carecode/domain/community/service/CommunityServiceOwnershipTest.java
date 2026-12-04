@@ -157,6 +157,12 @@ class CommunityServiceOwnershipTest {
     }
 
     private void authenticateAs(String email, String role) {
+        User current = switch (email) {
+            case OWNER_EMAIL -> owner;
+            case OTHER_EMAIL -> other;
+            default -> admin;
+        };
+        when(currentUserFacade.requireCurrentUser()).thenReturn(current);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(
                         email, null, List.of(new SimpleGrantedAuthority("ROLE_" + role))));

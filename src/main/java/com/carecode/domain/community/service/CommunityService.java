@@ -39,8 +39,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -331,29 +329,9 @@ public class CommunityService {
         }
     }
 
+    /** 정지된 계정은 여기서 거절된다. 예전 자체 구현은 이 확인이 없어 정지된 회원도 글을 쓸 수 있었다. */
     private User getCurrentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        if (authentication == null || !authentication.isAuthenticated() || 
-            "anonymousUser".equals(authentication.getName())) {
-            log.warn("getCurrentUser() - 인증되지 않은 사용자");
-            throw new ResourceNotFoundException("인증된 사용자 정보를 찾을 수 없습니다.");
-        }
-        
-        String userEmail = authentication.getName();
-        log.info("getCurrentUser() - 인증된 사용자 이메일: {}", userEmail);
-        
-        // 이메일 형식 검증
-        if (userEmail == null || !userEmail.contains("@")) {
-            log.error("getCurrentUser() - 유효하지 않은 이메일 형식: {}", userEmail);
-            throw new CareServiceException("유효하지 않은 사용자 정보입니다.");
-        }
-
-        return userRepository.findByEmailAndDeletedAtIsNull(userEmail)
-                .orElseThrow(() -> {
-                    log.error("getCurrentUser() - 사용자를 찾을 수 없음: {}", userEmail);
-                    return new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userEmail);
-                });
+        return currentUserFacade.requireCurrentUser();
     }
 
     // 게시글 소유권 검증 (작성자 본인 또는 관리자만 허용)

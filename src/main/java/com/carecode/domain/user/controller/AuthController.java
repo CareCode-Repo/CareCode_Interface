@@ -64,7 +64,7 @@ public class AuthController extends BaseController {
                 || userEntity.getPassword() == null
                 || !passwordEncoder.matches(request.getPassword(), userEntity.getPassword())
                 || !Boolean.TRUE.equals(userEntity.getIsActive())) {
-            log.warn("로그인 실패 - 이메일={}", request.getEmail());
+            log.warn("로그인 실패 - 계정존재={}", userEntity != null);
             return ResponseEntity.status(401).body(TokenDto.builder()
                     .success(false)
                     .message("이메일 또는 비밀번호가 올바르지 않습니다.")

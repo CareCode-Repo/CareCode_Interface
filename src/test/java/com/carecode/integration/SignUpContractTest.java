@@ -14,6 +14,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -64,6 +65,8 @@ class SignUpContractTest {
 
     @MockBean RedisConnectionFactory redisConnectionFactory;
     @MockBean StringRedisTemplate stringRedisTemplate;
+    // 가입은 "인증 완료" 표시를 Redis 에서 꺼낸다(EmailVerificationService.consumeVerified). 표시가 없으면 미인증.
+    @MockBean(name = "redisTemplate") RedisTemplate<String, String> redisTemplate;
     @MockBean JavaMailSender javaMailSender;
 
     @Autowired MockMvc mockMvc;

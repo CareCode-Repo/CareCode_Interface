@@ -167,7 +167,7 @@ public class UserService {
             throw new IllegalArgumentException("유효하지 않은 역할입니다: " + role);
         }
         if (!SELF_SELECTABLE_ROLES.contains(userRole)) {
-            log.warn("카카오 가입 완료에서 스스로 고를 수 없는 역할 요청 - email={}, role={}", email, userRole);
+            log.warn("카카오 가입 완료에서 스스로 고를 수 없는 역할 요청 - userId={}, role={}", user.getId(), userRole);
             throw new IllegalArgumentException("선택할 수 없는 역할입니다: " + role);
         }
         
@@ -178,7 +178,7 @@ public class UserService {
         user.setUpdatedAt(LocalDateTime.now());
         
         User updatedUser = userRepository.save(user);
-        log.info("카카오 사용자 가입 프로세스 완료: email={}, name={}, role={}", email, name, role);
+        log.info("카카오 사용자 가입 프로세스 완료: userId={}, role={}", updatedUser.getId(), role);
         return convertToDto(updatedUser);
     }
 
@@ -192,11 +192,9 @@ public class UserService {
      */
     @Transactional
     public UserDto createUser(SignUpRequest request) {
-        log.info("사용자 생성: 이메일={}", request.getEmail());
-
         // 이메일 중복 확인
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            throw new IllegalArgumentException("이미 존재하는 이메일입니다: " + request.getEmail());
+            throw new IllegalArgumentException("이미 존재하는 이메일입니다.");
         }
 
         // 컨트롤러의 @Valid 가 먼저 막지만, 서비스를 직접 부르는 경로에서도 비밀번호 없는 계정이 생기면 안 된다.
