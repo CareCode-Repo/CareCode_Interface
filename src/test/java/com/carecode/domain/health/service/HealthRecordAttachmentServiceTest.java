@@ -136,7 +136,7 @@ class HealthRecordAttachmentServiceTest {
         void deletingAttachmentRemovesStoredFile() {
             when(attachmentRepository.findById(5L)).thenReturn(Optional.of(attachment(5L, MY_RECORD)));
 
-            service.delete(MY_RECORD, 5L);
+            service.delete(5L);
 
             verify(attachmentRepository).delete(any(HealthRecordAttachment.class));
             verify(fileStorageService).delete("health-records/2026/08/29/stored.png");
@@ -146,7 +146,9 @@ class HealthRecordAttachmentServiceTest {
         @Test
         @DisplayName("남의 기록이면 파일을 지우지 않는다")
         void foreignRecordDeletesNothing() {
-            assertThatThrownBy(() -> service.delete(OTHERS_RECORD, 5L))
+            when(attachmentRepository.findById(5L)).thenReturn(Optional.of(attachment(5L, OTHERS_RECORD)));
+
+            assertThatThrownBy(() -> service.delete(5L))
                     .isInstanceOf(HealthRecordNotFoundException.class);
 
             verify(fileStorageService, never()).delete(anyString());
@@ -154,14 +156,25 @@ class HealthRecordAttachmentServiceTest {
         }
 
         @Test
-        @DisplayName("다른 기록에 달린 첨부 id 로는 지울 수 없다")
-        void crossRecordDeleteIsRejected() {
-            when(attachmentRepository.findById(7L)).thenReturn(Optional.of(attachment(7L, 12345L)));
+        @DisplayName("없는 첨부는 404 이고 아무것도 지우지 않는다")
+        void missingAttachmentDeletesNothing() {
+            when(attachmentRepository.findById(7L)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.delete(MY_RECORD, 7L))
+            assertThatThrownBy(() -> service.delete(7L))
                     .isInstanceOf(ResourceNotFoundException.class);
 
             verify(fileStorageService, never()).delete(anyString());
+        }
+
+        @Test
+        @DisplayName("비활성(예전 방식으로 삭제된) 첨부는 내려받을 수 없다")
+        void inactiveAttachmentIsNotDownloadable() {
+            HealthRecordAttachment inactive = attachment(8L, MY_RECORD);
+            ReflectionTestUtils.setField(inactive, "isActive", false);
+            when(attachmentRepository.findById(8L)).thenReturn(Optional.of(inactive));
+
+            assertThatThrownBy(() -> service.download(MY_RECORD, 8L))
+                    .isInstanceOf(ResourceNotFoundException.class);
         }
     }
 
@@ -211,22 +224,6 @@ class HealthRecordAttachmentServiceTest {
 
             assertThatThrownBy(() -> service.download(404L, 5L))
                     .isInstanceOf(HealthRecordNotFoundException.class);
-        }
-    }
-
-    @Nested
-    @DisplayName("삭제")
-    class Delete {
-
-        @Test
-        @DisplayName("다른 기록의 첨부는 지울 수 없고 404 다")
-        void crossRecordDeleteIsRejected() {
-            when(attachmentRepository.findById(7L)).thenReturn(Optional.of(attachment(7L, 12345L)));
-
-            assertThatThrownBy(() -> service.delete(MY_RECORD, 7L))
-                    .isInstanceOf(ResourceNotFoundException.class);
-
-            verify(attachmentRepository, never()).delete(org.mockito.ArgumentMatchers.any());
         }
     }
 }

@@ -53,13 +53,6 @@ public class HealthRecordAttachmentService {
         return AttachmentResponse.from(attachmentRepository.save(attachment));
     }
 
-    public List<AttachmentResponse> list(Long recordId) {
-        requireOwnedRecord(recordId);
-        return attachmentRepository.findByHealthRecordIdOrderByDisplayOrderAsc(recordId).stream()
-                .map(AttachmentResponse::from)
-                .toList();
-    }
-
     /**
      * 첨부파일 본문.
      *
@@ -77,8 +70,10 @@ public class HealthRecordAttachmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("첨부파일을 찾을 수 없습니다: " + attachmentId));
 
         // 다른 기록의 첨부 id 를 끼워 넣어 남의 파일을 받아가지 못하게 한다.
+        // 비활성(예전 방식으로 "삭제" 된) 첨부도 없는 것으로 본다.
         if (attachment.getHealthRecord() == null
-                || !attachment.getHealthRecord().getId().equals(recordId)) {
+                || !attachment.getHealthRecord().getId().equals(recordId)
+                || !Boolean.TRUE.equals(attachment.getIsActive())) {
             throw new ResourceNotFoundException("첨부파일을 찾을 수 없습니다: " + attachmentId);
         }
 
@@ -89,17 +84,15 @@ public class HealthRecordAttachmentService {
                 .build();
     }
 
+    /** 첨부 삭제. 본인 기록의 첨부만 지울 수 있고, 남의 것이면 없는 것과 같은 404 다. */
     @Transactional
-    public void delete(Long recordId, Long attachmentId) {
-        requireOwnedRecord(recordId);
-
+    public void delete(Long attachmentId) {
         HealthRecordAttachment attachment = attachmentRepository.findById(attachmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("첨부파일을 찾을 수 없습니다: " + attachmentId));
-
-        if (attachment.getHealthRecord() == null
-                || !attachment.getHealthRecord().getId().equals(recordId)) {
+        if (attachment.getHealthRecord() == null) {
             throw new ResourceNotFoundException("첨부파일을 찾을 수 없습니다: " + attachmentId);
         }
+        requireOwnedRecord(attachment.getHealthRecord().getId());
 
         attachmentRepository.delete(attachment);
 

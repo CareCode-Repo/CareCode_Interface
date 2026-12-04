@@ -2329,31 +2329,6 @@
         },
         "type" : "object"
       },
-      "HealthRecordAttachmentRequest" : {
-        "properties" : {
-          "description" : {
-            "type" : "string"
-          },
-          "displayOrder" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "fileName" : {
-            "type" : "string"
-          },
-          "fileSize" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "fileType" : {
-            "type" : "string"
-          },
-          "fileUrl" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
       "HealthRecordAttachmentResponse" : {
         "properties" : {
           "attachmentId" : {
@@ -12820,52 +12795,6 @@
         },
         "summary" : "건강 기록 첨부 조회",
         "tags" : [ "건강 관리" ]
-      },
-      "post" : {
-        "description" : "건강 기록에 첨부파일 메타 정보 추가",
-        "operationId" : "addAttachment",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "recordId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/HealthRecordAttachmentRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HealthRecordAttachmentResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "건강 기록 첨부 추가",
-        "tags" : [ "건강 관리" ]
       }
     },
     "/health/records/{recordId}/attachments/upload" : {
@@ -15553,37 +15482,6 @@
           "Bearer Authentication" : [ ]
         } ],
         "summary" : "프로필 이미지 업로드",
-        "tags" : [ "사용자" ]
-      },
-      "put" : {
-        "operationId" : "updateMyProfileImage",
-        "parameters" : [ {
-          "description" : "프로필 이미지 URL",
-          "in" : "query",
-          "name" : "profileImageUrl",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "security" : [ {
-          "Bearer Authentication" : [ ]
-        } ],
-        "summary" : "프로필 이미지 변경",
         "tags" : [ "사용자" ]
       }
     },
