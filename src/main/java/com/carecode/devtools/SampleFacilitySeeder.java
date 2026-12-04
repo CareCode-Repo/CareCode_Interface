@@ -110,7 +110,17 @@ public class SampleFacilitySeeder {
             // 95 에서 시작해 서서히 내려간다
             case DECLINING -> Math.max(50, 95 - monthIndex * 3);
             // 중간 지점에서 한 번 크게 떨어진 뒤 회복하지 않는다
-            case SHARP_DROP -> monthIndex < MONTHS_OF_HISTORY / 2 ? 95 : 62;
+            case SHARP_DROP -> monthIndex < sharpDropIndex(date.minusMonths(monthIndex)) ? 95 : 62;
         };
+    }
+
+    /**
+     * 급락이 일어나는 달. 기본은 관측 기간의 중간인데, 그 달이 3월이면 한 달 미룬다.
+     * 분석은 3월 신학기 변동을 정상으로 보고 급락에서 빼므로, 3월에 떨어뜨리면 급락으로 잡히지 않는다
+     * (시작일이 오늘 기준이라 12월에 실행하면 중간 지점이 정확히 3월이 됐다).
+     */
+    private static int sharpDropIndex(LocalDate start) {
+        int middle = MONTHS_OF_HISTORY / 2;
+        return start.plusMonths(middle).getMonthValue() == 3 ? middle + 1 : middle;
     }
 }
