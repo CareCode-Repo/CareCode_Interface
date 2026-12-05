@@ -16,22 +16,11 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * API 버전 협상. 버전은 경로가 아니라 {@code X-API-Version} 헤더로 주고받는다.
+ * API 버전 협상. 버전은 경로가 아니라 {@code X-API-Version} 헤더로 주고받는다
+ * (경로 버전은 SecurityConfig 인가 규칙을 두 벌로 유지해야 해 구멍이 생기기 쉽다). 규칙: {@code docs/reference/api-versioning.md}.
  *
- * <p>경로 버전({@code /api/v1/...})을 쓰지 않는 이유:
- * <ul>
- *   <li>프런트가 부르는 모든 경로와 SecurityConfig 의 인가 규칙이 버전 없는 경로로 짜여 있다.
- *       경로를 바꾸면 인가 규칙을 전부 두 벌로 유지해야 하고, 한쪽만 고치면 그대로 구멍이 된다.</li>
- *   <li>버전이 갈리는 건 일부 API 뿐이다. 헤더 방식은 바뀐 API 만 새 버전 처리를 두면 된다.</li>
- * </ul>
- *
- * <p>규칙 ({@code docs/reference/api-versioning.md}):
- * <ul>
- *   <li>헤더가 없으면 현재 버전({@value #CURRENT})으로 처리한다. 기존 클라이언트는 아무것도 바꾸지 않아도 된다.</li>
- *   <li>{@code 1}, {@code v1} 모두 받는다. 지원하지 않는 버전은 400 으로 거절한다 — 다른 버전을 기대한
- *       클라이언트에게 조용히 현재 버전 응답을 주면 필드가 어긋나도 알아채지 못한다.</li>
- *   <li>응답에는 항상 실제로 처리한 버전을 {@code X-API-Version} 으로 돌려준다.</li>
- * </ul>
+ * <p>헤더가 없으면 현재 버전({@value #CURRENT})으로 처리하고, {@code 1}/{@code v1} 모두 받는다.
+ * 지원하지 않는 버전은 조용히 현재 버전으로 응답하지 않고 400 으로 거절한다. 응답에는 실제 처리한 버전을 돌려준다.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)

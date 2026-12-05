@@ -49,7 +49,6 @@ public class HealthFacade {
     private final HospitalReviewMapper hospitalReviewMapper;
     private final UserRepository userRepository;
 
-    // ==================== 건강 기록 관리 ====================
     // 트랜잭션은 Service 계층에서 관리하므로 Facade에서는 제거
     public HealthRecordResponse createHealthRecord(HealthCreateHealthRecordRequest request, Long actorUserId) {
         return healthService.createHealthRecord(request, actorUserId);
@@ -101,7 +100,6 @@ public class HealthFacade {
         return healthInsightService.getIntegratedRecommendations(userId, actorUserId);
     }
 
-    // ==================== 병원 관리 ====================
     // 병원 관련 작업은 Facade에서 직접 처리하므로 트랜잭션 필요 하지만
     public List<HospitalInfoResponse> getAllHospitals(int page, int size) {
         // 테이블 전체를 메모리로 올리지 않도록 항상 페이지 단위로 읽는다.
@@ -219,8 +217,6 @@ public class HealthFacade {
                 .toList();
     }
 
-    // ====================
-    // 병원 리뷰 관리 ====================
     public List<HospitalReviewResponse> getHospitalReviews(Long hospitalId) {
         return hospitalReviewRepository.findByHospitalId(hospitalId).stream()
                 .map(hospitalReviewMapper::toResponse)
@@ -271,9 +267,6 @@ public class HealthFacade {
         
         hospitalReviewRepository.delete(review);
     }
-
-    // ====================
-    // Helper Methods ====================
 
     // 매핑은 HospitalMapper/HospitalReviewMapper에 위임
 

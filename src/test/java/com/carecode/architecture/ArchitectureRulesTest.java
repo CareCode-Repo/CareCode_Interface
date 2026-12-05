@@ -15,16 +15,10 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 /**
  * 구조 규칙을 테스트로 고정한다.
  *
- * <p>이 프로젝트가 지저분해진 방식은 "로직이 엉킴" 이 아니라 **같은 일을 여러 방식으로 하게 된 것**이다.
- * 예외 체계가 셋이고, 소유권 검증이 세 군데 있고, 도메인 컨트롤러가 core 에 있고, 다른 도메인의
- * 리포지토리를 그냥 가져다 쓴다. 한 번 정리해도 다음 기능에서 다시 섞이면 의미가 없다.
- *
- * <p>그래서 규칙을 코드로 두고, **지금 있는 위반은 baseline 으로 묶는다**({@link FreezingArchRule}).
- * 새 위반만 빌드를 실패시키고, 기존 위반을 고치면 목록에서 자동으로 빠진다. 전부 고칠 때까지
- * 규칙 도입을 미루지 않아도 된다.
+ * <p>같은 일을 여러 방식으로 하는 코드(예외 체계, 소유권 검증, 다른 도메인 리포지토리 직접 사용 등)가
+ * 다시 섞이지 않게 한다. 기존 위반은 baseline 으로 묶어({@link FreezingArchRule}) 새 위반만 빌드를 실패시킨다.
  *
  * <p>baseline 은 {@code archunit-baseline/} 에 텍스트로 저장되며 함께 커밋한다.
- * 줄 수가 줄어드는 것이 리팩터링 진척도다.
  */
 @DisplayName("구조 규칙")
 class ArchitectureRulesTest {

@@ -15,17 +15,8 @@ import java.util.Optional;
 /**
  * health API 가 받은 {@code userId} 를 요청자 본인으로 확인하고 사용자를 꺼낸다.
  *
- * <p>health 쪽 조회 API 는 {@code userId} 를 문자열로 받는다. 그 값이 요청자 본인인지 확인하는
- * 코드가 {@code HealthService} 안에 세 조각(검증·조회·본인 확인)으로 흩어져 있었고, 통계·알림·
- * 추천을 따로 떼면 양쪽이 그 세 조각을 각자 들고 가게 된다. 소유권 검증을 복제하면 한쪽이
- * 조용히 뒤처진다는 것은 자녀 쪽에서 이미 겪었다({@code ChildDirectory}).
- *
- * <p>합치면서 쿼리도 하나 줄었다. 전에는 본인 확인에서 한 번, 사용자 조회에서 또 한 번
- * 읽었다.
- *
- * <p><b>다음 자리</b>: 이것은 사실 {@code user} 도메인의 일이다. health 가 아직
- * {@code UserRepository} 를 직접 쓰는 이유가 여기뿐이므로, {@code ChildDirectory} 처럼
- * 사용자 쪽 입구로 옮기면 그 의존이 사라진다.
+ * <p>소유권 검증을 복제하면 한쪽이 조용히 뒤처지므로 이 한 곳에 둔다({@code ChildDirectory} 와 같은 이유).
+ * 본래 {@code user} 도메인의 일이라, 사용자 쪽 입구로 옮기면 health 의 {@code UserRepository} 의존이 사라진다.
  */
 @Component
 @RequiredArgsConstructor

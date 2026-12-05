@@ -40,16 +40,9 @@ import static org.mockito.Mockito.when;
 /**
  * 카카오 로그인의 계정 연결 규칙.
  *
- * <p>이 경로는 "카카오가 알려준 이메일" 로 기존 계정을 찾아 그 계정의 토큰을 발급한다.
- * 즉 <b>카카오 이메일을 믿는 순간 그 이메일의 계정 소유권을 넘겨주는 것</b>과 같다.
- *
- * <p>카카오 계정의 이메일은 검증되지 않았을 수 있다. 카카오는 응답에
- * {@code is_email_valid}, {@code is_email_verified} 를 함께 주고, 계정 연결에 쓰기 전에
- * 둘 다 확인하라고 안내한다. 이 코드는 DTO 로 두 값을 받아 놓고 한 번도 보지 않았다.
- * 그래서 검증되지 않은 이메일로 남의 계정 — 관리자 계정 포함 — 에 로그인할 수 있었다.
- *
- * <p>또 이메일 로그인은 비활성 계정을 막는데 이 경로는 막지 않아,
- * 관리자가 정지한 계정도 카카오로 로그인하면 그대로 토큰을 받았다.
+ * <p>카카오 이메일로 기존 계정을 찾아 토큰을 발급하므로, {@code is_email_valid}·{@code is_email_verified} 를
+ * 확인하지 않으면 검증되지 않은 이메일로 남의 계정(관리자 포함)에 로그인할 수 있다.
+ * 이메일 로그인과 마찬가지로 비활성 계정도 막아야 한다.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)

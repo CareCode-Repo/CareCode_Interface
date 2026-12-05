@@ -50,9 +50,6 @@ public class AuthController extends BaseController {
     private final RefreshTokenCookieFactory refreshTokenCookieFactory;
     private final SecurityAuditLogger auditLogger;
 
-    // ====================
-    // 일반 로그인 ====================
-
     // 일반 로그인
     @PostMapping("/login")
     @LogExecutionTime(warnThreshold = 1000)
@@ -109,9 +106,6 @@ public class AuthController extends BaseController {
                 .header(HttpHeaders.SET_COOKIE, refreshTokenCookieFactory.create(tokenDto.getRefreshToken()).toString())
                 .body(tokenDto);
     }
-
-    // ====================
-    // 토큰 관리 ====================
 
     // 토큰 갱신
     @PostMapping("/refresh")
@@ -199,9 +193,6 @@ public class AuthController extends BaseController {
                 .header(HttpHeaders.SET_COOKIE, refreshTokenCookieFactory.expire().toString())
                 .body(ApiSuccess.of("로그아웃되었습니다."));
     }
-
-    // ====================
-    // 이메일 인증 ====================
 
     // 인증 코드 발송
     // 메일 발송은 비용이 들고 수신자에게는 스팸이 된다. 서비스 계층의 주소별 쿨다운(60초)과 별개로,

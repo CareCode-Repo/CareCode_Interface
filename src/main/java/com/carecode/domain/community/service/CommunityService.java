@@ -182,9 +182,6 @@ public class CommunityService {
     }
 
     
-    // ==========
-    // 댓글 관련 메서드 ==========
-
     // 게시글의 댓글 목록 조회
     public List<CommunityCommentResponse> getCommentsByPostId(Long postId) {
         log.info("댓글 목록 조회 - 게시글 ID: {}", postId);
@@ -255,9 +252,6 @@ public class CommunityService {
         postRepository.syncCommentCount(postId);
     }
     
-    // ==========
-    // 태그 관련 메서드 ==========
-
     // 태그 목록 조회
     public List<CommunityTagResponse> getAllTags() {
         List<Tag> tags = tagRepository.findByIsActiveTrue();

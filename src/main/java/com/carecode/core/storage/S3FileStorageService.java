@@ -21,21 +21,11 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 /**
- * S3 호환 오브젝트 스토리지 저장소. <b>AWS S3·MinIO·R2 에 같은 코드가 붙는다.</b>
+ * S3 호환 오브젝트 스토리지 저장소. 엔드포인트·path-style 설정으로 AWS S3·MinIO·R2 에 같은 코드가 붙는다.
+ * 업로드 검사는 저장 위치와 무관하게 {@link UploadPolicy} 가 한다.
  *
- * <p>엔드포인트를 설정으로 받고 path-style 접근을 켜면 MinIO 가 그대로 동작한다. 그래서 구현을
- * 하나만 두고, 어디에 저장하는지는 환경변수로 정한다 — 로컬·CI 는 MinIO 컨테이너, 운영은 S3 든
- * 자체 MinIO 든 바꿔 끼운다.
- *
- * <p>검사(크기·확장자·Content-Type·시그니처·악성코드)는 {@link UploadPolicy} 가 한다.
- * 저장 위치가 바뀌어도 받아들이는 기준은 같아야 한다.
- *
- * <p><b>왜 공개 URL 을 돌려주지 않는가.</b> 건강기록 첨부는 민감정보라 주소만 알면 열리는 상태로
- * 둘 수 없다. 그래서 {@link #store} 가 돌려주는 {@code url} 은 외부에서 바로 열 수 있는 주소가
- * 아니라 <b>저장 키</b>이고, 다운로드는 소유권을 확인하는 애플리케이션 경로를 거친다
- * ({@code GET /health/records/{recordId}/attachments/{id}/download}). 로컬 구현이
- * {@code /files/...} 를 돌려주던 것과 같은 자리이며, 그쪽도 정적 서빙을 프로필 이미지로만
- * 좁혀 둔 상태다.
+ * <p>{@link #store} 가 돌려주는 {@code url} 은 공개 URL 이 아니라 <b>저장 키</b>다. 건강기록 첨부는 민감정보이므로
+ * 다운로드는 소유권을 확인하는 경로({@code GET /health/records/{recordId}/attachments/{id}/download})를 거친다.
  */
 @Slf4j
 @Service

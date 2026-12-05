@@ -21,14 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * BusinessException 이 자기 ErrorCode 의 상태 코드로 응답하는지 고정한다.
  *
- * <p>예전 핸들러는 ErrorCode 를 {@code INVALID_INPUT} 으로, 상태를 400 으로 못 박았다.
- * {@code BusinessException} 은 {@code CareCodeException} 의 하위 타입이라 자기 ErrorCode 와
- * HttpStatus 를 이미 들고 있는데 그 값을 통째로 버린 것이다.
- *
- * <p>영향이 큰 쪽은 인증이다. 프런트 인터셉터는 <b>401 에서만</b> 토큰을 갱신하고
- * 로그인으로 보낸다(`src/apis/interceptor.ts`). 세션 만료가 400 으로 나가면
- * 갱신도 재로그인도 일어나지 않고 "입력값이 유효하지 않습니다" 만 보인다.
- * 실제로 그런 경로가 9곳 있었다 — HealthService 6, NotificationService 2, JwtService 1.
+ * <p>깨지면 세션 만료 같은 401 이 400 으로 나간다. 프런트 인터셉터는 401 에서만 토큰을 갱신하고
+ * 로그인으로 보내므로(`src/apis/interceptor.ts`) 사용자는 "입력값이 유효하지 않습니다" 만 보게 된다.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)

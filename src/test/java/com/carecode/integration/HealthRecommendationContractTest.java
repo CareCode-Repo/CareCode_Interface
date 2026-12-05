@@ -35,16 +35,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /**
  * 연계 추천의 연령 단위를 고정한다.
  *
- * <p>정책의 {@code targetAgeMin/Max} 는 <b>개월</b>이다 — 시드 데이터가 "부모급여(0세) 0~11",
- * "아동수당 0~95" 로 넣는다. 그런데 이 추천은 {@code Period.between(...).getYears()} 로
- * <b>연 나이</b>를 계산해 그 쿼리에 넘겼다. 세 살 아이(36개월)가 "3" 으로 들어가므로
- * <b>0~11개월 대상 정책(부모급여·첫만남이용권·산후조리비)이 추천된다.</b>
- *
- * <p>월령 계산이 코드 여섯 군데에 복제돼 있었는데, 그중 이 한 곳만 단위가 달랐다. 복제가
- * 위험한 이유가 이것이다 — 나머지 다섯 곳을 보고는 이 하나가 틀렸다는 걸 알 수 없다.
- *
- * <p>등록된 자녀가 없을 때도 같은 문제가 있었다. {@code .orElse(0)} 이 0개월로 바꿔 신생아
- * 정책을 추천했다. 모르는 값은 모르는 값으로 둬야 한다.
+ * <p>정책의 {@code targetAgeMin/Max} 는 개월이므로 연 나이를 넘기면 세 살 아이(36개월)에게
+ * 0~11개월 대상 정책이 추천된다. 등록된 자녀가 없을 때도 0개월로 간주해 신생아 정책을 추천하면 안 된다.
  */
 @SpringBootTest(
         classes = CareCodeApplication.class,

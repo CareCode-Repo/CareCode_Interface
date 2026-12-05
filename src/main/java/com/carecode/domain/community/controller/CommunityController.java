@@ -178,9 +178,6 @@ public class CommunityController extends BaseController {
         return ResponseEntity.ok(tags);
     }
 
-    // ====================
-    // 좋아요 및 북마크 기능 ====================
-
     // 게시글 좋아요 토글
     @PostMapping("/posts/{postId}/like")
     @LogExecutionTime

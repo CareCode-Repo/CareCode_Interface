@@ -226,7 +226,7 @@ public class CareFacilityBookingService {
 
     // 예약 시간 중복 확인
 
-    /** 예약 가능 여부 검증. 이전 구현은 시작 시각 ±1시간만 비교해서 (1) 기존 예약의 종료 시각을 무시했고, (2) 취소된 예약도 충돌로 셌으며 */
+    /** 예약 가능 여부 검증. 시간 구간이 겹치는 유효 예약 수를 시설 정원과 비교하고, 동시 예약은 시설 행 잠금으로 직렬화한다. */
     private void validateBookingTime(CareFacility facility,
                                      LocalDateTime startTime,
                                      LocalDateTime endTime,

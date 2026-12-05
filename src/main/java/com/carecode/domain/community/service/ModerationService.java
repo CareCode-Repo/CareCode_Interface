@@ -45,8 +45,6 @@ public class ModerationService {
     @Value("${app.community.auto-hide-report-threshold:5}")
     private long autoHideThreshold;
 
-    // ====================
-    // 신고 ====================
     @Transactional
     public ReportResponse report(ReportCreateRequest request) {
         User reporter = currentUserFacade.requireCurrentUser();
@@ -100,8 +98,6 @@ public class ModerationService {
         return ReportResponse.from(reportRepository.save(report));
     }
 
-    // ====================
-    // 차단 ====================
     @Transactional
     public void blockUser(Long targetUserId) {
         User blocker = currentUserFacade.requireCurrentUser();
@@ -131,8 +127,6 @@ public class ModerationService {
         return userBlockRepository.findBlockedUserIds(blocker.getId());
     }
 
-    // ====================
-    // 내부 ====================
     private void applyAutoHideIfNeeded(Report.TargetType targetType, Long targetId) {
         long reportCount = reportRepository.countActiveReports(targetType, targetId);
         if (reportCount >= autoHideThreshold) {

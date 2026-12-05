@@ -30,22 +30,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 
 /**
- * 관리자의 게시글 조치는 한 가지여야 한다.
+ * 관리자의 게시글 조치는 한 가지여야 한다 — 하드 삭제가 아니라 숨김이다.
  *
- * <p>같은 의도("이 글은 부적절하다")에 두 결과가 있었다.
- *
- * <ul>
- *   <li>신고 수락({@code ModerationService.resolve} → {@code hideTarget}) — <b>숨김.</b>
- *       {@code isActive=false}, {@code status=HIDDEN}. 행이 남아 댓글·좋아요가 가리키는
- *       대상이 유지되고, 잘못된 조치는 되돌릴 수 있다.</li>
- *   <li>{@code DELETE /api/admin/community/posts/{id}} — <b>하드 삭제.</b> 컨트롤러가
- *       리포지토리에 직접 {@code delete} 를 불렀다. FK 가 전부 {@code ON DELETE CASCADE} 라
- *       <b>댓글·좋아요·북마크까지 함께 사라지고</b> 되돌릴 수 없다.</li>
- * </ul>
- *
- * <p>이 저장소는 사용자 탈퇴에서는 반대 원칙을 적어 두었다 — "하드 삭제하면 게시글·건강기록 등
- * 참조 데이터가 함께 사라지므로 soft delete 로 처리한다"({@code AdminUserController}).
- * 게시글에도 같은 원칙을 적용한다.
+ * <p>{@code DELETE /api/admin/community/posts/{id}} 도 신고 수락({@code ModerationService.resolve})처럼
+ * {@code isActive=false}, {@code status=HIDDEN} 으로 숨겨야 한다. FK 가 {@code ON DELETE CASCADE} 라
+ * 하드 삭제하면 댓글·좋아요·북마크까지 사라지고 되돌릴 수 없다.
  */
 @SpringBootTest(
         classes = CareCodeApplication.class,

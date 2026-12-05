@@ -12,20 +12,10 @@ import java.time.LocalDateTime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 아이 정보 응답에 특이사항이 실리는지 고정한다.
+ * 아이 정보 응답에 특이사항({@code specialNeeds})이 실리는지 고정한다.
  *
- * <p>응답 DTO 에 {@code specialNeeds} 가 빠져 있었다. 등록·수정 요청
- * ({@code ChildCreateRequest})은 이 값을 받는데 응답에는 없어서,
- * 수정 화면이 현재 값을 읽어올 방법이 없었다.
- *
- * <p>{@code ChildService.updateChild} 는 전체 교체다.
- *
- * <pre>
- * child.setSpecialNeeds(request.getSpecialNeeds());   // 조건 없이 덮어쓴다
- * </pre>
- *
- * <p>즉 클라이언트가 이름만 바꿔 보내면 특이사항이 {@code null} 로 지워진다.
- * 알레르기·기저질환처럼 지워지면 곤란한 값이라 응답에 반드시 있어야 한다.
+ * <p>{@code ChildService.updateChild} 는 전체 교체라, 수정 화면이 현재 값을 읽지 못하면 특이사항이
+ * {@code null} 로 지워진다. 알레르기·기저질환처럼 지워지면 곤란한 값이다.
  */
 @DisplayName("ChildMapper - 응답 변환")
 class ChildMapperTest {

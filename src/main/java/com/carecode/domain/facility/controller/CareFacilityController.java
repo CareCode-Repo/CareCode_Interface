@@ -188,9 +188,6 @@ public class CareFacilityController extends BaseController {
         return ResponseEntity.ok(stats);
     }
 
-    // ====================
-    // 고급 검색 기능 ====================
-
     // 아이 연령별 시설 추천
     @GetMapping("/recommend/age")
     @LogExecutionTime

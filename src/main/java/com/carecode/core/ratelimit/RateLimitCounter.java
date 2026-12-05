@@ -14,16 +14,11 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 고정 창(fixed window) 요청 카운터. 전 구간 제한(RateLimitInterceptor)과 엔드포인트별 제한
- * (RateLimitingAspect)이 같은 카운터를 쓴다.
+ * 고정 창(fixed window) 요청 카운터. RateLimitInterceptor 와 RateLimitingAspect 가 같이 쓴다.
  *
- * <p>증가와 만료 설정을 Lua 스크립트 하나로 원자적으로 한다. 예전 두 구현은 각자
- * {@code INCR} 뒤에 따로 {@code EXPIRE} 를 불렀다. 그 사이에 연결이 끊기거나 EXPIRE 만 실패하면
- * 만료 없는 키가 남아 그 사용자·IP 가 <b>영구히</b> 429 를 받았다. 스크립트는 만료가 빠진 키를
- * 발견하면 다시 걸어 그런 키도 스스로 회복시킨다.
- *
- * <p>Redis 장애는 요청 실패로 번지지 않는다(fail-open). 카운터를 못 읽으면 빈 값을 돌려주고,
- * 호출부는 제한 없이 통과시킨다.
+ * <p>INCR 과 EXPIRE 를 Lua 스크립트 하나로 원자적으로 처리하고, 만료가 빠진 키는 다시 걸어 회복시킨다
+ * (만료 없는 키가 남으면 해당 사용자·IP 가 영구히 429 를 받는다).
+ * Redis 장애 시 fail-open: 빈 값을 돌려주고 호출부는 제한 없이 통과시킨다.
  */
 @Slf4j
 @Component

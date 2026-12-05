@@ -87,8 +87,6 @@ public class ChildController {
         return ResponseEntity.noContent().build();
     }
 
-    // ====================
-    // 예방접종 일정 ====================
     @GetMapping("/{childId}/vaccinations")
     @LogExecutionTime
     @Operation(summary = "예방접종 일정 조회", description = "표준 일정에 따른 접종 예정일과 완료 여부 반환")
@@ -118,8 +116,6 @@ public class ChildController {
         return ResponseEntity.ok(vaccinationScheduleService.markCompleted(childId, scheduleId, completedDate));
     }
 
-    // ====================
-    // 성장 곡선 ====================
     @GetMapping("/{childId}/growth")
     @LogExecutionTime
     @Operation(summary = "성장 곡선 조회",

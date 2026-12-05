@@ -333,9 +333,6 @@ public class NotificationController extends BaseController {
         return ResponseEntity.ok(status);
     }
 
-    // ====================
-    // 알림 필터링 기능 ====================
-
     // 알림 타입별 조회
     @GetMapping("/type")
     @LogExecutionTime

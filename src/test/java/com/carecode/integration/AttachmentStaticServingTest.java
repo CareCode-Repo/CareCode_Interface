@@ -29,19 +29,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /**
- * 건강기록 첨부는 정적 경로로 내려가지 않아야 한다.
+ * 건강기록 첨부는 정적 경로({@code /files/**})로 내려가지 않아야 한다.
  *
- * <p>업로드 루트는 {@code /files/**} 로 정적 서빙된다. 보안 설정은 그중
- * {@code /files/profile-images/**} 만 공개로 두고 나머지는 인증을 요구하며, 주석도 그렇게 적고
- * 있다 — "건강기록 첨부는 민감정보라 주소만 알면 열리는 상태로 두면 안 되고, 인증을 거치는
- * 별도 다운로드 경로가 필요하다".
- *
- * <p>그런데 <b>인증만으로는 부족하다.</b> 인증을 거치는 다운로드 경로
- * ({@code GET /health/records/{recordId}/attachments/{id}/download})는 소유권까지 확인하지만,
- * 정적 경로는 <b>로그인한 아무나</b> 통과시킨다. 주소를 알게 된 다른 회원이 남의 진단서를
- * 그대로 받아갈 수 있다. 파일명이 UUID 라 추측은 어렵지만, 추측이 유일한 방어라면 방어가 아니다.
- *
- * <p>그래서 정적 서빙을 프로필 이미지로만 좁힌다. 첨부는 소유권을 확인하는 경로로만 받는다.
+ * <p>정적 경로는 소유권을 확인하지 않아, 주소를 알게 된 다른 회원이 남의 진단서를 받아갈 수 있다.
+ * 정적 서빙은 프로필 이미지로만 좁히고, 첨부는 소유권을 확인하는
+ * {@code GET /health/records/{recordId}/attachments/{id}/download} 로만 받는다.
  */
 @SpringBootTest(
         classes = CareCodeApplication.class,

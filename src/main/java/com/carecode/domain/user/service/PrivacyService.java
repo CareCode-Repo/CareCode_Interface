@@ -40,9 +40,6 @@ public class PrivacyService {
     private final RefreshTokenStore refreshTokenStore;
     private final SecurityAuditLogger auditLogger;
 
-    // ====================
-    // 동의 관리 ====================
-
     /** 동의 상태를 기록한다. 기존 행을 수정하지 않고 새 이력을 남긴다. 언제 무엇에 동의/철회했는지 추적해야 하기 때문이다. */
     @Transactional
     public ConsentStatusResponse recordConsent(ConsentUpdateRequest request, String ipAddress) {
@@ -103,9 +100,6 @@ public class PrivacyService {
                 .toList();
     }
 
-    // ====================
-    // 데이터 열람 ====================
-
     /** 내 데이터 전체 내려받기. 정보주체의 열람권 행사에 대응한다. 비밀번호 등 인증 정보는 포함하지 않는다. */
     public MyDataExportResponse exportMyData() {
         User user = currentUserFacade.requireCurrentUser();
@@ -121,10 +115,7 @@ public class PrivacyService {
                 getConsentHistory());
     }
 
-    // ====================
-    // 파기 ====================
-
-    /** 회원 탈퇴(파기 요청). 즉시 물리 삭제하지 않는 이유: 게시글·댓글 등 참조 데이터가 함께 사라지면 다른 이용자의 대화 맥락이 깨지고 */
+    /** 회원 탈퇴(파기 요청). 행을 지우지 않고 개인정보만 익명화한다: 게시글·댓글을 함께 지우면 다른 이용자의 대화 맥락이 깨진다. */
     @Transactional
     public void deleteMyAccount() {
         User user = currentUserFacade.requireCurrentUser();
