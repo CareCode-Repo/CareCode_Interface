@@ -20,16 +20,11 @@ import java.util.Optional;
 import static net.logstash.logback.argument.StructuredArguments.entries;
 
 /**
- * 보안 감사 이벤트.
+ * 보안 감사 이벤트. 전용 로거 이름({@value #LOGGER_NAME})으로 분리해 수집기에서 따로 보관·경보할 수 있게 하고,
+ * 이벤트마다 {@code security.audit.events{event=...}} 카운터를 올린다.
  *
- * <p>일반 로그와 로거 이름({@value #LOGGER_NAME})을 나눠, 수집기에서 이 이름만 골라 장기 보관하거나
- * 경보를 걸 수 있게 한다. 운영(JSON) 로그에는 이벤트·대상·IP 가 필드로 들어가고, 요청 ID 는 MDC 로 함께 남는다.
- *
- * <p>개인정보는 남기지 않는다. 사람은 DB 의 사용자 PK(또는 공개 userId)로만 가리킨다 — 이메일·이름을 넣으면
- * 감사 로그가 그대로 개인정보 저장소가 되어 보관 기간·파기 의무가 따라붙는다.
- *
- * <p>이벤트마다 {@code security.audit.events{event=...}} 카운터를 올린다. 로그인 실패나 권한 거부가
- * 갑자기 늘어나는 것을 지표로 볼 수 있다.
+ * <p>개인정보는 남기지 않는다. 사람은 사용자 PK(또는 공개 userId)로만 가리킨다 — 이메일·이름을 넣으면
+ * 감사 로그가 개인정보 저장소가 되어 보관·파기 의무가 따라붙는다.
  */
 @Component
 public class SecurityAuditLogger {

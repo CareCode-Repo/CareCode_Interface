@@ -32,18 +32,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /**
  * 어드민이 "알림 발송" 을 누르면 실제로 발송돼야 한다.
  *
- * <p>알림을 만드는 경로가 넷이었고, 그중 어드민 경로만 발송을 하지 않았다.
- *
- * <ul>
- *   <li>{@code NotificationCreationService.createAndSend} (예약·접종 리마인더) — 저장 + 발송</li>
- *   <li>{@code FacilityVacancyNotifier}, {@code PolicyDeadlineNotifier} — 저장 + {@code dispatchAsync}</li>
- *   <li>{@code NotificationService.createNotification} (사용자 API) — 저장 + {@code dispatchAsync}</li>
- *   <li><b>{@code POST /api/admin/notifications}</b> — <b>저장만.</b> 리포지토리에 직접 쓰고
- *       끝낸다</li>
- * </ul>
- *
- * <p>그래서 관리자가 보낸 알림은 앱 알림함에만 쌓이고 푸시·메일이 나가지 않는다. 엔드포인트
- * 설명은 "알림 발송" 이고 응답도 201 이라, 보낸 사람은 나갔다고 믿는다.
+ * <p>{@code POST /api/admin/notifications} 가 저장만 하면 푸시·메일은 나가지 않는데 201 이 돌아가,
+ * 보낸 사람은 나갔다고 믿는다. 다른 알림 생성 경로처럼 저장 후 발송까지 해야 한다.
  */
 @SpringBootTest(
         classes = CareCodeApplication.class,

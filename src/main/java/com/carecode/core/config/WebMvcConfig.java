@@ -27,20 +27,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
     private static final String PUBLIC_SUBDIRECTORY = "profile-images";
 
     /**
-     * 업로드된 파일 중 <b>프로필 이미지만</b> 정적 리소스로 서빙한다.
+     * 업로드 파일 중 <b>프로필 이미지만</b> 정적 리소스로 서빙한다({@code <img src>} 로 불러가 인증 헤더를 붙일 수 없다).
      *
-     * <p>전에는 업로드 루트 전체({@code /files/**})를 서빙했다. 보안 설정이
-     * {@code /files/profile-images/**} 만 공개로 두고 나머지는 인증을 요구했지만,
-     * <b>인증만으로는 부족했다</b> — 인증을 거치는 다운로드 경로
-     * ({@code GET /health/records/{recordId}/attachments/{id}/download})는 소유권까지 확인하는데,
-     * 정적 경로는 로그인한 아무나 통과시켰다. 주소를 알게 된 다른 회원이 남의 진단서를 그대로
-     * 받아갈 수 있었다. 파일명이 UUID 라 추측은 어렵지만, 추측이 유일한 방어라면 방어가 아니다.
-     *
-     * <p>프로필 이미지는 공개로 둔다. {@code <img src>} 로 불러가므로 인증 헤더를 붙일 수 없고,
-     * 원래 화면에 노출되는 값이다.
-     *
-     * <p>S3 로 전환하면 이 매핑 대신 버킷의 공개 프리픽스를 쓰고, 첨부는 서명 URL 로 내려준다.
-     * 그때도 <b>경계는 같다</b> — 첨부는 소유권을 확인한 뒤에만 주소가 나간다.
+     * <p>건강기록 첨부 등 나머지는 정적 경로로 열면 안 된다. 인증만 하고 소유권을 확인하지 않아 남의 파일을 받을 수 있으므로,
+     * 반드시 소유권을 확인하는 다운로드 경로({@code GET /health/records/{recordId}/attachments/{id}/download})를 거친다.
+     * S3 로 전환해도 이 경계는 같다.
      */
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {

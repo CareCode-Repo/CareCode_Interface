@@ -33,12 +33,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /**
  * API 스펙을 파일로 고정한다 (`docs/api/openapi.json`).
  *
- * <p>프런트와 서버가 어긋나 조용히 깨지는 일이 반복됐다. 서버에서 지운 경로를 프런트가 계속 부르고,
- * 서버가 보내지 않는 필드를 프런트가 필수로 요구했다. 둘 다 배포 후 화면에서야 드러났다.
- *
- * <p>스펙을 저장소에 두면 (1) 프런트가 서버를 띄우지 않고도 대조할 수 있고,
- * (2) 경로·필드가 바뀌면 이 파일의 diff 로 리뷰에 드러난다. 파일을 갱신하지 않고 API 를 바꾸면
- * 이 테스트가 실패한다.
+ * <p>프런트가 서버 없이 스펙을 대조할 수 있고, 경로·필드 변경이 diff 로 리뷰에 드러난다.
+ * 파일을 갱신하지 않고 API 를 바꾸면 이 테스트가 실패한다.
  *
  * <p>갱신: {@code ./gradlew test --tests '*OpenApiSpecLockTest' -Popenapi.lock.update=true}
  */

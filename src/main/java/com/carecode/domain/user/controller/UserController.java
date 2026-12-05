@@ -30,17 +30,10 @@ import java.time.LocalDateTime;
 import java.util.Map;
 
 /**
- * 본인 계정 전용 API.
+ * 본인 계정 전용 API. 관리 기능은 /api/admin/users 에 있다.
  *
- * <p>이 컨트롤러의 모든 엔드포인트는 "로그인한 사람이 자기 자신에게" 하는 동작만 다룬다.
- * 예전에는 여기에 역할 변경·사용자 검색·전체 목록 조회 같은 관리 기능이 함께 있었고,
- * 클래스 레벨 제약이 isAuthenticated() 뿐이라 아무 회원이나
- * PUT /users/{id}/role 로 자신을 ADMIN 으로 올릴 수 있었다.
- * 관리 기능은 전부 /api/admin/users 로 옮겼다.
- *
- * <p>경로 변수 userId 가 남아 있는 엔드포인트는 기존 클라이언트 호환을 위해 형태만 유지하며,
- * 실제로는 {@link CurrentUserFacade#requireSelf} 로 본인인지 확인한 뒤 본인 엔티티로만 동작한다.
- * 신규 클라이언트는 /users/me/... 별칭을 사용한다.
+ * <p>경로 변수 userId 가 남은 엔드포인트는 호환용 형태일 뿐, {@link CurrentUserFacade#requireSelf} 로
+ * 본인인지 확인한 뒤 본인 엔티티로만 동작한다. 신규 클라이언트는 /users/me/... 별칭을 사용한다.
  */
 @RestController
 @RequestMapping("/users")
@@ -54,8 +47,6 @@ public class UserController extends BaseController {
     private final UserFacade userFacade;
     private final UserMapper userMapper;
     private final CurrentUserFacade currentUserFacade;
-
-    // ==================== 프로필 조회 ====================
 
     @GetMapping({"/profile", "/me"})
     @LogExecutionTime
@@ -73,8 +64,6 @@ public class UserController extends BaseController {
         User user = userFacade.getUserEntityByEmail(getCurrentUserEmail());
         return ResponseEntity.ok(calculateProfileCompletion(user));
     }
-
-    // ==================== 프로필 수정 ====================
 
     @PutMapping({"/profile", "/me"})
     @LogExecutionTime
@@ -132,8 +121,6 @@ public class UserController extends BaseController {
         return ResponseEntity.ok(userFacade.uploadProfileImage(selfDbId(), file));
     }
 
-    // ==================== 위치 ====================
-
     @PutMapping("/me/location")
     @LogExecutionTime
     @Operation(summary = "내 위치 갱신", description = "주변 시설 추천에 사용할 현재 위치를 갱신")
@@ -143,8 +130,6 @@ public class UserController extends BaseController {
             @Parameter(description = "경도", required = true) @RequestParam Double longitude) {
         return ResponseEntity.ok(userFacade.updateUserLocation(selfDbId(), latitude, longitude));
     }
-
-    // ==================== 회원 탈퇴 ====================
 
     @PutMapping("/me/deactivate")
     @LogExecutionTime
@@ -163,8 +148,6 @@ public class UserController extends BaseController {
         userFacade.deleteUser(selfDbId());
         return ResponseEntity.ok(ApiSuccess.of("회원 탈퇴가 완료되었습니다. 데이터는 보존되며 필요시 복구 가능합니다."));
     }
-
-    // ==================== 유틸리티 ====================
 
     /** 정지된 계정은 여기서 거절된다 (requireCurrentUser 가 isActive 를 확인한다). */
     private String getCurrentUserEmail() {

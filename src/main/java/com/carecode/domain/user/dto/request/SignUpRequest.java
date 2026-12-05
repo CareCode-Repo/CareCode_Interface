@@ -16,17 +16,8 @@ import java.time.LocalDate;
 /**
  * 이메일 회원가입 요청 DTO.
  *
- * <p>예전에는 응답 DTO 인 {@code UserDto} 를 그대로 요청 본문으로 받았다. 그래서
- * {@code role} / {@code provider} / {@code providerId} / {@code isActive} / {@code emailVerified} 처럼
- * <b>서버가 정해야 할 필드가 전부 요청 계약에 노출</b>돼 있었고, 실제로 {@code role} 을 그대로
- * 저장해 누구나 관리자가 될 수 있었다(#82). 서비스에서 값을 무시하도록 막았지만, Swagger 에는
- * 여전히 설정 가능한 것처럼 보였고 "무시되니까 괜찮다" 는 전제는 언젠가 깨진다.
- *
- * <p>여기에는 가입자가 정할 수 있는 값만 둔다. 요청에 {@code role} 등을 넣어 보내도
- * 받을 필드가 없어 버려진다(스프링 기본값: 모르는 필드 무시).
- *
- * <p>또 {@code UserDto} 에는 검증 어노테이션이 하나도 없어서 {@code @Valid} 가 아무 일도 하지 않았다.
- * 빈 이메일·형식이 틀린 이메일·한 글자 비밀번호로도 가입됐고, 이름이 없으면 DB NOT NULL 제약에서 500 이 났다.
+ * <p>가입자가 정할 수 있는 값만 둔다. {@code role}·{@code provider}·{@code isActive} 등 서버가 정할
+ * 필드는 받을 자리가 없어 요청에 넣어도 버려진다(#82). 응답 DTO 를 요청 본문으로 재사용하지 말 것.
  */
 @Getter
 @Setter

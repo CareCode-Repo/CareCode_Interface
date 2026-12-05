@@ -24,14 +24,8 @@ import java.util.Map;
 /**
  * 어드민 사용자 관리 API.
  *
- * <p>접근 제어를 이중으로 건다. SecurityConfig 의 {@code /api/admin/**} → {@code hasRole("ADMIN")} URL 규칙과,
- * 클래스 레벨 {@code @PreAuthorize}. URL 규칙 하나에만 의존하면 경로가 바뀌거나 앞선 매처가
- * 이 경로를 삼켰을 때 조용히 열린다. 실제로 이 프로젝트는 {@code /health/**} 가
- * {@code /hospitals/**} 를 삼켜 공개 API 가 통째로 막힌 전례가 있다.
- *
- * <p>여기 있는 조회·변경 기능은 원래 {@code /users} 에 있었다. 그쪽은 클래스 제약이
- * {@code isAuthenticated()} 뿐이어서, 아무 회원이나 남의 역할을 ADMIN 으로 바꾸거나
- * 전체 회원 개인정보를 열람할 수 있었다.
+ * <p>접근 제어를 이중으로 건다: SecurityConfig 의 {@code /api/admin/**} URL 규칙과 클래스 레벨
+ * {@code @PreAuthorize}. URL 규칙 하나에만 의존하면 경로 변경이나 앞선 매처 때문에 조용히 열릴 수 있다.
  */
 @RestController
 @RequestMapping("/api/admin/users")
@@ -42,8 +36,6 @@ public class AdminUserController {
 
     private final AdminUserService adminUserService;
     private final UserService userService;
-
-    // ==================== 조회 ====================
 
     @GetMapping
     @Operation(summary = "사용자 목록 조회")
@@ -103,8 +95,6 @@ public class AdminUserController {
     public ResponseEntity<AdminUserResponse> detail(@PathVariable Long id) {
         return ResponseEntity.ok(adminUserService.detail(id));
     }
-
-    // ==================== 변경 ====================
 
     @PatchMapping("/{id}")
     @Operation(summary = "사용자 정보 수정", description = "이름·연락처·역할·활성 상태만 변경할 수 있습니다")

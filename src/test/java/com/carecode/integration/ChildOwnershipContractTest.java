@@ -33,21 +33,10 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /**
- * "이 아이가 내 아이인가" 에 대한 답은 경로마다 같아야 한다.
+ * "이 아이가 내 아이인가" 에 대한 답은 경로마다 같아야 한다 — 남의 자녀는 404 다.
  *
- * <p>이 검증이 세 군데에 각자 쓰여 있었고, 답이 셋으로 갈렸다.
- *
- * <ul>
- *   <li>{@code /children/…} — 404 ({@code ChildNotFoundException}). 맞는 동작이다.</li>
- *   <li>{@code HealthService.assertChildOwnedByUser} — 403. <b>자녀가 존재한다는 사실을 알려준다.</b>
- *       ID 를 1부터 훑으면 "이 번호는 누군가의 자녀" 라는 목록을 만들 수 있다.</li>
- *   <li>{@code /health/…/schedule} — <b>500.</b> 위 403 이 {@code catch (Exception e)} 에 걸려
- *       {@code CareServiceException} 으로 덮이면서 서버 오류가 됐다. 권한 거부가 장애로 집계되고,
- *       클라이언트는 "내가 잘못 요청했다" 를 알 수 없다. (Slack 알림까지 가지는 않았다 —
- *       알림은 최후 핸들러에서만 울리고 {@code CareServiceException} 은 자기 핸들러가 있다.)</li>
- * </ul>
- *
- * <p>셋 중 404 가 맞다. 없는 자녀와 남의 자녀를 구분해 주지 않는 쪽이다.
+ * <p>403 은 자녀가 존재한다는 사실을 알려줘 ID 를 훑어 목록을 만들 수 있게 하고, 500 은 권한 거부를
+ * 장애로 집계한다. 없는 자녀와 남의 자녀를 구분하지 않는 404 로 통일한다.
  */
 @SpringBootTest(
         classes = CareCodeApplication.class,

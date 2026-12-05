@@ -40,9 +40,6 @@ public class HealthController extends BaseController {
     private final HealthFacade healthFacade;
     private final CurrentUserFacade currentUserFacade;
 
-    // ====================
-    // 건강 정보 관리 ====================
-
     // 건강 정보 등록
     @PostMapping("/records")
     @LogExecutionTime
@@ -114,9 +111,6 @@ public class HealthController extends BaseController {
         return ResponseEntity.ok(ApiSuccess.builder().timestamp(new Date()).message("첨부파일이 삭제되었습니다.").build());
     }
 
-    // ====================
-    // 건강 통계 ====================
-
     // 건강 통계 조회
     @GetMapping("/statistics")
     @LogExecutionTime
@@ -148,9 +142,6 @@ public class HealthController extends BaseController {
     public ResponseEntity<HealthRecommendationResponse> getIntegratedRecommendations() {
         return ResponseEntity.ok(healthFacade.getIntegratedRecommendations(getAuthenticatedUserCode(), getAuthenticatedUserPk()));
     }
-
-    // ====================
-    // 병원 관리 ====================
 
     // 모든 병원 조회
     // 로그인 전에도 병원을 둘러볼 수 있어야 한다. 클래스 레벨 isAuthenticated() 를 덮는다.
@@ -295,9 +286,6 @@ public class HealthController extends BaseController {
         return ResponseEntity.ok(hospitals);
     }
 
-    // ====================
-    // 병원 리뷰 관리 ====================
-
     // 병원 리뷰 작성
     @PostMapping("/hospitals/{id}/reviews")
     @LogExecutionTime
@@ -346,9 +334,6 @@ public class HealthController extends BaseController {
         return ResponseEntity.ok().build();
     }
 
-    // ====================
-    // 건강 기록 필터링 기능 ====================
-
     // 기간별 건강 기록 조회 (오래된순)
     @GetMapping("/records/date-range-asc")
     @LogExecutionTime
@@ -370,9 +355,6 @@ public class HealthController extends BaseController {
 
         return ResponseEntity.ok(records);
     }
-
-    // ====================
-    // 자녀 관리 기능 ====================
 
     private Long getAuthenticatedUserPk() {
         return currentUserFacade.requireCurrentUserDbId();

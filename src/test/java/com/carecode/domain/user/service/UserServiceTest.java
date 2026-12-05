@@ -37,20 +37,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * UserService 단위 테스트.
+ * UserService 단위 테스트 — 인증·계정 상태·역할 로직을 다룬다(#82, #83).
  *
- * <p>이 클래스는 인증·계정 상태·역할이 모인 곳인데 라인 커버리지가 0.7% 였다.
- * 그 사이에 여기서 P0 가 세 번 나왔다.
- * <ul>
- *   <li>#82 이메일 가입이 요청의 role 을 그대로 저장 → 누구나 ADMIN</li>
- *   <li>#83 updateUserRole 이 로그인만 하면 호출 가능한 경로에 노출</li>
- *   <li>카카오 가입 완료가 요청의 role 을 그대로 저장 → 누구나 ADMIN
- *       (JWT 필터가 이 경로를 건너뛰어 흐름 자체가 막혀 있던 덕에 드러나지 않았다)</li>
- * </ul>
- *
- * <p>가입 시 서버가 정하는 값은 {@link UserServiceSignUpTest} 에 있다. 여기서는 나머지를 다룬다.
- * {@code @PreAuthorize} 는 스프링 프록시가 적용하므로 단위 테스트 범위 밖이다 —
- * 그 계약은 접근제어 통합 테스트가 맡는다.
+ * <p>가입 시 서버가 정하는 값은 {@link UserServiceSignUpTest} 에 있다.
+ * {@code @PreAuthorize} 는 스프링 프록시가 적용하므로 접근제어 통합 테스트가 맡는다.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)

@@ -22,7 +22,6 @@ public class CommunityFacade {
 
     private final CommunityService communityService;
 
-    // ===== Posts =====
     @Transactional(readOnly = true)
     public CommunityPageResponse<CommunityPostResponse> getAllPosts(int page, int size, String sortBy, String sortDirection) {
         return communityService.getAllPosts(page, size, sortBy, sortDirection);
@@ -48,7 +47,6 @@ public class CommunityFacade {
         communityService.deletePost(postId);
     }
 
-    // ===== Comments =====
     @Transactional(readOnly = true)
     public List<CommunityCommentResponse> getCommentsByPostId(Long postId) {
         return communityService.getCommentsByPostId(postId);
@@ -69,7 +67,6 @@ public class CommunityFacade {
         communityService.deleteComment(commentId);
     }
 
-    // ===== Search & Lists =====
     @Transactional(readOnly = true)
     public CommunityPageResponse<CommunityPostResponse> searchPosts(String keyword, int page, int size) {
         return communityService.searchPosts(keyword, page, size);
@@ -85,13 +82,11 @@ public class CommunityFacade {
         return communityService.getLatestPosts(page, size);
     }
 
-    // ===== Tags =====
     @Transactional(readOnly = true)
     public List<CommunityTagResponse> getAllTags() {
         return communityService.getAllTags();
     }
 
-    // ===== 좋아요 및 북마크 =====
     @Transactional
     public boolean toggleLike(Long postId, Long userId) {
         return communityService.toggleLike(postId, userId);

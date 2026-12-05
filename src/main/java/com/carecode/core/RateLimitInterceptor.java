@@ -17,17 +17,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 전 구간 기본 rate limit.
+ * 전 구간 기본 rate limit: 인증 사용자는 userId 기준 분당 300회(NAT/공유 IP 대응), 미인증은 IP 기준 분당 120회,
+ * 민감 엔드포인트(로그인·가입·인증코드)는 IP 기준 분당 30회.
  *
- * <ul>
- *   <li>인증된 사용자: userId 기반 분당 300회 (NAT/공유 IP 환경 대응)</li>
- *   <li>미인증 요청: IP 기반 분당 120회</li>
- *   <li>민감 엔드포인트(로그인·가입·인증코드): IP 기반 분당 30회</li>
- * </ul>
- *
- * <p>여기는 어디까지나 하한선이다. 호출 한 건이 비용이 되는 API(챗봇의 LLM 호출)나
- * 무차별 대입 대상(로그인, 인증코드 검증)은 이 값으로 부족하므로
- * {@code @RateLimit} 으로 엔드포인트별 상한을 따로 건다.
+ * <p>이 값은 하한선일 뿐이다. 비용이 큰 API(챗봇 LLM)나 무차별 대입 대상은 {@code @RateLimit} 으로 엔드포인트별 상한을 따로 건다.
  */
 @Component
 @RequiredArgsConstructor

@@ -86,9 +86,6 @@ public class ChatbotController extends BaseController {
                 .build());
     }
 
-    // ====================
-    // 챗봇 필터링 기능 ====================
-
     // 의도 타입별 메시지 조회
     @GetMapping("/messages/intent")
     @LogExecutionTime

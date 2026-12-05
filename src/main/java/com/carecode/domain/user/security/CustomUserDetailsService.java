@@ -8,7 +8,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-/** SecurityConfig에서 등록하는 UserDetailsService. Stateless JWT API가 기본이며 */
+/** 이메일로 사용자를 찾는 UserDetailsService. 탈퇴한 계정은 찾지 않는다. */
 @Service
 @RequiredArgsConstructor
 public class CustomUserDetailsService implements UserDetailsService {

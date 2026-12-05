@@ -28,18 +28,9 @@ import java.time.Duration;
 /**
  * 외부 HTTP 호출용 RestTemplate (카카오 로그인·지오코딩, 공공데이터 동기화, 운영 알림 웹훅).
  *
- * <p>예전에는 {@code SimpleClientHttpRequestFactory} 였다. 호출마다 새 연결을 맺어 TLS 핸드셰이크를
- * 매번 다시 했고, 동시에 열 수 있는 연결 수에 상한이 없었으며, 일시적인 연결 끊김에도 바로 실패했다.
- *
- * <ul>
- *   <li><b>커넥션 풀</b>: 같은 호스트로의 연결을 재사용한다. 전체 50, 호스트당 10 으로 묶어
- *       외부 API 하나가 느려져도 연결을 무한히 늘리지 않는다.</li>
- *   <li><b>타임아웃</b>: 연결 5초, 응답 30초, 풀에서 연결 대기 5초.</li>
- *   <li><b>재시도</b>: 멱등 요청(GET 등)만 1회. 카카오 토큰 교환 같은 POST 는 다시 보내지 않는다.
- *       429·503 의 Retry-After 는 따르되 최대 {@value #MAX_RETRY_WAIT_SECONDS}초로 자른다 — 그대로 따르면
- *       상대가 "1시간 뒤" 라고 할 때 요청 스레드가 1시간 잠든다.</li>
- *   <li><b>서킷브레이커</b>: {@link CircuitBreakerInterceptor} 참고.</li>
- * </ul>
+ * <p>커넥션 풀(전체 50, 호스트당 10)로 외부 API 가 느려져도 연결이 무한히 늘지 않게 한다.
+ * 재시도는 멱등 요청만 1회이며 POST(카카오 토큰 교환 등)는 다시 보내지 않는다. Retry-After 는
+ * 최대 {@value #MAX_RETRY_WAIT_SECONDS}초로 잘라 요청 스레드가 오래 잠들지 않게 한다. 서킷브레이커는 {@link CircuitBreakerInterceptor} 참고.
  */
 @Slf4j
 @Configuration

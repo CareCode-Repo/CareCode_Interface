@@ -56,8 +56,6 @@ public class HealthService {
     private final ChildDirectory childDirectory;
     private final HealthRecordMapper healthRecordMapper;
     
-    // ===== 건강 기록 관리 =====
-
     // 건강 기록 생성
     @LogExecutionTime
     @Transactional
@@ -190,10 +188,6 @@ public class HealthService {
         log.info("건강 기록이 삭제되었습니다: 기록ID={}, 첨부파일={}건", recordId, storageKeys.size());
     }
 
-    // ===== 아동 정보 관리 =====
-
-    // ===== 스케줄 및 알림 관리 =====
-
     // 기간별 건강 기록 조회 (오래된순) JOIN FETCH를 사용하여 N+1 쿼리 문제 해결
     @LogExecutionTime
     public List<HealthRecordResponse> getHealthRecordsByDateRangeAsc(Long childId, LocalDate startDate, LocalDate endDate, Long actorUserId) {
@@ -255,10 +249,6 @@ public class HealthService {
                 .collect(Collectors.toList());
     }
 
-    // ===== 차트 및 시각화 =====
-
-    // ===== 시스템 관리 =====
-
     private void assertHealthRecordOwnedByUser(HealthRecord record, Long actorUserId) {
         if (actorUserId == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "인증이 필요합니다.");
@@ -288,8 +278,6 @@ public class HealthService {
         childDirectory.requireOwnedChild(childId, actorUserId);
     }
 
-    // ===== Helper Methods =====
-
     // Child Entity를 DTO로 변환
 
 
@@ -297,8 +285,6 @@ public class HealthService {
 
     // HealthRecord 매핑은 HealthRecordMapper 사용
     
-    // ===== Validation Helper Methods =====
-
     // 요청 객체 검증
     private void validateRequest(HealthCreateHealthRecordRequest request) {
         if (request == null) {
