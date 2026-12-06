@@ -703,6 +703,7 @@ CareCode_Interface/
 |------|------|
 | [접근제어 매트릭스](docs/reference/access-control-matrix.md) | 경로별 공개/인증/관리자 여부와 근거 |
 | [마이그레이션](docs/reference/database-migrations.md) | Flyway 버전별 변경 이력 |
+| [빌드 설정](docs/reference/build-configuration.md) | `build.gradle` 각 설정의 배경 |
 | [운영](docs/features/operations.md) | 배포·헬스체크·알림·스케줄러 |
 | [이슈 관리](docs/ISSUE_MANAGEMENT.md) | 이슈 제목·라벨·마일스톤 규칙 |
 
