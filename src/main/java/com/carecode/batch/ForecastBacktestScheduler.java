@@ -1,7 +1,7 @@
 package com.carecode.batch;
 
-import com.carecode.core.ops.sync.SyncJob;
-import com.carecode.core.ops.sync.SyncRunTracker;
+import com.carecode.sync.run.SyncJob;
+import com.carecode.sync.run.SyncRunTracker;
 import com.carecode.domain.facility.service.ForecastBacktestService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

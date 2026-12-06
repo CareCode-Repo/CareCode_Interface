@@ -1,6 +1,6 @@
 package com.carecode.batch;
 
-import com.carecode.core.ops.sync.SyncRunRepository;
+import com.carecode.sync.run.SyncRunRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;

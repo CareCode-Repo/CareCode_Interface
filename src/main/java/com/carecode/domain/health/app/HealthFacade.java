@@ -42,7 +42,7 @@ public class HealthFacade {
     private final HealthRecordAttachmentService attachmentService;
     private final HealthInsightService healthInsightService;
     private final HospitalRepository hospitalRepository;
-    private final com.carecode.core.ops.sync.SyncFreshnessService syncFreshnessService;
+    private final com.carecode.sync.run.SyncFreshnessService syncFreshnessService;
     private final HospitalLikeRepository hospitalLikeRepository;
     private final HospitalReviewRepository hospitalReviewRepository;
     private final HospitalMapper hospitalMapper;
@@ -205,7 +205,7 @@ public class HealthFacade {
                 .totalHospitals(total)
                 .byType(sorted)
                 .dataUpdatedAt(syncFreshnessService.lastFreshAt(
-                        com.carecode.core.ops.sync.SyncJob.PEDIATRIC_HOSPITALS).orElse(null))
+                        com.carecode.sync.run.SyncJob.PEDIATRIC_HOSPITALS).orElse(null))
                 .build();
     }
 
