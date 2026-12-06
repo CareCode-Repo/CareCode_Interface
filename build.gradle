@@ -1,3 +1,5 @@
+// 설정마다의 배경(왜 이 값인지, 어떤 사고가 있었는지)은 docs/reference/build-configuration.md 에 있다.
+
 plugins {
     id 'java'
     id 'org.springframework.boot' version '4.1.3'
@@ -25,120 +27,95 @@ repositories {
 }
 
 dependencies {
+    // ── Spring Boot ─────────────────────────────────────────────
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
-    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-    implementation 'org.springframework.boot:spring-boot-starter-flyway'
-    implementation 'org.flywaydb:flyway-mysql'
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
-    implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.boot:spring-boot-starter-aspectj'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
 
-    // Swagger/OpenAPI 3
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1'
+    // ── 저장소 ──────────────────────────────────────────────────
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-mysql'
+    runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
 
-    implementation 'io.micrometer:micrometer-registry-prometheus'
-
-    // 외부 HTTP 호출(카카오·공공데이터·알림 웹훅): 커넥션 풀과 재시도는 HttpClient5, 장애 격리는 서킷브레이커.
-    implementation 'org.apache.httpcomponents.client5:httpclient5'
-    implementation 'io.github.resilience4j:resilience4j-circuitbreaker:2.4.0'
-    // 서버를 여러 대 띄워도 배치 작업이 한 대에서만 돌게 DB 잠금을 건다.
-    implementation 'net.javacrumbs.shedlock:shedlock-spring:7.12.0'
-    implementation 'net.javacrumbs.shedlock:shedlock-provider-jdbc-template:7.12.0'
-    implementation 'io.github.resilience4j:resilience4j-micrometer:2.4.0'
-
-    // S3 호환 오브젝트 스토리지. 엔드포인트를 설정으로 받으므로 AWS S3·MinIO·R2 에 같은 코드가 붙는다.
-    // (netty 는 비동기 클라이언트용이다. 동기 클라이언트만 쓰므로 apache-client 하나로 충분하다.)
+    // S3 호환 오브젝트 스토리지(AWS S3·MinIO·R2). 동기 클라이언트만 쓰므로 netty 는 뺀다.
     implementation platform('software.amazon.awssdk:bom:2.28.29')
     implementation('software.amazon.awssdk:s3') {
         exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
     }
     implementation 'software.amazon.awssdk:apache-client'
+
+    // ── 인증 ────────────────────────────────────────────────────
     implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
     runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5'
     runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5'
 
-    compileOnly 'org.projectlombok:lombok'
-    annotationProcessor 'org.projectlombok:lombok'
+    // ── 외부 호출·장애 격리·배치 잠금 ───────────────────────────
+    implementation 'org.apache.httpcomponents.client5:httpclient5'
+    implementation 'io.github.resilience4j:resilience4j-circuitbreaker:2.4.0'
+    implementation 'io.github.resilience4j:resilience4j-micrometer:2.4.0'
+    implementation 'net.javacrumbs.shedlock:shedlock-spring:7.12.0'
+    implementation 'net.javacrumbs.shedlock:shedlock-provider-jdbc-template:7.12.0'
 
-    // MapStruct for DTO mappings
-    implementation 'org.mapstruct:mapstruct:1.5.5.Final'
-    annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
-    annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
-
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
-    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
-    // 가벼운 스프링 테스트(application-test.yml)용 인메모리 DB. 운영 JAR 에는 들어가지 않는다.
-    testRuntimeOnly 'com.h2database:h2'
-
-    // 아키텍처 규칙을 테스트로 고정한다. 지금 상태(위반 목록)를 freeze 해 두고
-    // 새 위반만 실패시킨다 — 전부 고칠 때까지 기다리지 않고 바로 걸 수 있다.
-    testImplementation 'com.tngtech.archunit:archunit-junit5:1.3.0'
-    testImplementation 'org.testcontainers:junit-jupiter:1.21.3'
-    testImplementation 'org.testcontainers:mariadb:1.21.3'
-    // MinIO 컨테이너로 S3 경로를 실제로 테스트한다. AWS 자격증명 없이 돈다.
-    testImplementation 'org.testcontainers:minio:1.21.3'
-
-    runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
-    // 카카오 로그인은 REST(KakaoUtil)로 직접 처리한다. OAuth2 클라이언트 스타터는 쓰지 않아 뺐다
-    // (spring.security.oauth2.client.registration.kakao.* 는 자격 증명을 담는 설정값으로만 남아 있다).
-    // 이메일 인증
-    implementation 'org.springframework.boot:spring-boot-starter-mail'
-    // Redis
-    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
-    
-    // FCM 푸시 알림 (서비스 계정 자격증명이 없으면 런타임에 비활성화됨)
+    // ── 외부 서비스 ─────────────────────────────────────────────
+    // FCM 푸시. 서비스 계정 자격증명이 없으면 런타임에 비활성화된다.
     implementation 'com.google.firebase:firebase-admin:9.4.1'
-
-    // Claude API (챗봇). API 키가 없으면 룰 기반 응답으로 폴백한다.
-    // SDK 가 끌고 오는 swagger-annotations(비-jakarta, 구버전)는 springdoc 의 swagger-annotations-jakarta 와
-    // 같은 패키지라 먼저 로딩되면 /api-docs 가 NoSuchMethodError 로 500 이 된다. SDK 는 메타데이터로만 쓴다.
+    // Claude API(챗봇). 키가 없으면 룰 기반 응답으로 폴백한다.
+    // 구버전 swagger-annotations 를 빼야 /api-docs 가 500 이 되지 않는다.
     implementation('com.anthropic:anthropic-java:2.34.0') {
         exclude group: 'io.swagger.core.v3', module: 'swagger-annotations'
     }
 
-    // Logging - JSON 형식 로깅 지원
+    // ── API 문서·관측 ───────────────────────────────────────────
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1'
+    implementation 'io.micrometer:micrometer-registry-prometheus'
     implementation 'net.logstash.logback:logstash-logback-encoder:9.0'
-    
-    // API 문서는 springdoc-openapi 가 런타임에 생성한다(운영 프로파일에서는 비공개).
-    // asciidoctor 로 정적 산출물을 만들던 시절의 의존성이 남아 있었는데, .adoc 도 사용처도 없이
-    // 실행 jar 에 7.5MB 를 차지하고 취약점 스캔 표면만 늘리고 있었다.
+
+    // ── 코드 생성 ───────────────────────────────────────────────
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    implementation 'org.mapstruct:mapstruct:1.5.5.Final'
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
+    annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
+
+    // ── 테스트 ──────────────────────────────────────────────────
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.3.0'
+    testImplementation 'org.testcontainers:junit-jupiter:1.21.3'
+    testImplementation 'org.testcontainers:mariadb:1.21.3'
+    testImplementation 'org.testcontainers:minio:1.21.3'
+    testRuntimeOnly 'com.h2database:h2'
 }
 
-// 소스에 한글 문자열 리터럴이 있다. 인코딩을 지정하지 않으면 Windows(CP949)에서 깨져 컴파일된다.
-// 공공데이터 응답의 한글 필드명("서비스ID" 등) 조회가 전부 실패하는 원인이었다.
+// 한글 문자열 리터럴이 있다. 지정하지 않으면 Windows(CP949)에서 깨져 컴파일된다.
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+// ── 테스트 ──────────────────────────────────────────────────────
 
 tasks.withType(Test).configureEach {
     systemProperty 'file.encoding', 'UTF-8'
     jvmArgs '-Dfile.encoding=UTF-8'
 
-    // Testcontainers 가 쓰는 docker-java 는 API 버전을 따로 주지 않으면 1.32 로 고정한다.
-    // Docker Engine 29 는 최소 API 가 1.40 이라 이 요청을 400 으로 거부하고, Testcontainers 는
-    // "Docker 를 찾지 못함" 으로 판단해 통합 테스트를 조용히 건너뛴다(disabledWithoutDocker).
-    // 로컬(Docker Desktop, Engine 29)에서 스키마 정합성 검증이 한 번도 돌지 않던 이유다.
-    // CI 가 통과하는 건 러너가 아직 이전 Engine 이기 때문이라, 러너가 올라가면 CI 도 같은 상태가 된다.
-    // 1.44 는 Engine 25 이상이 지원하므로 로컬·CI 모두 안전하다. 필요하면 -Papi.version= 으로 덮어쓴다.
-    systemProperty 'api.version', project.findProperty('api.version') ?: '1.44'
-
-    // 통합 테스트가 늘면서 Spring 컨텍스트가 14개까지 떠, 기본 힙으로는 OutOfMemory 로 워커가 죽었다.
-    // 컨텍스트마다 JPA·커넥션풀·캐시를 들고 있어 개수가 곧 메모리다.
+    // Spring 컨텍스트가 여러 개 뜨므로 힙을 키우고, 동시에 살아 있는 컨텍스트 수를 제한한다.
     maxHeapSize = '2g'
-
-    // 동시에 살아 있는 컨텍스트 수를 제한한다. 기본값(32)이면 한 번 뜬 컨텍스트가 끝까지 캐시에 남아
-    // 테스트 클래스를 추가할 때마다 메모리가 계단식으로 늘어난다. 넘치면 오래된 컨텍스트를 닫는다.
     systemProperty 'spring.test.context.cache.maxSize', '6'
 
-    // API 스펙 파일 갱신 스위치. Gradle 속성으로 받아 테스트 JVM 까지 넘긴다
-    // (-D 로 주면 Gradle JVM 에만 붙고 테스트 워커에는 전달되지 않는다).
+    // Docker Engine 29 는 docker-java 기본 API(1.32)를 거부한다. -Papi.version= 으로 덮어쓸 수 있다.
+    systemProperty 'api.version', project.findProperty('api.version') ?: '1.44'
+
+    // API 스펙 파일 갱신: ./gradlew test --tests '*OpenApiSpecLockTest' -Popenapi.lock.update=true
     systemProperty 'openapi.lock.update', project.findProperty('openapi.lock.update') ?: 'false'
 
-    // MinIO 테스트 이미지. 기본값은 공식 이미지이고, 그것을 받을 수 없는 환경에서는
-    // -PminioImage=... 로 S3 호환 대체 이미지를 지정한다.
+    // 공식 MinIO 이미지를 받을 수 없는 환경이면 -PminioImage= 로 대체 이미지를 지정한다.
     if (project.hasProperty('minioImage')) {
         systemProperty 'minioImage', project.property('minioImage')
     }
@@ -146,18 +123,15 @@ tasks.withType(Test).configureEach {
 
 tasks.named('test') {
     useJUnitPlatform {
-        // 외부 API 를 호출하는 테스트는 기본 빌드에서 제외한다. 네트워크 상태로 빌드가 깨지면 안 된다.
-        // 실행: ./gradlew liveSyncCheck
+        // 외부 API 를 호출하는 테스트는 기본 빌드에서 뺀다. 실행: ./gradlew liveSyncCheck
         excludeTags 'live'
     }
     finalizedBy(tasks.named('jacocoTestReport'))
 
-    // 스키마 정합성 검증이 skip 되면 로컬에서도 크게 알린다.
-    // CI 는 같은 경우 빌드를 실패시키지만(ci-cd.yml "Assert schema validation actually ran"),
-    // 로컬은 초록불이 뜬 채 지나가서 Docker 가 없거나 연결이 안 되는 걸 아무도 몰랐다.
-    // 로컬에서 실패시키지는 않는다 — Docker 없이도 나머지 테스트는 돌려야 한다.
+    // Docker 가 없어 스키마 정합성 검증이 skip 되면 알린다. 로컬은 실패시키지 않고 CI 만 실패시킨다.
+    def schemaReport = layout.buildDirectory.file('test-results/test/TEST-com.carecode.integration.FlywaySchemaValidationTest.xml')
     doLast {
-        def report = file("${buildDir}/test-results/test/TEST-com.carecode.integration.FlywaySchemaValidationTest.xml")
+        def report = schemaReport.get().asFile
         if (report.exists() && !(report.text =~ /skipped="0"/)) {
             logger.warn("""
             |
@@ -183,8 +157,10 @@ tasks.register('liveSyncCheck', Test) {
     }
 }
 
+// ── 커버리지 ────────────────────────────────────────────────────
+
 jacoco {
-    toolVersion = "0.8.12"
+    toolVersion = '0.8.12'
 }
 
 tasks.named('jacocoTestReport') {
@@ -203,9 +179,7 @@ tasks.named('jacocoTestCoverageVerification') {
     dependsOn tasks.named('test')
 
     violationRules {
-        // 1) 전체 커버리지: 후퇴 방지선(ratchet).
-        //    현재 라인 커버리지는 약 38% 다. 테스트를 늘릴 때마다 이 값을 함께 올린다.
-        //    (기존 0.01 은 사실상 게이트가 없는 것과 같아 통과해도 의미가 없었다.)
+        // 전체 라인 커버리지 후퇴 방지선. 테스트를 늘리면 함께 올린다.
         rule {
             element = 'BUNDLE'
             limit {
@@ -215,28 +189,20 @@ tasks.named('jacocoTestCoverageVerification') {
             }
         }
 
-        // 2) 보안·인증 핵심 클래스는 별도의 높은 기준을 적용한다.
-        //    이 경로들이 테스트 없이 수정되면 빌드가 실패해야 한다.
-        //
-        //    목록을 고를 때의 기준은 "여기가 조용히 망가지면 사고가 되는가" 다.
-        //    - CurrentUserFacade: 본인 확인(소유권). 뚫리면 남의 계정을 조작할 수 있다.
-        //    - JwtAuthenticationFilter: 누구로 인증되는지를 정한다.
-        //    - RateLimitInterceptor: fail-open 이 깨지면 Redis 장애가 전면 장애가 된다.
-        //    - EmailVerificationService: 인증번호 난수·시도 제한.
-        //    - UserService: 가입·역할·계정 상태. 0.7% 였던 동안 여기서 P0 가 세 번 나왔다.
-        //    - AuthServiceImpl: 카카오 계정 연결. 1% 였고, 검증 안 된 이메일로 남의 계정을 가져갈 수 있었다.
+        // 보안·인증 핵심 클래스는 60% 이상. 클래스를 옮기면 여기 경로도 함께 고친다
+        // (경로가 틀리면 경고 없이 검사에서 빠진다).
         rule {
             element = 'CLASS'
             includes = [
-                'com.carecode.domain.user.service.JwtService',
+                'com.carecode.core.security.JwtAuthenticationFilter',
+                'com.carecode.core.ratelimit.RateLimitInterceptor',
                 'com.carecode.core.util.ClientIpResolver',
                 'com.carecode.core.util.PageRequestUtil',
                 'com.carecode.domain.user.app.CurrentUserFacade',
-                'com.carecode.core.security.JwtAuthenticationFilter',
-                'com.carecode.core.ratelimit.RateLimitInterceptor',
+                'com.carecode.domain.user.service.AuthServiceImpl',
                 'com.carecode.domain.user.service.EmailVerificationService',
-                'com.carecode.domain.user.service.UserService',
-                'com.carecode.domain.user.service.AuthServiceImpl'
+                'com.carecode.domain.user.service.JwtService',
+                'com.carecode.domain.user.service.UserService'
             ]
             limit {
                 counter = 'LINE'
@@ -247,22 +213,21 @@ tasks.named('jacocoTestCoverageVerification') {
     }
 }
 
-// JAR 빌드 최적화
-jar {
-    enabled = false
-    archiveClassifier = ''
-}
+// ── 패키징 ──────────────────────────────────────────────────────
 
-// Spring Boot JAR 설정
 springBoot {
     buildInfo()
 }
 
-// 프로덕션 빌드 최적화
+// 실행 JAR(bootJar)만 만든다. plain JAR 는 쓰지 않는다.
+tasks.named('jar') {
+    enabled = false
+}
+
 tasks.named('bootJar') {
     archiveFileName = 'carecode-app.jar'
 
-    // 빌드 시각·빌드한 사람을 넣지 않는다. 매 빌드마다 JAR 이 달라져 캐시가 깨지고, 로컬 계정명이 이미지에 남는다.
+    // 빌드 시각·빌드한 사람을 넣지 않는다. 매 빌드마다 JAR 이 달라져 캐시가 깨진다.
     manifest {
         attributes(
             'Implementation-Title': 'CareCode Application',
