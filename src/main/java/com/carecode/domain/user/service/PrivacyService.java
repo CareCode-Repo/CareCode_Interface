@@ -2,8 +2,8 @@ package com.carecode.domain.user.service;
 
 import com.carecode.core.security.audit.SecurityAuditLogger;
 import com.carecode.domain.user.app.CurrentUserFacade;
-import com.carecode.domain.community.repository.PostRepository;
-import com.carecode.domain.health.repository.HealthRecordRepository;
+import com.carecode.domain.user.app.UserContentCounter;
+import com.carecode.domain.user.app.UserContentKind;
 import com.carecode.domain.user.dto.request.ConsentUpdateRequest;
 import com.carecode.domain.user.dto.response.ConsentStatusResponse;
 import com.carecode.domain.user.dto.response.MyDataExportResponse;
@@ -34,8 +34,7 @@ public class PrivacyService {
     private final UserConsentRepository consentRepository;
     private final UserRepository userRepository;
     private final ChildRepository childRepository;
-    private final HealthRecordRepository healthRecordRepository;
-    private final PostRepository postRepository;
+    private final List<UserContentCounter> contentCounters;
     private final CurrentUserFacade currentUserFacade;
     private final RefreshTokenStore refreshTokenStore;
     private final SecurityAuditLogger auditLogger;
@@ -110,9 +109,17 @@ public class PrivacyService {
                 childRepository.findByUserIdOrderByCreatedAtDesc(user.getId()).stream()
                         .map(MyDataExportResponse.ChildData::from)
                         .toList(),
-                healthRecordRepository.findByUserOrderByRecordDateDesc(user).size(),
-                postRepository.countByAuthorId(user.getId()),
+                (int) countContent(UserContentKind.HEALTH_RECORD, user.getId()),
+                countContent(UserContentKind.POST, user.getId()),
                 getConsentHistory());
+    }
+
+    /** 해당 종류를 세는 도메인이 등록돼 있지 않으면 0 이다. */
+    private long countContent(UserContentKind kind, Long userId) {
+        return contentCounters.stream()
+                .filter(counter -> counter.kind() == kind)
+                .mapToLong(counter -> counter.countByUser(userId))
+                .sum();
     }
 
     /** 회원 탈퇴(파기 요청). 행을 지우지 않고 개인정보만 익명화한다: 게시글·댓글을 함께 지우면 다른 이용자의 대화 맥락이 깨진다. */
