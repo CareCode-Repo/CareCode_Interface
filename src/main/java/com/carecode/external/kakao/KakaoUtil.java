@@ -1,8 +1,10 @@
 package com.carecode.external.kakao;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -21,7 +23,12 @@ import java.nio.charset.StandardCharsets;
 /** 카카오 OAuth2 <strong>authorization_code</strong> 토큰 교환 및 프로필 조회 */
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class KakaoUtil {
+
+    /** 공용 빈(RestTemplateConfig: 연결 5초·응답 30초, 호스트별 서킷브레이커 — 카카오 장애가 이어지면 기다리지 않고 바로 실패한다). 예전에는 호출마다 타임아웃 없는 new RestTemplate() 을 써서, 카카오가 느리면 로그인 스레드가 무기한 대기했다. */
+    private final RestTemplate restTemplate;
+
     @Value("${spring.security.oauth2.client.registration.kakao.client-id}") 
     private String clientId;
     
@@ -37,8 +44,11 @@ public class KakaoUtil {
     // 카카오 리다이렉트 주소는 kakao.redirect-uri 하나로 관리한다.
 
     // ObjectMapper 설정 - 알 수 없는 필드 무시
-    private final ObjectMapper objectMapper = new ObjectMapper()
-        .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private final ObjectMapper objectMapper = JsonMapper.builder()
+        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        // Jackson 3 기본값은 빠진 원시 타입 필드를 오류로 본다. 카카오 응답은 항목이 자주 빠진다.
+        .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+        .build();
 
     /** 카카오 로그인 동의 화면 URL (프론트 리다이렉트용). #redirectUri는 카카오 개발자 콘솔에 등록된 값과 동일해야 합니다. */
     public String buildAuthorizationUrl() {
@@ -59,7 +69,6 @@ public class KakaoUtil {
             throw new IllegalArgumentException("인증 코드가 비어있습니다.");
         }
         
-        RestTemplate restTemplate = new RestTemplate();
         HttpHeaders headers = new HttpHeaders();
         headers.add("Content-type", "application/x-www-form-urlencoded;charset=utf-8");
 
@@ -103,7 +112,7 @@ public class KakaoUtil {
         } catch (RestClientException e) {
             log.error("카카오 토큰 요청 중 네트워크 오류: {}", e.getMessage());
             throw new RuntimeException("카카오 서버 연결 실패: " + e.getMessage());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("카카오 토큰 응답 파싱 오류: {}", e.getMessage());
             throw new RuntimeException("카카오 토큰 응답 파싱 실패: " + e.getMessage());
         } catch (Exception e) {
@@ -120,7 +129,6 @@ public class KakaoUtil {
         
         log.debug("카카오 프로필 요청 시작");
         
-        RestTemplate restTemplate = new RestTemplate();
         HttpHeaders headers = new HttpHeaders();
         headers.add("Authorization", "Bearer " + oAuthToken.getAccess_token());
 
@@ -152,7 +160,7 @@ public class KakaoUtil {
         } catch (RestClientException e) {
             log.error("카카오 프로필 요청 중 네트워크 오류: {}", e.getMessage());
             throw new RuntimeException("카카오 서버 연결 실패: " + e.getMessage());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("카카오 프로필 응답 파싱 오류: {}", e.getMessage());
             throw new RuntimeException("카카오 프로필 응답 파싱 실패: " + e.getMessage());
         } catch (Exception e) {

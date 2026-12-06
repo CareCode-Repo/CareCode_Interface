@@ -1,9 +1,9 @@
 package com.carecode.domain.policy.service;
 
-import com.carecode.core.analytics.EventLogger;
-import com.carecode.core.analytics.EventType;
+import com.carecode.domain.analytics.service.EventLogger;
+import com.carecode.domain.analytics.entity.EventType;
 import com.carecode.domain.notification.entity.Notification;
-import com.carecode.domain.notification.repository.NotificationRepository;
+import com.carecode.domain.notification.app.NotificationStore;
 import com.carecode.domain.notification.sender.NotificationDispatcher;
 import com.carecode.domain.policy.entity.Policy;
 import com.carecode.domain.policy.entity.PolicyDeadlineNotice;
@@ -12,7 +12,7 @@ import com.carecode.domain.policy.repository.PolicyRepository;
 import com.carecode.domain.user.app.ChildDirectory;
 import com.carecode.domain.user.app.ChildView;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -58,9 +58,9 @@ public class PolicyDeadlineNotifier {
 
     private final PolicyRepository policyRepository;
     private final PolicyDeadlineNoticeRepository noticeRepository;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
     private final ChildDirectory childDirectory;
-    private final NotificationRepository notificationRepository;
+    private final NotificationStore notificationStore;
     private final NotificationDispatcher dispatcher;
     private final EventLogger eventLogger;
 
@@ -98,7 +98,7 @@ public class PolicyDeadlineNotifier {
         }
         result.policiesDueSoon = dueSoon.size();
 
-        List<User> activeUsers = userRepository.findByIsActiveTrue();
+        List<User> activeUsers = userStore.findByIsActiveTrue();
         for (Policy policy : dueSoon) {
             try {
                 result.notificationsSent += notify(policy, activeUsers, today);
@@ -137,7 +137,7 @@ public class PolicyDeadlineNotifier {
                     .daysLeft(daysLeft)
                     .build());
 
-            Notification notification = notificationRepository.save(Notification.builder()
+            Notification notification = notificationStore.save(Notification.builder()
                     .user(user)
                     .notificationType(Notification.NotificationType.POLICY)
                     .title(title)

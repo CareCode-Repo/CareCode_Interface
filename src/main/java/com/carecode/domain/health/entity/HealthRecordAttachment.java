@@ -80,24 +80,4 @@ public class HealthRecordAttachment {
         this.displayOrder = displayOrder;
     }
 
-    // 첨부파일 정보 업데이트 @param fileUrl 새로운 파일 URL @param fileName 새로운 파일명 @param fileType 새로운 파일 타입
-    public void updateAttachment(String fileUrl, String fileName, String fileType,
-                               Long fileSize, String description, Integer displayOrder) {
-        this.fileUrl = fileUrl;
-        this.fileName = fileName;
-        this.fileType = fileType;
-        this.fileSize = fileSize;
-        this.description = description;
-        this.displayOrder = displayOrder;
-    }
-
-    // 첨부파일 비활성화 첨부파일을 비활성 상태로 변경
-    public void deactivate() {
-        this.isActive = false;
-    }
-
-    // 첨부파일 활성화 비활성화된 첨부파일을 다시 활성 상태로 변경
-    public void activate() {
-        this.isActive = true;
-    }
 } 

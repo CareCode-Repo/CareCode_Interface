@@ -119,10 +119,10 @@ public interface PolicyRepository extends JpaRepository<Policy, Long> {
            "GROUP BY p.policyType")
     List<PolicyCategoryStatsResponse> getCategoryStats();
 
-    /** 조회수를 DB 에서 원자적으로 증가시킨다. */
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE Policy p SET p.viewCount = COALESCE(p.viewCount, 0) + 1 WHERE p.id = :policyId")
-    int incrementViewCount(@Param("policyId") Long policyId);
+    /** 조회수를 DB 에서 원자적으로 더한다. 조회수 버퍼가 모은 값을 반영할 때 쓴다. */
+    @Modifying
+    @Query("UPDATE Policy p SET p.viewCount = COALESCE(p.viewCount, 0) + :delta WHERE p.id = :policyId")
+    int addViewCount(@Param("policyId") Long policyId, @Param("delta") long delta);
 
     /** 중복 없는 정책 유형 목록. 전체 행을 메모리로 올려 distinct 하지 않는다. */
     @Query("SELECT DISTINCT p.policyType FROM Policy p " +

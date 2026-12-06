@@ -73,7 +73,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (!StringUtils.hasText(email) || !StringUtils.hasText(role)) {
             // role 이 없으면 "ROLE_null" 권한으로 인증되던 문제를 차단한다.
-            log.warn("JWT 인증 거부: 필수 클레임 누락 (email={}, role={})", email, role);
+            log.warn("JWT 인증 거부: 필수 클레임 누락 (userId={}, emailPresent={}, role={})", userId, StringUtils.hasText(email), role);
             SecurityContextHolder.clearContext();
             return;
         }
@@ -84,9 +84,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 null,
                 Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role))
         );
+        authentication.setDetails(new AuthenticatedActor(userId));
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        log.debug("JWT 인증 성공: userId={}, email={}, role={}", userId, email, role);
+        log.debug("JWT 인증 성공: userId={}, role={}", userId, role);
     }
 
     // 요청에서 JWT 토큰 추출
@@ -108,7 +109,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return path.startsWith("/swagger-ui") ||
                path.startsWith("/api-docs") ||
                path.startsWith("/v3/api-docs") ||
-               path.startsWith("/actuator") ||
+               path.equals("/actuator/health") || path.startsWith("/actuator/health/") ||
+               path.equals("/actuator/info") ||
                path.equals("/") ||
                path.equals("/error") ||
                path.equals("/favicon.ico") ||
@@ -119,9 +121,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                // 카카오 로그인이 발급한 토큰으로 호출되는데, 접두사로 통째로 건너뛰면 토큰이
                // 해석되지 않아 항상 401 이었다. 카카오로 처음 들어온 사람은 가입을 끝낼 수 없었다.
                path.equals("/auth/kakao/login") ||
-               path.equals("/auth/kakao/login-url") ||
-               path.startsWith("/oauth2") ||
-               path.startsWith("/login/oauth2") ||
-               path.equals("/kakao-callback.html");
+               path.equals("/auth/kakao/login-url");
     }
 }

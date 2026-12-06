@@ -3,9 +3,7 @@ package com.carecode.domain.facility.repository;
 import com.carecode.domain.facility.entity.CareFacilityBooking;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -30,9 +28,10 @@ public interface CareFacilityBookingRepository extends JpaRepository<CareFacilit
                                                                   @Param("startDate") LocalDateTime startDate,
                                                                   @Param("endDate") LocalDateTime endDate);
 
-    /** 주어진 구간과 실제로 겹치는 유효 예약 수. 겹침 판정은 기존.start < 신규.end AND 기존.end > 신규.start 이다 */
-    // PESSIMISTIC_WRITE: 검사와 저장 사이에 다른 트랜잭션이 같은 구간을 예약하는 경쟁 조건을 막는다.
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    /**
+     * 주어진 구간과 실제로 겹치는 유효 예약 수. 겹침 판정은 기존.start < 신규.end AND 기존.end > 신규.start 이다.
+     * 동시 예약 직렬화는 호출 전에 시설 행을 잠가서 한다({@link CareFacilityRepository#lockById}).
+     */
     @Query("SELECT COUNT(cb) FROM CareFacilityBooking cb " +
            "WHERE cb.facility.id = :facilityId " +
            "AND cb.status NOT IN (com.carecode.domain.facility.entity.CareFacilityBooking.BookingStatus.CANCELLED, " +

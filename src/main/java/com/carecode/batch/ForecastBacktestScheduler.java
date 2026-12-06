@@ -1,10 +1,12 @@
 package com.carecode.batch;
 
 import com.carecode.core.ops.sync.SyncJob;
-import com.carecode.core.ops.sync.SyncRunTracker;
+import com.carecode.sync.SyncRunTracker;
 import com.carecode.domain.facility.service.ForecastBacktestService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@ConditionalOnProperty(name = "app.scheduler.batch.enabled", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor
 public class ForecastBacktestScheduler {
 
@@ -23,6 +26,7 @@ public class ForecastBacktestScheduler {
     private final SyncRunTracker tracker;
 
     @Scheduled(cron = "${app.scheduler.forecast-backtest.cron:0 30 4 * * SUN}", zone = "Asia/Seoul")
+    @SchedulerLock(name = "ForecastBacktestScheduler.measureAccuracy", lockAtMostFor = "PT3H", lockAtLeastFor = "PT1M")
     public void measureAccuracy() {
         tracker.track(SyncJob.FORECAST_BACKTEST, () -> backtestService.runAll());
     }

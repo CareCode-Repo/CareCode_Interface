@@ -34,6 +34,8 @@ public interface HealthRecordRepository extends JpaRepository<HealthRecord, Long
     // 사용자별 건강 기록 조회 (최신순)
     List<HealthRecord> findByUserOrderByRecordDateDesc(User user);
 
+    long countByUserId(Long userId);
+
     // 기간별 건강 기록 조회 (최신순) - JOIN FETCH로 N+1 문제 해결
     @Query("SELECT r FROM HealthRecord r " +
            "JOIN FETCH r.child c " +

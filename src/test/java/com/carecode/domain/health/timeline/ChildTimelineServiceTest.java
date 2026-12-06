@@ -6,9 +6,9 @@ import com.carecode.domain.health.entity.VaccinationSchedule;
 import com.carecode.domain.health.entity.VaccineType;
 import com.carecode.domain.health.repository.HealthRecordRepository;
 import com.carecode.domain.health.repository.VaccinationScheduleRepository;
-import com.carecode.domain.health.service.ChildService;
+import com.carecode.domain.user.service.ChildService;
 import com.carecode.domain.policy.entity.Policy;
-import com.carecode.domain.policy.repository.PolicyRepository;
+import com.carecode.domain.policy.app.PolicyStore;
 import com.carecode.domain.user.entity.Child;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -42,7 +42,7 @@ class ChildTimelineServiceTest {
     @Mock ChildService childService;
     @Mock VaccinationScheduleRepository vaccinationScheduleRepository;
     @Mock HealthRecordRepository healthRecordRepository;
-    @Mock PolicyRepository policyRepository;
+    @Mock PolicyStore policyStore;
 
     private ChildTimelineService service;
     private LocalDate today;
@@ -50,12 +50,12 @@ class ChildTimelineServiceTest {
     @BeforeEach
     void setUp() {
         service = new ChildTimelineService(childService, vaccinationScheduleRepository,
-                healthRecordRepository, policyRepository);
+                healthRecordRepository, policyStore);
         today = LocalDate.now();
         givenChild(today.minusMonths(13));
         when(vaccinationScheduleRepository.findByChildIdOrderByDueDateAsc(anyLong())).thenReturn(List.of());
         when(healthRecordRepository.findByChildIdAndRecordType(anyLong(), any())).thenReturn(List.of());
-        when(policyRepository.findDeadlinesForChildAge(any(), any(), anyInt())).thenReturn(List.of());
+        when(policyStore.findDeadlinesForChildAge(any(), any(), anyInt())).thenReturn(List.of());
     }
 
     @Test
@@ -124,7 +124,7 @@ class ChildTimelineServiceTest {
     @Test
     @DisplayName("지원금은 아이 나이에 맞는 것만, 마감일에 놓는다")
     void policyDeadlineItems() {
-        when(policyRepository.findDeadlinesForChildAge(any(), any(), anyInt()))
+        when(policyStore.findDeadlinesForChildAge(any(), any(), anyInt()))
                 .thenReturn(List.of(policy(11L, "첫만남이용권", today.plusMonths(2))));
 
         List<ChildTimelineResponse.TimelineItem> policies = items(service.timeline(CHILD_ID, 12), "POLICY_DEADLINE");
@@ -156,7 +156,7 @@ class ChildTimelineServiceTest {
                                 VaccinationSchedule.VaccinationStatus.SCHEDULED),
                         schedule(2L, VaccineType.HEP_B, 1, today.minusMonths(1),
                                 VaccinationSchedule.VaccinationStatus.SCHEDULED)));
-        when(policyRepository.findDeadlinesForChildAge(any(), any(), anyInt()))
+        when(policyStore.findDeadlinesForChildAge(any(), any(), anyInt()))
                 .thenReturn(List.of(policy(11L, "양육수당", today.plusMonths(1))));
 
         List<LocalDate> dates = service.timeline(CHILD_ID, 12).getItems().stream()

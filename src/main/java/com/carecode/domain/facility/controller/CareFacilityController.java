@@ -176,17 +176,6 @@ public class CareFacilityController extends BaseController {
         return ResponseEntity.ok(ApiSuccess.builder().timestamp(new Date()).message(SUCCESS_MESSAGE).build());
     }
     
-    // 시설 평점 업데이트
-    @PostMapping("/{id}/rating")
-    @LogExecutionTime
-    @Operation(summary = "시설 평점 업데이트", description = "특정 시설의 평점을 업데이트")
-    public ResponseEntity<ApiSuccess> updateRating(@Parameter(description = "시설 ID", required = true) @PathVariable Long id,
-                                                   @Parameter(description = "평점 (0.0 ~ 5.0)", required = true) @RequestParam Double rating) {
-
-        careFacilityFacade.updateRating(id, rating);
-
-        return ResponseEntity.ok(ApiSuccess.builder().timestamp(new Date()).message(SUCCESS_MESSAGE).build());
-    }
     
     // 시설 통계 조회
     @GetMapping("/statistics")
@@ -198,9 +187,6 @@ public class CareFacilityController extends BaseController {
 
         return ResponseEntity.ok(stats);
     }
-
-    // ====================
-    // 고급 검색 기능 ====================
 
     // 아이 연령별 시설 추천
     @GetMapping("/recommend/age")
@@ -293,7 +279,7 @@ public class CareFacilityController extends BaseController {
     @Operation(summary = "시설 리뷰 작성")
     public ResponseEntity<ReviewResponse> createReview(@PathVariable Long id,
                                                        @RequestBody ReviewRequest request) {
-        return ResponseEntity.ok(careFacilityFacade.createReview(id, currentUser.requireCurrentUserEmail(), request));
+        return ResponseEntity.ok(careFacilityFacade.createReview(id, currentUser.requireCurrentUser().getEmail(), request));
     }
 
     @PutMapping("/reviews/{reviewId}")
@@ -301,14 +287,14 @@ public class CareFacilityController extends BaseController {
     @Operation(summary = "시설 리뷰 수정")
     public ResponseEntity<ReviewResponse> updateReview(@PathVariable Long reviewId,
                                                        @RequestBody ReviewRequest request) {
-        return ResponseEntity.ok(careFacilityFacade.updateReview(reviewId, currentUser.requireCurrentUserEmail(), request));
+        return ResponseEntity.ok(careFacilityFacade.updateReview(reviewId, currentUser.requireCurrentUser().getEmail(), request));
     }
 
     @DeleteMapping("/reviews/{reviewId}")
     @LogExecutionTime
     @Operation(summary = "시설 리뷰 삭제")
     public ResponseEntity<ApiSuccess> deleteReview(@PathVariable Long reviewId) {
-        careFacilityFacade.deleteReview(reviewId, currentUser.requireCurrentUserEmail());
+        careFacilityFacade.deleteReview(reviewId, currentUser.requireCurrentUser().getEmail());
         return ResponseEntity.ok(ApiSuccess.builder().timestamp(new Date()).message("리뷰가 삭제되었습니다.").build());
     }
     

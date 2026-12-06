@@ -24,7 +24,6 @@ public enum ErrorCode {
     USER_INACTIVE("U003", "비활성화된 사용자입니다", HttpStatus.FORBIDDEN),
     INVALID_CREDENTIALS("U004", "이메일 또는 비밀번호가 올바르지 않습니다", HttpStatus.UNAUTHORIZED),
     EMAIL_ALREADY_VERIFIED("U005", "이미 인증된 이메일입니다", HttpStatus.BAD_REQUEST),
-    EMAIL_VERIFICATION_EXPIRED("U006", "이메일 인증 링크가 만료되었습니다", HttpStatus.BAD_REQUEST),
     
     // ===== 건강 관리 관련 에러 (H000) =====
     HEALTH_RECORD_NOT_FOUND("H001", "건강 기록을 찾을 수 없습니다", HttpStatus.NOT_FOUND),

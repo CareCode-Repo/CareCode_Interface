@@ -11,9 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
@@ -29,25 +29,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /**
  * 카카오 신규 가입 완료 흐름.
  *
- * <p>여기에는 결함이 두 개 겹쳐 있었고, <b>하나만 고치면 더 나빠지는</b> 구조였다.
- *
- * <ol>
- *   <li><b>흐름이 동작하지 않았다.</b> 카카오 로그인은 가입 미완료 사용자에게도 토큰을 주고,
- *       프런트는 그 토큰으로 이 엔드포인트를 부른다. 그런데 JWT 필터가 {@code /auth/kakao}
- *       로 시작하는 경로를 통째로 건너뛰어 토큰이 해석되지 않았고, 컨트롤러가 현재 사용자를
- *       찾다가 401 을 냈다. 즉 카카오로 처음 들어온 사람은 누구도 가입을 끝낼 수 없었다.</li>
- *   <li><b>역할을 클라이언트가 정했다.</b> 요청 본문의 {@code role} 을 그대로 저장해서,
- *       {@code "ADMIN"} 을 보내면 그 자리에서 관리자가 된다. 이메일 가입 경로(#82)와 같은 결함이다.</li>
- * </ol>
- *
- * <p>1번만 고치면 2번이 그대로 열린다. 지금까지 2번이 드러나지 않은 건 1번 덕분이었다.
+ * <p>가입 미완료 사용자는 카카오 로그인으로 받은 토큰으로 이 엔드포인트를 호출할 수 있어야 하고,
+ * 요청 본문의 {@code role} 로 {@code "ADMIN"} 같은 역할을 고를 수 없어야 한다(#82 와 같은 결함).
+ * 앞쪽만 고치면 뒤쪽이 그대로 열리므로 둘을 함께 고정한다.
  */
 @SpringBootTest(
         classes = CareCodeApplication.class,
         properties = {
-                "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration",
+                "spring.autoconfigure.exclude=org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration,"
+                        + "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration,"
+                        + "org.springframework.boot.mail.autoconfigure.MailSenderAutoConfiguration",
                 "spring.cache.type=none",
                 "spring.datasource.url=jdbc:h2:mem:carecode_kakao;MODE=MySQL;DB_CLOSE_DELAY=-1",
                 "spring.datasource.driver-class-name=org.h2.Driver",
@@ -72,9 +63,9 @@ class KakaoRegistrationCompletionTest {
 
     private static final String EMAIL = "kakao-newbie@example.com";
 
-    @MockBean RedisConnectionFactory redisConnectionFactory;
-    @MockBean StringRedisTemplate stringRedisTemplate;
-    @MockBean JavaMailSender javaMailSender;
+    @MockitoBean RedisConnectionFactory redisConnectionFactory;
+    @MockitoBean StringRedisTemplate stringRedisTemplate;
+    @MockitoBean JavaMailSender javaMailSender;
 
     @Autowired MockMvc mockMvc;
     @Autowired JwtService jwtService;

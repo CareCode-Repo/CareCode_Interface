@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -35,28 +35,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * 모든 엔드포인트가 "의도적으로" 공개인지 확인한다.
  *
- * <p>이 저장소는 같은 유형의 사고를 네 번 겪었다.
- * <ul>
- *   <li>{@code /health/**} 가 {@code /hospitals/**} 를 삼켜 병원 공개 조회가 통째로 막힘</li>
- *   <li>이메일 인증 화이트리스트가 존재하지 않는 {@code /users/*} 를 가리켜 가입 흐름이 401</li>
- *   <li>{@code /health/hospitals/likes} 가 {@code /health/hospitals/*} 에 먹혀 개인 목록이 공개</li>
- *   <li>{@code /community/posts/liked|bookmarked} 가 게시글 상세 와일드카드에 먹힘</li>
- * </ul>
+ * <p>모든 매핑은 기본적으로 인증이 필요하고, 공개는 아래 목록에 적힌 것만이다. 매칭 순서 때문에
+ * 의도치 않게 공개로 열린 경로가 생기면 이 테스트가 깨진다.
  *
- * <p>공통점은 <b>규칙 자체는 멀쩡해 보이는데 매칭 순서 때문에 의도와 다르게 동작</b>한다는 것이다.
- * 계약 테스트에 경로를 하나씩 적는 방식으로는 새 엔드포인트가 생길 때마다 놓친다.
- * 그래서 방향을 뒤집는다 — <b>모든 매핑은 기본적으로 인증이 필요하고, 공개는 아래 목록에
- * 적힌 것만</b>이다. 목록에 없는 경로가 공개로 열리면 이 테스트가 깨진다.
- *
- * <p>실제 요청을 보내지 않고 인가 판단만 평가한다. 컨트롤러가 실행되지 않으므로
- * DB 변경이나 외부 API 호출 같은 부작용이 없다.
+ * <p>실제 요청 없이 인가 판단만 평가하므로 컨트롤러 실행에 따른 부작용이 없다.
  */
 @SpringBootTest(
         classes = CareCodeApplication.class,
         properties = {
-                "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration",
+                "spring.autoconfigure.exclude=org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration,"
+                        + "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration,"
+                        + "org.springframework.boot.mail.autoconfigure.MailSenderAutoConfiguration",
                 "spring.cache.type=none",
                 "spring.datasource.url=jdbc:h2:mem:carecode_authcov;MODE=MySQL;DB_CLOSE_DELAY=-1",
                 "spring.datasource.driver-class-name=org.h2.Driver",
@@ -87,12 +76,12 @@ class EndpointAuthorizationCoverageTest {
     private static final Set<String> INTENTIONALLY_PUBLIC = new TreeSet<>(Set.of(
             // 시스템·문서
             "GET /", "GET /error", "GET /favicon.ico",
-            "GET /actuator/health", "GET /actuator/info", "GET /actuator/prometheus",
+            "GET /actuator/health", "GET /actuator/info",
             "GET /legal/privacy-policy", "GET /legal/terms", "GET /legal/version",
 
             // 인증 흐름 (로그인 전에 호출된다)
             "POST /auth/login", "POST /auth/register", "POST /auth/refresh",
-            "POST /auth/send-code", "POST /auth/verify-code", "GET /auth/verify",
+            "POST /auth/send-code", "POST /auth/verify-code",
             "POST /auth/kakao/login", "GET /auth/kakao/login-url",
             // /auth/kakao/complete-registration 은 공개가 아니다. 카카오 로그인이 준 토큰으로
             // 자기 계정의 가입을 끝내는 동작이다. 예전에 여기 공개로 적혀 있었고, 그래서
@@ -145,9 +134,9 @@ class EndpointAuthorizationCoverageTest {
             "GET /files/profile-images/"
     );
 
-    @MockBean RedisConnectionFactory redisConnectionFactory;
-    @MockBean StringRedisTemplate stringRedisTemplate;
-    @MockBean JavaMailSender javaMailSender;
+    @MockitoBean RedisConnectionFactory redisConnectionFactory;
+    @MockitoBean StringRedisTemplate stringRedisTemplate;
+    @MockitoBean JavaMailSender javaMailSender;
 
     // actuator 가 같은 타입의 빈을 하나 더 등록한다(controllerEndpointHandlerMapping).
     @Autowired @Qualifier("requestMappingHandlerMapping")
@@ -176,8 +165,7 @@ class EndpointAuthorizationCoverageTest {
     private boolean isPublic(String method, String path) {
         MockHttpServletRequest request = new MockHttpServletRequest(method, path);
         request.setServletPath(path);
-        AuthorizationDecision decision =
-                authorizationManager().check(EndpointAuthorizationCoverageTest::anonymous, request);
+        var decision = authorizationManager().authorize(EndpointAuthorizationCoverageTest::anonymous, request);
         return decision == null || decision.isGranted();
     }
 

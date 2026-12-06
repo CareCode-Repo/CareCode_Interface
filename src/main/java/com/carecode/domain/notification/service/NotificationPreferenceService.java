@@ -11,7 +11,7 @@ import com.carecode.domain.notification.entity.NotificationPreference;
 import com.carecode.domain.notification.entity.Notification;
 import com.carecode.domain.notification.repository.NotificationPreferenceRepository;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -34,7 +34,7 @@ public class NotificationPreferenceService {
 
     private final NotificationPreferenceRepository preferenceRepository;
     private final PushDeviceRepository pushDeviceRepository;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
 
     // 사용자별 알림 설정 목록 조회
     @LogExecutionTime
@@ -42,7 +42,7 @@ public class NotificationPreferenceService {
         log.info("사용자별 알림 설정 조회: 사용자ID={}", userId);
         
         try {
-            User user = userRepository.findByUserId(userId)
+            User user = userStore.findByUserId(userId)
                     .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
             
             List<NotificationPreference> preferences = preferenceRepository.findByUserOrderByNotificationType(user);
@@ -65,7 +65,7 @@ public class NotificationPreferenceService {
         log.info("알림 타입별 설정 조회: 사용자ID={}, 타입={}", userId, notificationType);
         
         try {
-            User user = userRepository.findByUserId(userId)
+            User user = userStore.findByUserId(userId)
                     .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
             
             Optional<NotificationPreference> preference = preferenceRepository.findByUserAndNotificationType(user, notificationType);
@@ -87,7 +87,7 @@ public class NotificationPreferenceService {
         log.info("알림 설정 저장: 사용자ID={}, 타입={}", userId, preferenceDto.getNotificationType());
         
         try {
-            User user = userRepository.findByUserId(userId)
+            User user = userStore.findByUserId(userId)
                     .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
             
             NotificationPreference preference = preferenceRepository
@@ -114,7 +114,7 @@ public class NotificationPreferenceService {
         log.info("채널별 설정 업데이트: 사용자ID={}, 타입={}, 채널={}, 활성화={}", userId, notificationType, channel, enabled);
         
         try {
-            User user = userRepository.findByUserId(userId)
+            User user = userStore.findByUserId(userId)
                     .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
             
             NotificationPreference preference = preferenceRepository
@@ -146,7 +146,7 @@ public class NotificationPreferenceService {
         log.info("모든 알림 설정 비활성화: 사용자ID={}", userId);
         
         try {
-            User user = userRepository.findByUserId(userId)
+            User user = userStore.findByUserId(userId)
                     .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
             
             Map<Notification.NotificationType, NotificationPreference> stored =
@@ -179,7 +179,7 @@ public class NotificationPreferenceService {
         log.info("알림 설정 기본값으로 초기화: 사용자ID={}", userId);
         
         try {
-            User user = userRepository.findByUserId(userId)
+            User user = userStore.findByUserId(userId)
                     .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
             
             // 기존 설정 삭제
@@ -297,7 +297,7 @@ public class NotificationPreferenceService {
     // 푸시 알림 토큰 등록
     @Transactional
     public void registerPushToken(String userId, NotificationRegisterPushTokenRequest request) {
-        User user = userRepository.findByUserId(userId)
+        User user = userStore.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
 
         // 기존 설정이 있는지 확인
@@ -358,7 +358,7 @@ public class NotificationPreferenceService {
     // 알림 설정 수정
     @Transactional
     public void updateSettings(String userId, NotificationUpdateSettingsRequest request) {
-        User user = userRepository.findByUserId(userId)
+        User user = userStore.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
 
         // 각 알림 타입별로 설정 업데이트

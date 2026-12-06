@@ -1,11 +1,11 @@
 package com.carecode.domain.user.controller;
 
+import com.carecode.core.security.audit.SecurityAuditLogger;
 import com.carecode.core.annotation.LogExecutionTime;
 import com.carecode.core.annotation.RateLimit;
 import com.carecode.core.web.BaseController;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.core.security.RefreshTokenCookieFactory;
-import com.carecode.core.exception.UserNotFoundException;
 import com.carecode.domain.user.dto.request.LoginRequestDto;
 import com.carecode.domain.user.dto.request.RefreshTokenRequest;
 import com.carecode.domain.user.dto.request.SignUpRequest;
@@ -48,9 +48,7 @@ public class AuthController extends BaseController {
     private final RefreshTokenStore refreshTokenStore;
     private final CurrentUserFacade currentUserFacade;
     private final RefreshTokenCookieFactory refreshTokenCookieFactory;
-
-    // ====================
-    // 일반 로그인 ====================
+    private final SecurityAuditLogger auditLogger;
 
     // 일반 로그인
     @PostMapping("/login")
@@ -65,7 +63,11 @@ public class AuthController extends BaseController {
                 || userEntity.getPassword() == null
                 || !passwordEncoder.matches(request.getPassword(), userEntity.getPassword())
                 || !Boolean.TRUE.equals(userEntity.getIsActive())) {
-            log.warn("로그인 실패 - 이메일={}", request.getEmail());
+            // 계정 존재 여부는 감사 기록에만 남긴다(응답은 같다). 없는 계정에 대한 시도가 몰리면 주소 수집,
+            // 있는 계정에 몰리면 비밀번호 대입이다.
+            auditLogger.record(SecurityAuditLogger.Event.LOGIN_FAILURE, java.util.Map.of(
+                    "account_exists", userEntity != null,
+                    "target", userEntity != null ? userEntity.getId() : "none"));
             return ResponseEntity.status(401).body(TokenDto.builder()
                     .success(false)
                     .message("이메일 또는 비밀번호가 올바르지 않습니다.")
@@ -77,6 +79,7 @@ public class AuthController extends BaseController {
         userEntity.setUpdatedAt(LocalDateTime.now());
         userService.saveUser(userEntity);
 
+        auditLogger.record(SecurityAuditLogger.Event.LOGIN_SUCCESS, java.util.Map.of("target", userEntity.getId()));
         return withRefreshCookie(authService.issueTokenForUser(userEntity, "로그인 성공!"));
     }
 
@@ -103,9 +106,6 @@ public class AuthController extends BaseController {
                 .header(HttpHeaders.SET_COOKIE, refreshTokenCookieFactory.create(tokenDto.getRefreshToken()).toString())
                 .body(tokenDto);
     }
-
-    // ====================
-    // 토큰 관리 ====================
 
     // 토큰 갱신
     @PostMapping("/refresh")
@@ -135,11 +135,21 @@ public class AuthController extends BaseController {
         String email = jwtService.getEmailFromToken(refreshToken);
 
         if (!refreshTokenStore.isRegistered(refreshToken, userId)) {
+            // 폐기된 토큰의 재사용. 로그아웃 뒤 남은 토큰이거나, 탈취된 토큰일 수 있다.
+            auditLogger.record(SecurityAuditLogger.Event.REFRESH_REJECTED, java.util.Map.of("reason", "revoked", "target", String.valueOf(userId)));
             return unauthorizedRefresh("세션이 만료되었거나 로그아웃된 Refresh Token입니다.");
         }
 
         // 사용자 존재 확인
         UserDto user = userService.getUserById(userId);
+
+        // 정지된 계정은 갱신해 주지 않는다. 로그인은 막으면서 여기만 열려 있어,
+        // 정지 전에 받은 리프레시 토큰으로 30일씩 계속 연장할 수 있었다.
+        if (Boolean.FALSE.equals(user.getIsActive())) {
+            refreshTokenStore.removeAllForUser(userId);
+            auditLogger.record(SecurityAuditLogger.Event.REFRESH_REJECTED, java.util.Map.of("reason", "inactive", "target", String.valueOf(userId)));
+            return unauthorizedRefresh("비활성화된 계정입니다.");
+        }
 
         // 새로운 Access Token 생성
         String newAccessToken = jwtService.generateAccessToken(userId, email, user.getRole(), user.getName());
@@ -184,19 +194,6 @@ public class AuthController extends BaseController {
                 .body(ApiSuccess.of("로그아웃되었습니다."));
     }
 
-    // ====================
-    // 이메일 인증 ====================
-
-    // 이메일 인증 토큰 검증
-    @GetMapping("/verify")
-    @LogExecutionTime
-    @Operation(summary = "이메일 인증", description = "이메일 인증 토큰을 검증")
-    public ResponseEntity<ApiSuccess> verifyEmail(@RequestParam String token) {
-        boolean ok = emailVerificationService.verifyEmail(token);
-        String message = ok ? "이메일 인증이 완료되었습니다." : "유효하지 않거나 만료된 토큰입니다.";
-        return ResponseEntity.ok(ApiSuccess.of(message));
-    }
-
     // 인증 코드 발송
     // 메일 발송은 비용이 들고 수신자에게는 스팸이 된다. 서비스 계층의 주소별 쿨다운(60초)과 별개로,
     // 주소만 바꿔가며 대량 발송하는 것을 막기 위해 호출자 단위 상한을 둔다.
@@ -216,10 +213,28 @@ public class AuthController extends BaseController {
     @LogExecutionTime
     @RateLimit(requests = 10, windowSeconds = 600, message = "인증 시도가 너무 많습니다. 잠시 후 다시 시도해주세요.")
     @Operation(summary = "이메일 인증 코드 검증", description = "발송된 인증 코드를 검증")
-    public ResponseEntity<ApiSuccess> verifyCode(@RequestParam String email, @RequestParam String code) {
+    public ResponseEntity<VerifyCodeResponse> verifyCode(@RequestParam String email, @RequestParam String code) {
         boolean ok = emailVerificationService.verifyCode(email, code);
-        String message = ok ? "인증 코드가 확인되었습니다." : "유효하지 않거나 만료된 코드입니다.";
-        return ResponseEntity.ok(ApiSuccess.of(message));
+        if (ok) {
+            // 로그인한 본인이 자기 주소를 인증했을 때만 계정에 기록한다. 비로그인 검증은 가입용 표시만
+            // 남긴다 — 남이 선점한 계정을 주소 주인이 대신 인증해 주는 일이 없어야 한다.
+            currentUserFacade.findCurrentUser()
+                    .filter(user -> user.getEmail() != null && user.getEmail().equalsIgnoreCase(email.trim()))
+                    .filter(user -> !Boolean.TRUE.equals(user.getEmailVerified()))
+                    .ifPresent(user -> {
+                        user.setEmailVerified(true);
+                        userService.saveUser(user);
+                    });
+        }
+        // 가입 토큰은 코드를 맞힌 이 클라이언트에게만 준다. 가입 요청(verificationToken)으로 돌려받아야 인증된 주소가 된다.
+        return ResponseEntity.ok(new VerifyCodeResponse(new java.util.Date(),
+                ok ? "인증 코드가 확인되었습니다." : "유효하지 않거나 만료된 코드입니다.",
+                ok,
+                ok ? emailVerificationService.issueSignupToken(email) : null));
     }
 
+
+    /** 인증번호 검증 결과. timestamp·message 는 예전 ApiSuccess 응답과 같다. */
+    public record VerifyCodeResponse(java.util.Date timestamp, String message, boolean verified, String verificationToken) {
+    }
 }

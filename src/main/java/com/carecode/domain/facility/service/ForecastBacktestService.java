@@ -4,8 +4,8 @@ import com.carecode.domain.facility.entity.FacilityCapacitySnapshot;
 import com.carecode.domain.facility.entity.ForecastAccuracy;
 import com.carecode.domain.facility.repository.FacilityCapacitySnapshotRepository;
 import com.carecode.domain.facility.repository.ForecastAccuracyRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -205,7 +205,7 @@ public class ForecastBacktestService {
     private String toJson(List<Bucket> buckets) {
         try {
             return objectMapper.writeValueAsString(buckets);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // 구조가 고정된 값이라 실패할 이유가 없지만, 실패하면 측정 자체를 버리는 편이 낫다.
             throw new IllegalStateException("정확도 구간 직렬화 실패", e);
         }

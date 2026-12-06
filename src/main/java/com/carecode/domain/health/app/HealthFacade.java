@@ -1,7 +1,6 @@
 package com.carecode.domain.health.app;
 
 import com.carecode.domain.health.dto.request.HealthCreateHealthRecordRequest;
-import com.carecode.domain.health.dto.request.HealthRecordAttachmentRequest;
 import com.carecode.domain.health.dto.request.HealthUpdateHealthRecordRequest;
 import com.carecode.domain.health.dto.response.HealthRecommendationResponse;
 import com.carecode.domain.health.dto.response.HealthRecordResponse;
@@ -10,17 +9,18 @@ import com.carecode.domain.health.dto.response.HealthStatsResponse;
 import com.carecode.domain.health.dto.response.HealthAlertResponse;
 import com.carecode.domain.health.dto.response.HospitalInfoResponse;
 import com.carecode.domain.health.dto.response.HospitalReviewResponse;
-import com.carecode.core.exception.HospitalNotFoundException;
-import com.carecode.core.exception.HospitalReviewNotFoundException;
-import com.carecode.core.exception.HospitalReviewAccessDeniedException;
+import com.carecode.domain.health.exception.HospitalNotFoundException;
+import com.carecode.domain.health.exception.HospitalReviewNotFoundException;
+import com.carecode.domain.health.exception.HospitalReviewAccessDeniedException;
 import com.carecode.domain.health.service.HealthInsightService;
+import com.carecode.domain.health.service.HealthRecordAttachmentService;
 import com.carecode.domain.health.service.HealthService;
 import com.carecode.domain.health.entity.Hospital;
 import com.carecode.domain.health.entity.HospitalLike;
 import com.carecode.domain.health.entity.HospitalReview;
 import com.carecode.domain.health.repository.HospitalRepository;
 import com.carecode.domain.health.repository.HospitalLikeRepository;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import com.carecode.domain.health.repository.HospitalReviewRepository;
 import lombok.RequiredArgsConstructor;
 import com.carecode.domain.health.mapper.HospitalMapper;
@@ -39,6 +39,7 @@ import java.util.Map;
 public class HealthFacade {
 
     private final HealthService healthService;
+    private final HealthRecordAttachmentService attachmentService;
     private final HealthInsightService healthInsightService;
     private final HospitalRepository hospitalRepository;
     private final com.carecode.core.ops.sync.SyncFreshnessService syncFreshnessService;
@@ -46,9 +47,8 @@ public class HealthFacade {
     private final HospitalReviewRepository hospitalReviewRepository;
     private final HospitalMapper hospitalMapper;
     private final HospitalReviewMapper hospitalReviewMapper;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
 
-    // ==================== 건강 기록 관리 ====================
     // 트랜잭션은 Service 계층에서 관리하므로 Facade에서는 제거
     public HealthRecordResponse createHealthRecord(HealthCreateHealthRecordRequest request, Long actorUserId) {
         return healthService.createHealthRecord(request, actorUserId);
@@ -86,23 +86,20 @@ public class HealthFacade {
         return healthService.getHealthRecordsByType(childId, recordType, actorUserId);
     }
 
-    public HealthRecordAttachmentResponse addAttachment(Long recordId, HealthRecordAttachmentRequest request, Long actorUserId) {
-        return healthService.addAttachment(recordId, request, actorUserId);
-    }
-
     public List<HealthRecordAttachmentResponse> getAttachments(Long recordId, Long actorUserId) {
         return healthService.getAttachments(recordId, actorUserId);
     }
 
-    public void deleteAttachment(Long attachmentId, Long actorUserId) {
-        healthService.deleteAttachment(attachmentId, actorUserId);
+    /** 행과 저장된 파일을 함께 지운다. 예전에는 비활성 표시만 해서 파일이 남고 다운로드도 계속 됐다. */
+    @Transactional
+    public void deleteAttachment(Long attachmentId) {
+        attachmentService.delete(attachmentId);
     }
 
     public HealthRecommendationResponse getIntegratedRecommendations(String userId, Long actorUserId) {
         return healthInsightService.getIntegratedRecommendations(userId, actorUserId);
     }
 
-    // ==================== 병원 관리 ====================
     // 병원 관련 작업은 Facade에서 직접 처리하므로 트랜잭션 필요 하지만
     public List<HospitalInfoResponse> getAllHospitals(int page, int size) {
         // 테이블 전체를 메모리로 올리지 않도록 항상 페이지 단위로 읽는다.
@@ -133,7 +130,7 @@ public class HealthFacade {
         // 그 결과 중복 확인·해제·찜 여부가 전부 어긋났다. 연관 자체를 채운다.
         HospitalLike like = HospitalLike.builder()
                 .hospital(hospital)
-                .user(userRepository.getReferenceById(userId))
+                .user(userStore.getReferenceById(userId))
                 .createdAt(java.time.LocalDateTime.now())
                 .build();
         hospitalLikeRepository.save(like);
@@ -220,8 +217,6 @@ public class HealthFacade {
                 .toList();
     }
 
-    // ====================
-    // 병원 리뷰 관리 ====================
     public List<HospitalReviewResponse> getHospitalReviews(Long hospitalId) {
         return hospitalReviewRepository.findByHospitalId(hospitalId).stream()
                 .map(hospitalReviewMapper::toResponse)
@@ -236,7 +231,7 @@ public class HealthFacade {
         // 찜과 같은 이유로 user 연관을 채운다 (userId 는 읽기 전용 그림자다)
         HospitalReview review = HospitalReview.builder()
                 .hospital(hospital)
-                .user(userRepository.getReferenceById(userId))
+                .user(userStore.getReferenceById(userId))
                 .rating(rating)
                 .content(content)
                 .build();
@@ -272,9 +267,6 @@ public class HealthFacade {
         
         hospitalReviewRepository.delete(review);
     }
-
-    // ====================
-    // Helper Methods ====================
 
     // 매핑은 HospitalMapper/HospitalReviewMapper에 위임
 

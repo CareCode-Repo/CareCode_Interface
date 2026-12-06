@@ -3,11 +3,11 @@ package com.carecode.domain.admin.service;
 import com.carecode.domain.admin.dto.response.AdminDashboardResponse;
 import com.carecode.domain.admin.dto.response.AdminDashboardResponse.RecentActivity;
 import com.carecode.domain.health.entity.Hospital;
-import com.carecode.domain.health.repository.HospitalRepository;
+import com.carecode.domain.health.app.HospitalStore;
 import com.carecode.domain.policy.entity.Policy;
-import com.carecode.domain.policy.repository.PolicyRepository;
+import com.carecode.domain.policy.app.PolicyStore;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,17 +38,17 @@ public class AdminDashboardService {
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("yyyy-MM");
 
-    private final UserRepository userRepository;
-    private final HospitalRepository hospitalRepository;
-    private final PolicyRepository policyRepository;
+    private final UserStore userStore;
+    private final HospitalStore hospitalStore;
+    private final PolicyStore policyStore;
 
     public AdminDashboardResponse summary() {
         Map<String, Long> userTrend = userTrend();
 
         return new AdminDashboardResponse(
-                userRepository.count(),
-                hospitalRepository.count(),
-                policyRepository.count(),
+                userStore.count(),
+                hospitalStore.count(),
+                policyStore.count(),
                 recentActivities(),
                 new ArrayList<>(userTrend.keySet()),
                 new ArrayList<>(userTrend.values()));
@@ -57,13 +57,13 @@ public class AdminDashboardService {
     private List<RecentActivity> recentActivities() {
         List<RecentActivity> activities = new ArrayList<>();
 
-        for (User user : userRepository.findTop2ByDeletedAtIsNullOrderByCreatedAtDesc()) {
+        for (User user : userStore.findTop2ByDeletedAtIsNullOrderByCreatedAtDesc()) {
             activities.add(new RecentActivity("user", "신규 사용자 가입: " + user.getName(), format(user.getCreatedAt())));
         }
-        for (Hospital hospital : hospitalRepository.findTop2ByOrderByCreatedAtDesc()) {
+        for (Hospital hospital : hospitalStore.findTop2ByOrderByCreatedAtDesc()) {
             activities.add(new RecentActivity("hospital", "병원 등록: " + hospital.getName(), format(hospital.getCreatedAt())));
         }
-        for (Policy policy : policyRepository.findTop1ByOrderByCreatedAtDesc()) {
+        for (Policy policy : policyStore.findTop1ByOrderByCreatedAtDesc()) {
             activities.add(new RecentActivity("policy", "정책 등록: " + policy.getTitle(), format(policy.getCreatedAt())));
         }
 
@@ -79,7 +79,7 @@ public class AdminDashboardService {
         LocalDateTime sixMonthsAgo = now.minusMonths(5).withDayOfMonth(1).atStartOfDay();
 
         Map<String, Long> lookup = new HashMap<>();
-        for (Object[] row : userRepository.countUsersGroupedByMonthSince(sixMonthsAgo)) {
+        for (Object[] row : userStore.countUsersGroupedByMonthSince(sixMonthsAgo)) {
             String key = String.format("%d-%02d", ((Number) row[0]).intValue(), ((Number) row[1]).intValue());
             lookup.put(key, ((Number) row[2]).longValue());
         }

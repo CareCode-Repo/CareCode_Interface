@@ -16,7 +16,7 @@ import com.carecode.domain.community.repository.PostRepository;
 import com.carecode.domain.community.repository.ReportRepository;
 import com.carecode.domain.community.repository.UserBlockRepository;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,15 +38,13 @@ public class ModerationService {
     private final UserBlockRepository userBlockRepository;
     private final PostRepository postRepository;
     private final CommentRepository commentRepository;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
     private final CurrentUserFacade currentUserFacade;
 
     /** 이 횟수 이상 신고되면 관리자 확인 전까지 자동으로 숨긴다. */
     @Value("${app.community.auto-hide-report-threshold:5}")
     private long autoHideThreshold;
 
-    // ====================
-    // 신고 ====================
     @Transactional
     public ReportResponse report(ReportCreateRequest request) {
         User reporter = currentUserFacade.requireCurrentUser();
@@ -100,8 +98,6 @@ public class ModerationService {
         return ReportResponse.from(reportRepository.save(report));
     }
 
-    // ====================
-    // 차단 ====================
     @Transactional
     public void blockUser(Long targetUserId) {
         User blocker = currentUserFacade.requireCurrentUser();
@@ -112,7 +108,7 @@ public class ModerationService {
             return;
         }
 
-        User blocked = userRepository.findById(targetUserId)
+        User blocked = userStore.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + targetUserId));
 
         userBlockRepository.save(UserBlock.builder().blocker(blocker).blocked(blocked).build());
@@ -131,8 +127,6 @@ public class ModerationService {
         return userBlockRepository.findBlockedUserIds(blocker.getId());
     }
 
-    // ====================
-    // 내부 ====================
     private void applyAutoHideIfNeeded(Report.TargetType targetType, Long targetId) {
         long reportCount = reportRepository.countActiveReports(targetType, targetId);
         if (reportCount >= autoHideThreshold) {

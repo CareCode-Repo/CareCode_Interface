@@ -24,7 +24,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -39,9 +39,9 @@ import static org.mockito.Mockito.when;
 @SpringBootTest(
         classes = CareCodeApplication.class,
         properties = {
-                "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration",
+                "spring.autoconfigure.exclude=org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration,"
+                        + "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration,"
+                        + "org.springframework.boot.mail.autoconfigure.MailSenderAutoConfiguration",
                 "spring.cache.type=none",
                 "spring.datasource.url=jdbc:h2:mem:sample;MODE=MySQL;DB_CLOSE_DELAY=-1",
                 "spring.datasource.driver-class-name=org.h2.Driver",
@@ -64,15 +64,15 @@ import static org.mockito.Mockito.when;
 @DisplayName("샘플 데이터 기반 신규 기능 시나리오")
 class SampleDataScenarioTest {
 
-    @MockBean
+    @MockitoBean
     private RedisConnectionFactory redisConnectionFactory;
-    @MockBean
+    @MockitoBean
     private StringRedisTemplate stringRedisTemplate;
-    @MockBean
+    @MockitoBean
     private JavaMailSender javaMailSender;
 
     /** 인증 컨텍스트 없이 서비스 계층만 검증한다. */
-    @MockBean
+    @MockitoBean
     private CurrentUserFacade currentUserFacade;
 
     @Autowired

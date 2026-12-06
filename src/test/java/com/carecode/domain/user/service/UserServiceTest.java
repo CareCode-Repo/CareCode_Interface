@@ -1,7 +1,7 @@
 package com.carecode.domain.user.service;
 
-import com.carecode.core.analytics.EventLogger;
-import com.carecode.core.exception.UserNotFoundException;
+import com.carecode.domain.analytics.service.EventLogger;
+import com.carecode.domain.user.exception.UserNotFoundException;
 import com.carecode.domain.user.dto.request.PasswordChangeRequestDto;
 import com.carecode.domain.user.dto.response.UserDto;
 import com.carecode.domain.user.dto.response.UserStatsResponse;
@@ -22,45 +22,25 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * UserService 단위 테스트.
+ * UserService 단위 테스트 — 인증·계정 상태·역할 로직을 다룬다(#82, #83).
  *
- * <p>이 클래스는 인증·계정 상태·역할이 모인 곳인데 라인 커버리지가 0.7% 였다.
- * 그 사이에 여기서 P0 가 세 번 나왔다.
- * <ul>
- *   <li>#82 이메일 가입이 요청의 role 을 그대로 저장 → 누구나 ADMIN</li>
- *   <li>#83 updateUserRole 이 로그인만 하면 호출 가능한 경로에 노출</li>
- *   <li>카카오 가입 완료가 요청의 role 을 그대로 저장 → 누구나 ADMIN
- *       (JWT 필터가 이 경로를 건너뛰어 흐름 자체가 막혀 있던 덕에 드러나지 않았다)</li>
- * </ul>
- *
- * <p>가입 시 서버가 정하는 값은 {@link UserServiceSignUpTest} 에 있다. 여기서는 나머지를 다룬다.
- * {@code @PreAuthorize} 는 스프링 프록시가 적용하므로 단위 테스트 범위 밖이다 —
- * 그 계약은 접근제어 통합 테스트가 맡는다.
+ * <p>가입 시 서버가 정하는 값은 {@link UserServiceSignUpTest} 에 있다.
+ * {@code @PreAuthorize} 는 스프링 프록시가 적용하므로 접근제어 통합 테스트가 맡는다.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -69,8 +49,8 @@ class UserServiceTest {
 
     @Mock private UserRepository userRepository;
     @Mock private PasswordEncoder passwordEncoder;
-    @Mock private RestTemplate restTemplate;
     @Mock private EventLogger eventLogger;
+    @Mock private EmailVerificationService emailVerificationService;
 
     @InjectMocks private UserService userService;
 
@@ -521,51 +501,4 @@ class UserServiceTest {
     }
 
     // =====================================================================
-
-    @Nested
-    @DisplayName("카카오 사용자 정보 조회")
-    class KakaoUserInfo {
-
-        @SuppressWarnings("unchecked")
-        private void kakaoReturns(Map<String, Object> body) {
-            when(restTemplate.exchange(eq("https://kapi.kakao.com/v2/user/me"), eq(HttpMethod.GET),
-                    any(HttpEntity.class), any(ParameterizedTypeReference.class)))
-                    .thenReturn(ResponseEntity.ok(body));
-        }
-
-        @Test
-        @DisplayName("id 와 프로필을 뽑아낸다")
-        void extractsProfile() {
-            kakaoReturns(Map.of(
-                    "id", 12345L,
-                    "kakao_account", Map.of("profile", Map.of(
-                            "nickname", "맘편한", "profile_image_url", "https://k.kakao.com/p.png"))));
-
-            Map<String, Object> info = userService.getKakaoUserInfo("kakao-access-token");
-
-            assertThat(info).containsEntry("id", 12345L)
-                    .containsEntry("nickname", "맘편한")
-                    .containsEntry("profileImageUrl", "https://k.kakao.com/p.png");
-        }
-
-        @Test
-        @DisplayName("id 가 없으면 실패한다")
-        void requiresId() {
-            kakaoReturns(Map.of("kakao_account", Map.of()));
-
-            assertThatThrownBy(() -> userService.getKakaoUserInfo("t")).isInstanceOf(RuntimeException.class);
-        }
-
-        @Test
-        @DisplayName("카카오가 401 을 주면 토큰 문제로 알린다")
-        void unauthorizedToken() {
-            when(restTemplate.exchange(anyString(), eq(HttpMethod.GET), any(HttpEntity.class),
-                    any(ParameterizedTypeReference.class)))
-                    .thenThrow(new HttpClientErrorException(HttpStatus.UNAUTHORIZED));
-
-            assertThatThrownBy(() -> userService.getKakaoUserInfo("expired"))
-                    .isInstanceOf(RuntimeException.class)
-                    .hasMessageContaining("유효하지 않습니다");
-        }
-    }
 }

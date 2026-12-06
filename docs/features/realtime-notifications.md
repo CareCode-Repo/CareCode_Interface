@@ -49,13 +49,16 @@
 
 | 항목 | 내용 |
 |------|------|
-| 지표 | `carecode.notification.stream.connections` — 열린 연결 수 (`/actuator/prometheus`) |
+| 지표 | `carecode.notification.stream.connections` — 열린 연결 수 (`/actuator/prometheus`, ADMIN 토큰 필요) |
 | 프록시 | 응답에 `X-Accel-Buffering: no`. Nginx 를 앞에 두면 `proxy_read_timeout` 을 heartbeat(25초)보다 길게 |
 | 설정 | `app.notification.stream.timeout-millis`(30분), `heartbeat-millis`(25초), `max-connections-per-user`(5) |
 | 보안 | 연결 종료 시 컨테이너의 ASYNC 디스패치는 인가를 다시 하지 않는다 (원 요청에서 이미 통과) |
 
-## 한계
+## 여러 인스턴스
 
-연결을 인스턴스 메모리에 둔다. 지금 운영은 단일 인스턴스라 충분하다.
-**여러 대로 늘리면** 알림이 저장된 인스턴스와 사용자가 연결된 인스턴스가 다를 수 있으므로,
-`NotificationCreatedEvent` 를 Redis pub/sub 로 모든 인스턴스에 퍼뜨려야 한다.
+연결은 인스턴스 메모리에 둔다. 알림이 저장된 인스턴스와 사용자가 연결된 인스턴스가 다를 수 있으므로,
+`app.notification.stream.fanout=redis` 이면(운영 기본) 커밋된 알림을 Redis 채널 `notifications:created` 에
+올리고 모든 인스턴스가 받아 자기 연결로만 보낸다 (`NotificationFanout`).
+
+- 채널에 올리지 못하면 그 알림은 이 인스턴스 연결로만 보낸다. 다른 인스턴스에 붙은 사용자는 재연결 때 목록에서 받는다.
+- pub/sub 는 전달을 보장하지 않는다. 실시간 채널은 "빨리 보여 주기" 용이고, 알림의 원본은 DB 목록이다.

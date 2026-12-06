@@ -3,8 +3,8 @@
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
     
     <!-- 프로파일별 설정 -->
-    <springProfile name="dev,local">
-        <!-- 개발 환경: 콘솔 출력 (일반 텍스트) -->
+    <!-- prod·docker 가 아닌 모든 프로파일(dev, local, test, 프로파일 없음)은 일반 텍스트 콘솔. -->
+    <springProfile name="!(prod | docker)">
         <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
             <encoder>
                 <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
@@ -18,7 +18,8 @@
     </springProfile>
     
     <springProfile name="prod,docker">
-        <!-- 프로덕션 환경: JSON 형식 로깅 -->
+        <!-- 운영: JSON 한 줄 로그를 stdout 으로. 수집은 docker logs(드라이버)가 맡는다.
+             예전 FILE 어펜더는 비루트 사용자가 쓸 수 없는 /var/log/carecode 를 가리켰다. -->
         <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
             <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
                 <providers>
@@ -29,6 +30,8 @@
                     <logLevel/>
                     <message/>
                     <mdc/>
+                    <!-- StructuredArguments(kv·entries)를 JSON 필드로 펼친다. 보안 감사 로그(SECURITY_AUDIT)가 쓴다. -->
+                    <arguments/>
                     <stackTrace>
                         <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
                             <maxDepth>50</maxDepth>
@@ -48,50 +51,9 @@
             </encoder>
         </appender>
         
-        <!-- 파일 로깅 (프로덕션) -->
-        <!-- Logback 의 기본값 문법은 ${VAR:-기본값} 이다. ${VAR:기본값} 은 Spring 문법이라
-             LOG_FILE 이 없으면 "..._IS_UNDEFINED" 경로가 되어 기동 자체가 실패한다. -->
-        <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-            <file>${LOG_FILE:-/var/log/carecode/application.log}</file>
-            <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
-                <providers>
-                    <timestamp>
-                        <timeZone>Asia/Seoul</timeZone>
-                    </timestamp>
-                    <version/>
-                    <logLevel/>
-                    <message/>
-                    <mdc/>
-                    <stackTrace>
-                        <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
-                            <maxDepth>50</maxDepth>
-                            <rootCauseFirst>true</rootCauseFirst>
-                        </throwableConverter>
-                    </stackTrace>
-                    <pattern>
-                        <pattern>
-                            {
-                                "service": "carecode",
-                                "thread": "%thread",
-                                "logger": "%logger{36}"
-                            }
-                        </pattern>
-                    </pattern>
-                </providers>
-            </encoder>
-            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-                <fileNamePattern>${LOG_FILE:-/var/log/carecode/application.log}.%d{yyyy-MM-dd}.%i.gz</fileNamePattern>
-                <timeBasedFileNamingAndTriggeringPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">
-                    <maxFileSize>100MB</maxFileSize>
-                </timeBasedFileNamingAndTriggeringPolicy>
-                <maxHistory>30</maxHistory>
-                <totalSizeCap>3GB</totalSizeCap>
-            </rollingPolicy>
-        </appender>
         
         <root level="INFO">
             <appender-ref ref="CONSOLE"/>
-            <appender-ref ref="FILE"/>
         </root>
     </springProfile>
     
@@ -99,6 +61,8 @@
     <logger name="com.carecode" level="INFO"/>
     <logger name="org.springframework" level="WARN"/>
     <logger name="org.hibernate" level="WARN"/>
+    <!-- hibernate.session.events.log.LOG_QUERIES_SLOWER_THAN_MS 를 넘긴 쿼리. 위의 WARN 에 묻히지 않게 따로 연다. -->
+    <logger name="org.hibernate.SQL_SLOW" level="INFO"/>
     <logger name="org.springframework.security" level="WARN"/>
     
     <!-- 개발 환경에서만 상세 로깅 -->
@@ -106,7 +70,6 @@
         <logger name="com.carecode" level="DEBUG"/>
         <logger name="org.springframework.web" level="DEBUG"/>
         <logger name="org.hibernate.SQL" level="DEBUG"/>
-        <logger name="org.hibernate.type.descriptor.sql.BasicBinder" level="TRACE"/>
     </springProfile>
 </configuration>
 

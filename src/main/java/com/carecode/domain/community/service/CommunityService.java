@@ -1,10 +1,9 @@
 package com.carecode.domain.community.service;
 
-import com.carecode.core.exception.BusinessException;
-import com.carecode.core.exception.ErrorCode;
+import com.carecode.core.counter.ViewCountBuffer;
 import com.carecode.core.exception.CareServiceException;
-import com.carecode.core.exception.CommentAccessDeniedException;
-import com.carecode.core.exception.PostAccessDeniedException;
+import com.carecode.domain.community.exception.CommentAccessDeniedException;
+import com.carecode.domain.community.exception.PostAccessDeniedException;
 import com.carecode.core.exception.ResourceNotFoundException;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.domain.community.dto.request.CommunityCreatePostRequest;
@@ -30,7 +29,7 @@ import com.carecode.domain.community.entity.PostLike;
 import com.carecode.domain.community.entity.Bookmark;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.entity.UserRole;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -41,8 +40,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -56,9 +53,10 @@ import org.springframework.data.domain.Sort;
 public class CommunityService {
     
     private final PostRepository postRepository;
+    private final ViewCountBuffer viewCountBuffer;
     private final CommentRepository commentRepository;
     private final TagRepository tagRepository;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
     private final PostLikeRepository postLikeRepository;
     private final BookmarkRepository bookmarkRepository;
     private final CommunityMapper communityMapper;
@@ -105,22 +103,25 @@ public class CommunityService {
      *
      * <p>숨김 처리된 글은 ID 를 알아도 열리지 않아야 한다. 목록에서만 감추고 상세를 열어두면
      * 링크가 이미 퍼진 글에 대해서는 숨김이 아무 효과가 없다.
-     * (increment 쿼리 자체가 isActive 조건을 갖고 있어 숨김 글은 조회수도 오르지 않는다.)
+     * 숨김 글은 여기서 404 가 되므로 조회수도 오르지 않는다.
      */
     public CommunityPostDetailResponse getPostById(Long postId) {
         log.info("게시글 상세 조회 - 게시글 ID: {}", postId);
 
-        // 조회수는 DB 에서 원자적으로 증가시킨다 (동시 조회 시 증가분 유실 방지).
-        int updated = postRepository.incrementViewCount(postId);
-        if (updated == 0) {
-            throw new ResourceNotFoundException("게시글을 찾을 수 없습니다. ID: " + postId);
-        }
-
         Post post = postRepository.findActiveById(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("게시글을 찾을 수 없습니다. ID: " + postId));
 
-        CommunityPostDetailResponse response = communityMapper.toPostDetailResponse(post);
+        // 조회수는 Redis 에 모았다가 1분마다 DB 에 더한다. Redis 를 못 쓰면 DB 에 바로 더한다.
+        java.util.OptionalLong pending = viewCountBuffer.increment(PostViewCountSink.TYPE, postId);
+        if (pending.isEmpty()) {
+            postRepository.addViewCount(postId, 1);
+        }
+
+        CommunityPostDetailResponse response = communityMapper.toPostDetailResponse(post, commentRepository.findActiveTreeByPostId(post.getId()));
         if (response != null) {
+            // 아직 DB 에 반영되지 않은 조회(이번 조회 포함)를 더해 보여 준다.
+            long base = response.getViewCount() == null ? 0 : response.getViewCount();
+            response.setViewCount((int) (base + pending.orElse(1)));
             applyViewerState(List.of(post), List.of(response));
         }
         return response;
@@ -181,9 +182,6 @@ public class CommunityService {
     }
 
     
-    // ==========
-    // 댓글 관련 메서드 ==========
-
     // 게시글의 댓글 목록 조회
     public List<CommunityCommentResponse> getCommentsByPostId(Long postId) {
         log.info("댓글 목록 조회 - 게시글 ID: {}", postId);
@@ -206,41 +204,27 @@ public class CommunityService {
 
     // 댓글 작성
     public CommunityCommentResponse createComment(Long postId, CommunityCreateCommentRequest request) {
-        log.info("댓글 작성 - 게시글 ID: {}, 부모 댓글 ID: {}", postId, request.getParentCommentId());
-        try {
-            Post post = postRepository.findById(postId)
-                    .orElseThrow(() -> new ResourceNotFoundException("게시글을 찾을 수 없습니다. ID: " + postId));
-            
-            // 현재 인증된 사용자 가져오기
-            User author = getCurrentUser();
-            
-            Comment parentComment = null;
-            if (request.getParentCommentId() != null) {
-                parentComment = commentRepository.findById(request.getParentCommentId())
-                        .orElseThrow(() -> new ResourceNotFoundException("부모 댓글을 찾을 수 없습니다. ID: " + request.getParentCommentId()));
-            }
-            
-            Comment comment = Comment.builder()
-                    .post(post)
-                    .content(request.getContent())
-                    .author(author)
-                    .authorName(author.getName())
-                    .parentComment(parentComment)
-                    .build();
-            
-            Comment savedComment = commentRepository.save(comment);
-            
-            // 게시글의 댓글 수 업데이트
-            post.setCommentCount((int) commentRepository.countByPostId(postId));
-            postRepository.save(post);
-            
-            return communityMapper.toCommentResponse(savedComment);
-        } catch (ResourceNotFoundException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("댓글 작성 중 오류 발생: {}", e.getMessage());
-            throw new CareServiceException("댓글을 작성하는 중 오류가 발생했습니다.");
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new ResourceNotFoundException("게시글을 찾을 수 없습니다. ID: " + postId));
+        User author = getCurrentUser();
+
+        Comment parentComment = null;
+        if (request.getParentCommentId() != null) {
+            parentComment = commentRepository.findById(request.getParentCommentId())
+                    .orElseThrow(() -> new ResourceNotFoundException("부모 댓글을 찾을 수 없습니다. ID: " + request.getParentCommentId()));
         }
+
+        Comment savedComment = commentRepository.save(Comment.builder()
+                .post(post)
+                .content(request.getContent())
+                .author(author)
+                .authorName(author.getName())
+                .parentComment(parentComment)
+                .build());
+        CommunityCommentResponse response = communityMapper.toCommentResponse(savedComment);
+
+        postRepository.syncCommentCount(postId);
+        return response;
     }
 
     // 댓글 수정
@@ -265,18 +249,9 @@ public class CommunityService {
 
         Long postId = comment.getPost().getId();
         commentRepository.delete(comment);
-
-        // 게시글의 댓글 수 업데이트
-        Post post = postRepository.findById(postId).orElse(null);
-        if (post != null) {
-            post.setCommentCount((int) commentRepository.countByPostId(postId));
-            postRepository.save(post);
-        }
+        postRepository.syncCommentCount(postId);
     }
     
-    // ==========
-    // 태그 관련 메서드 ==========
-
     // 태그 목록 조회
     public List<CommunityTagResponse> getAllTags() {
         List<Tag> tags = tagRepository.findByIsActiveTrue();
@@ -353,29 +328,9 @@ public class CommunityService {
         }
     }
 
+    /** 정지된 계정은 여기서 거절된다. 예전 자체 구현은 이 확인이 없어 정지된 회원도 글을 쓸 수 있었다. */
     private User getCurrentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        if (authentication == null || !authentication.isAuthenticated() || 
-            "anonymousUser".equals(authentication.getName())) {
-            log.warn("getCurrentUser() - 인증되지 않은 사용자");
-            throw new ResourceNotFoundException("인증된 사용자 정보를 찾을 수 없습니다.");
-        }
-        
-        String userEmail = authentication.getName();
-        log.info("getCurrentUser() - 인증된 사용자 이메일: {}", userEmail);
-        
-        // 이메일 형식 검증
-        if (userEmail == null || !userEmail.contains("@")) {
-            log.error("getCurrentUser() - 유효하지 않은 이메일 형식: {}", userEmail);
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "유효하지 않은 사용자 정보입니다.");
-        }
-
-        return userRepository.findByEmailAndDeletedAtIsNull(userEmail)
-                .orElseThrow(() -> {
-                    log.error("getCurrentUser() - 사용자를 찾을 수 없음: {}", userEmail);
-                    return new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userEmail);
-                });
+        return currentUserFacade.requireCurrentUser();
     }
 
     // 게시글 소유권 검증 (작성자 본인 또는 관리자만 허용)
@@ -513,7 +468,7 @@ public class CommunityService {
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("게시글을 찾을 수 없습니다: " + postId));
 
-        User user = userRepository.findById(userId)
+        User user = userStore.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
 
         // 이미 좋아요를 눌렀는지 확인
@@ -543,7 +498,7 @@ public class CommunityService {
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("게시글을 찾을 수 없습니다: " + postId));
 
-        User user = userRepository.findById(userId)
+        User user = userStore.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
 
         // 이미 북마크했는지 확인
@@ -587,7 +542,7 @@ public class CommunityService {
     // 사용자가 좋아요한 게시글 목록 조회
     @Transactional(readOnly = true)
     public List<CommunityPostResponse> getLikedPosts(Long userId) {
-        User user = userRepository.findById(userId)
+        User user = userStore.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
         
         List<PostLike> likes = postLikeRepository.findByUser(user);
@@ -601,7 +556,7 @@ public class CommunityService {
     // 사용자가 북마크한 게시글 목록 조회
     @Transactional(readOnly = true)
     public List<CommunityPostResponse> getBookmarkedPosts(Long userId) {
-        User user = userRepository.findById(userId)
+        User user = userStore.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
         
         List<Bookmark> bookmarks = bookmarkRepository.findByUser(user);

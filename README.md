@@ -5,7 +5,7 @@
 > **오픈소스 개발자 경진대회 프로젝트**
 
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.3-brightgreen.svg)](https://spring.io/projects/spring-boot)
-[![Java](https://img.shields.io/badge/Java-17-orange.svg)](https://www.oracle.com/java/technologies/javase/jdk17-archive-downloads.html)
+[![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://adoptium.net/temurin/releases/?version=21)
 [![MariaDB](https://img.shields.io/badge/MariaDB-10.x-blue.svg)](https://mariadb.org/)
 [![Redis](https://img.shields.io/badge/Redis-7.x-red.svg)](https://redis.io/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -85,7 +85,7 @@ CareCode Interface는 다음을 목표로 합니다:
 ### 1. 사용자 관리 (User Domain)
 
 - **회원가입/로그인**: 이메일 인증 기반 일반 회원가입
-- **소셜 로그인**: 카카오, 구글 OAuth2 지원
+- **소셜 로그인**: 카카오 (구글은 미구현)
 - **JWT 토큰 인증**: 안전한 인증 및 세션 관리
 - **자녀 정보 관리**: 다수의 자녀 정보 등록 및 관리
 - **알림 설정**: 개인화된 알림 채널 및 시간대 설정
@@ -125,7 +125,7 @@ CareCode Interface는 다음을 목표로 합니다:
 ### 6. 알림 시스템 (Notification Domain)
 
 - **실시간 알림**: 예약, 댓글, 정책 업데이트 즉시 알림
-- **다중 채널**: 이메일, 푸시, SMS 중 선택
+- **다중 채널**: 인앱, 이메일, 푸시 (SMS 는 설정 항목만 있고 발송은 미구현)
 - **알림 템플릿**: 일관된 형식의 알림 메시지
 - **야간 모드**: 방해 금지 시간대 설정
 - **알림 이력**: 놓친 알림 확인
@@ -154,7 +154,7 @@ CareCode Interface는 다음을 목표로 합니다:
 
 | 분류 | 기술 | 버전 | 설명 |
 |-----|------|------|------|
-| 언어 | Java | 17 (LTS) | 안정적이고 성능이 우수한 LTS 버전 |
+| 언어 | Java | 21 (LTS) | 가상 스레드로 외부 호출 대기가 요청 스레드를 붙잡지 않는다 |
 | 프레임워크 | Spring Boot | 3.3.3 | 최신 Spring Boot 기반 |
 | 데이터베이스 | MariaDB | 10.x | 오픈소스 관계형 데이터베이스 |
 | 캐시 | Redis | 7.x | 고성능 인메모리 캐시 |
@@ -184,7 +184,6 @@ CareCode Interface는 다음을 목표로 합니다:
 ### External APIs
 
 - **카카오 OAuth2**: 소셜 로그인
-- **구글 OAuth2**: 소셜 로그인
 - **서울시 공공 데이터 API**: 돌봄 시설, 정책 정보
 - **이메일 서비스**: 이메일 인증 및 알림
 
@@ -239,17 +238,19 @@ CareCode Interface는 다음을 목표로 합니다:
 
 ### 도메인 주도 설계 (DDD)
 
-프로젝트는 **7개의 독립적인 도메인**으로 구성되어 있으며, 각 도메인은 자체 엔티티, 서비스, 리포지토리를 포함합니다:
+프로젝트는 **8개의 도메인**과 관리자 API 로 구성되어 있으며, 각 도메인은 자체 엔티티, 서비스, 리포지토리를 포함합니다.
+다른 도메인의 데이터는 그 도메인의 `app` 패키지(`*Store`, `*Directory`, `*Facade`)로만 받습니다:
 
 ```
 com.carecode.domain/
 ├── user/              # 사용자 및 인증
-├── careFacility/      # 돌봄 시설
+├── facility/          # 돌봄 시설
 ├── community/         # 커뮤니티
 ├── health/            # 건강 관리
 ├── policy/            # 정책 정보
 ├── notification/      # 알림
 ├── chatbot/           # AI 챗봇
+├── analytics/         # 행동 이벤트 집계
 └── admin/             # 관리자
 ```
 
@@ -395,7 +396,7 @@ GET    /chatbot/history                     - 대화 기록
 ### 필요한 것
 
 - **Docker Desktop** (Compose v2 포함). 이것만 있으면 됩니다. JDK·MariaDB·Redis 를 따로 설치하지 않습니다.
-- IDE 에서 앱을 직접 띄우려면 **JDK 17** 이 추가로 필요합니다 (Gradle 은 포함된 `./gradlew` 를 씁니다).
+- IDE 에서 앱을 직접 띄우려면 **JDK 25** 가 추가로 필요합니다 (Gradle 은 포함된 `./gradlew` 를 씁니다).
 
 ### 1. 한 줄로 띄우기
 
@@ -488,7 +489,6 @@ DB_URL=jdbc:mariadb://localhost:3307/carecode DB_USERNAME=carecode DB_PASSWORD=c
 REDIS_PORT=6380 SPRING_FLYWAY_ENABLED=true \
 JWT_SECRET=local-only-jwt-secret-do-not-use-in-production-0123456789 \
 KAKAO_CLIENT_ID=x KAKAO_CLIENT_SECRET=x MAIL_USERNAME=x MAIL_PASSWORD=x \
-EMAIL_VERIFICATION_BASE_URL=http://localhost:8082 \
 ./gradlew bootRun --args='--spring.profiles.active=dev'
 ```
 
@@ -592,7 +592,7 @@ main 에 머지
 | `dev` | `application-dev.yml` | 로컬·`docker compose`. Swagger 공개, 상세 로그, 샘플 데이터 옵션 |
 | `prod` | `application-prod.yml` | 운영. Swagger 차단, 필수 환경변수가 없으면 기동 실패 |
 
-운영 설정은 비밀값을 기본값으로 두지 않습니다. `JWT_SECRET`, `EMAIL_VERIFICATION_BASE_URL` 같은 값이 빠지면
+운영 설정은 비밀값을 기본값으로 두지 않습니다. `JWT_SECRET`, `DB_PASSWORD` 같은 값이 빠지면
 잘못된 값으로 조용히 뜨는 대신 **기동 단계에서 멈춥니다.**
 
 ### 데이터베이스 마이그레이션
@@ -664,22 +664,27 @@ MariaDB 10.11, 테이블 38개(Flyway 이력 테이블 제외). 전체 ERD 는 [
 ```
 CareCode_Interface/
 ├── src/main/java/com/carecode/
-│   ├── domain/                     # 도메인별 패키지 (controller / service / repository / entity / dto / mapper)
-│   │   ├── user/                   #   가입·로그인·카카오·프로필
-│   │   ├── careFacility/           #   시설 조회·예약·리뷰·대기·입소 예측
+│   ├── domain/                     # 도메인별 패키지 (controller / app / service / repository / entity / dto / mapper / exception)
+│   │   ├── user/                   #   가입·로그인·카카오·프로필·자녀·동의 (CurrentUserFacade)
+│   │   ├── facility/               #   시설 조회·예약·리뷰·대기·입소 예측
 │   │   ├── community/              #   게시글·댓글·좋아요·신고
 │   │   ├── health/                 #   건강 기록·병원·예방접종·성장 곡선
 │   │   ├── policy/                 #   지원 정책·추천·놓친 지원금
 │   │   ├── notification/           #   알림·채널 설정·푸시
 │   │   ├── chatbot/                #   AI 챗봇
+│   │   ├── analytics/              #   행동 이벤트·퍼널·리텐션
 │   │   └── admin/                  #   관리자 API (/api/admin/**)
-│   ├── core/                       # 공통
-│   │   ├── security/               #   JWT 필터, SecurityConfig, CurrentUserFacade
+│   ├── core/                       # 공통 기반 (도메인·외부 연동을 모른다)
+│   │   ├── security/               #   JWT 필터, SecurityConfig
 │   │   ├── aspect/                 #   로깅·Rate Limit·입력 검증 AOP
 │   │   ├── handler/                #   전역 예외 → HTTP 상태 매핑
-│   │   ├── exception/              #   ErrorCode, 도메인 예외
-│   │   ├── config/ scheduler/ storage/ monitoring/ ...
-│   │   └── devtools/               #   로컬 샘플 데이터
+│   │   ├── exception/              #   ErrorCode, 공통 예외 (도메인 예외는 각 도메인의 exception/)
+│   │   ├── ops/                    #   운영 알림, 동기화 실행 기록
+│   │   └── config/ storage/ monitoring/ ratelimit/ ...
+│   ├── external/                   # 외부 API 클라이언트 (공공데이터·카카오). 도메인을 모른다
+│   ├── sync/                       # 공공데이터를 받아 도메인에 적재하는 동기화와 그 어드민 API
+│   ├── batch/                      # 주기 작업
+│   ├── devtools/                   # 로컬 샘플 데이터
 │   └── CareCodeApplication.java
 ├── src/main/resources/
 │   ├── application.yml / application-dev.yml / application-prod.yml
@@ -698,6 +703,7 @@ CareCode_Interface/
 |------|------|
 | [접근제어 매트릭스](docs/reference/access-control-matrix.md) | 경로별 공개/인증/관리자 여부와 근거 |
 | [마이그레이션](docs/reference/database-migrations.md) | Flyway 버전별 변경 이력 |
+| [빌드 설정](docs/reference/build-configuration.md) | `build.gradle` 각 설정의 배경 |
 | [운영](docs/features/operations.md) | 배포·헬스체크·알림·스케줄러 |
 | [이슈 관리](docs/ISSUE_MANAGEMENT.md) | 이슈 제목·라벨·마일스톤 규칙 |
 

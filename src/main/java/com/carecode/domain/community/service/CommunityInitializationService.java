@@ -7,7 +7,7 @@ import com.carecode.domain.community.repository.PostRepository;
 import com.carecode.domain.community.repository.TagRepository;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.entity.UserRole;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
@@ -30,7 +30,7 @@ public class CommunityInitializationService implements CommandLineRunner {
 
     private final PostRepository postRepository;
     private final TagRepository tagRepository;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -52,7 +52,7 @@ public class CommunityInitializationService implements CommandLineRunner {
 
     // 테스트 사용자 생성
     private User createTestUser() {
-        Optional<User> existingUser = userRepository.findByEmail("testuser@example.com");
+        Optional<User> existingUser = userStore.findByEmail("testuser@example.com");
         
         if (existingUser.isPresent()) {
             log.info("테스트 사용자가 이미 존재합니다: {}", existingUser.get().getEmail());
@@ -70,7 +70,7 @@ public class CommunityInitializationService implements CommandLineRunner {
                 .emailVerified(false)
                 .build();
 
-        User savedUser = userRepository.save(testUser);
+        User savedUser = userStore.save(testUser);
         log.info("테스트 사용자 생성 완료: {}", savedUser.getEmail());
         return savedUser;
     }

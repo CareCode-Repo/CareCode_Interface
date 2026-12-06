@@ -294,6 +294,7 @@
       "AdminNotificationCreateRequest" : {
         "properties" : {
           "message" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "notificationType" : {
@@ -301,6 +302,7 @@
             "type" : "string"
           },
           "title" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "userId" : {
@@ -776,26 +778,6 @@
         "required" : [ "amount", "paymentType" ],
         "type" : "object"
       },
-      "BodyObject" : {
-        "properties" : {
-          "items" : {
-            "$ref" : "#/components/schemas/ItemsObject"
-          },
-          "numOfRows" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "pageNo" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "totalCount" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
       "BookingResponse" : {
         "properties" : {
           "bookingType" : {
@@ -962,9 +944,7 @@
       "CareFacilityInfo" : {
         "properties" : {
           "additionalInfo" : {
-            "additionalProperties" : {
-              "type" : "object"
-            },
+            "additionalProperties" : { },
             "type" : "object"
           },
           "address" : {
@@ -1222,6 +1202,8 @@
             "type" : "string"
           },
           "message" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
             "type" : "string"
           },
           "sessionId" : {
@@ -1231,6 +1213,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "message" ],
         "type" : "object"
       },
       "ChatbotMessageResponse" : {
@@ -1845,6 +1828,7 @@
             "type" : "boolean"
           },
           "policyVersion" : {
+            "minLength" : 1,
             "type" : "string"
           }
         },
@@ -2172,17 +2156,6 @@
         },
         "type" : "object"
       },
-      "Header" : {
-        "properties" : {
-          "resultCode" : {
-            "type" : "string"
-          },
-          "resultMsg" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
       "HealthAlertResponse" : {
         "properties" : {
           "alertId" : {
@@ -2216,6 +2189,7 @@
             "type" : "string"
           },
           "childId" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "description" : {
@@ -2225,11 +2199,9 @@
             "type" : "string"
           },
           "height" : {
-            "exclusiveMaximum" : false,
-            "exclusiveMinimum" : true,
+            "exclusiveMinimum" : 0.0,
             "format" : "double",
             "maximum" : 250.0,
-            "minimum" : 0.0,
             "type" : "number"
           },
           "hospitalName" : {
@@ -2253,28 +2225,26 @@
             "type" : "string"
           },
           "recordType" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "temperature" : {
-            "exclusiveMaximum" : false,
-            "exclusiveMinimum" : false,
             "format" : "double",
             "maximum" : 45.0,
             "minimum" : 30.0,
             "type" : "number"
           },
           "title" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "vaccineName" : {
             "type" : "string"
           },
           "weight" : {
-            "exclusiveMaximum" : false,
-            "exclusiveMinimum" : true,
+            "exclusiveMinimum" : 0.0,
             "format" : "double",
             "maximum" : 200.0,
-            "minimum" : 0.0,
             "type" : "number"
           }
         },
@@ -2285,6 +2255,7 @@
         "description" : "리뷰 정보",
         "properties" : {
           "content" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "hospitalId" : {
@@ -2321,31 +2292,6 @@
             "type" : "array"
           },
           "userId" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "HealthRecordAttachmentRequest" : {
-        "properties" : {
-          "description" : {
-            "type" : "string"
-          },
-          "displayOrder" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "fileName" : {
-            "type" : "string"
-          },
-          "fileSize" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "fileType" : {
-            "type" : "string"
-          },
-          "fileUrl" : {
             "type" : "string"
           }
         },
@@ -2512,11 +2458,9 @@
             "type" : "string"
           },
           "height" : {
-            "exclusiveMaximum" : false,
-            "exclusiveMinimum" : true,
+            "exclusiveMinimum" : 0.0,
             "format" : "double",
             "maximum" : 250.0,
-            "minimum" : 0.0,
             "type" : "number"
           },
           "hospitalName" : {
@@ -2543,25 +2487,22 @@
             "type" : "string"
           },
           "temperature" : {
-            "exclusiveMaximum" : false,
-            "exclusiveMinimum" : false,
             "format" : "double",
             "maximum" : 45.0,
             "minimum" : 30.0,
             "type" : "number"
           },
           "title" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "vaccineName" : {
             "type" : "string"
           },
           "weight" : {
-            "exclusiveMaximum" : false,
-            "exclusiveMinimum" : true,
+            "exclusiveMinimum" : 0.0,
             "format" : "double",
             "maximum" : 200.0,
-            "minimum" : 0.0,
             "type" : "number"
           }
         },
@@ -2572,6 +2513,7 @@
         "description" : "수정할 리뷰 정보",
         "properties" : {
           "content" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "rating" : {
@@ -2692,17 +2634,6 @@
         },
         "type" : "object"
       },
-      "ItemsObject" : {
-        "properties" : {
-          "item" : {
-            "items" : {
-              "type" : "object"
-            },
-            "type" : "array"
-          }
-        },
-        "type" : "object"
-      },
       "JobFreshness" : {
         "properties" : {
           "ageHours" : {
@@ -2750,9 +2681,6 @@
         },
         "type" : "object"
       },
-      "JsonNode" : {
-        "type" : "object"
-      },
       "KakaoLoginUrlResponse" : {
         "properties" : {
           "loginUrl" : {
@@ -2773,12 +2701,14 @@
           "name" : {
             "description" : "사용자 이름",
             "example" : "홍길동",
+            "minLength" : 1,
             "type" : "string"
           },
           "role" : {
             "description" : "역할",
             "enum" : [ "PARENT", "CAREGIVER", "ADMIN", "GUEST" ],
             "example" : "PARENT",
+            "minLength" : 1,
             "pattern" : "^(PARENT|CAREGIVER|ADMIN|GUEST)$",
             "type" : "string"
           }
@@ -2930,9 +2860,11 @@
         "description" : "알림 정보",
         "properties" : {
           "message" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "notificationType" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "priority" : {
@@ -2943,9 +2875,11 @@
             "type" : "string"
           },
           "title" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "userId" : {
+            "minLength" : 1,
             "type" : "string"
           }
         },
@@ -3048,9 +2982,11 @@
             "type" : "string"
           },
           "pushToken" : {
+            "minLength" : 1,
             "type" : "string"
           },
           "userId" : {
+            "minLength" : 1,
             "type" : "string"
           }
         },
@@ -3934,30 +3870,6 @@
         },
         "type" : "object"
       },
-      "PublicDataResponseObject" : {
-        "properties" : {
-          "data" : {
-            "items" : {
-              "type" : "object"
-            },
-            "type" : "array"
-          },
-          "errorMessage" : {
-            "type" : "string"
-          },
-          "response" : {
-            "$ref" : "#/components/schemas/ResponseObject"
-          },
-          "success" : {
-            "type" : "boolean"
-          },
-          "totalCount" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
       "RecentActivity" : {
         "properties" : {
           "desc" : {
@@ -4146,17 +4058,6 @@
         },
         "type" : "object"
       },
-      "ResponseObject" : {
-        "properties" : {
-          "body" : {
-            "$ref" : "#/components/schemas/BodyObject"
-          },
-          "header" : {
-            "$ref" : "#/components/schemas/Header"
-          }
-        },
-        "type" : "object"
-      },
       "RetentionResponse" : {
         "properties" : {
           "cohorts" : {
@@ -4254,6 +4155,7 @@
             "type" : "string"
           },
           "email" : {
+            "format" : "email",
             "maxLength" : 255,
             "minLength" : 0,
             "type" : "string"
@@ -4274,6 +4176,9 @@
           },
           "phoneNumber" : {
             "pattern" : "^[0-9+\\-() ]{0,20}$",
+            "type" : "string"
+          },
+          "verificationToken" : {
             "type" : "string"
           }
         },
@@ -4802,6 +4707,24 @@
         },
         "type" : "object"
       },
+      "VerifyCodeResponse" : {
+        "properties" : {
+          "message" : {
+            "type" : "string"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "verificationToken" : {
+            "type" : "string"
+          },
+          "verified" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "WaitlistEntryResponse" : {
         "properties" : {
           "appliedAt" : {
@@ -4926,6 +4849,8 @@
       "Bearer Authentication" : {
         "bearerFormat" : "JWT",
         "description" : "JWT 토큰을 입력하세요. 예: Bearer {token}",
+        "in" : "header",
+        "name" : "Authorization",
         "scheme" : "bearer",
         "type" : "http"
       }
@@ -4945,7 +4870,7 @@
     "title" : "CareCode API",
     "version" : "1"
   },
-  "openapi" : "3.0.1",
+  "openapi" : "3.1.0",
   "paths" : {
     "/api/admin/analytics/events" : {
       "get" : {
@@ -5935,7 +5860,7 @@
     },
     "/api/admin/notifications" : {
       "get" : {
-        "operationId" : "list_2",
+        "operationId" : "list_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "pageable",
@@ -6075,7 +6000,7 @@
     "/api/admin/policies" : {
       "get" : {
         "description" : "수정 요청과 1:1 로 대응하는 원본 값을 반환합니다 (사용자용 PolicyDto 는 가공된 값이라 수정에 쓸 수 없음)",
-        "operationId" : "list_1",
+        "operationId" : "list",
         "parameters" : [ {
           "in" : "query",
           "name" : "pageable",
@@ -6182,7 +6107,7 @@
     },
     "/api/admin/policies/{id}" : {
       "delete" : {
-        "operationId" : "delete_1",
+        "operationId" : "delete",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6210,7 +6135,7 @@
         "tags" : [ "어드민 - 정책" ]
       },
       "get" : {
-        "operationId" : "detail_1",
+        "operationId" : "detail",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6269,7 +6194,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/JsonNode"
+                "type" : "object"
               }
             }
           },
@@ -6776,7 +6701,7 @@
     },
     "/api/admin/users" : {
       "get" : {
-        "operationId" : "list",
+        "operationId" : "list_2",
         "parameters" : [ {
           "in" : "query",
           "name" : "pageable",
@@ -7063,7 +6988,7 @@
     "/api/admin/users/{id}" : {
       "delete" : {
         "description" : "물리 삭제하지 않고 개인 식별 정보를 파기한 뒤 비활성화합니다. 본인 탈퇴와 같은 처리입니다",
-        "operationId" : "delete",
+        "operationId" : "delete_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7091,7 +7016,7 @@
         "tags" : [ "어드민 - 사용자" ]
       },
       "get" : {
-        "operationId" : "detail",
+        "operationId" : "detail_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7297,341 +7222,6 @@
         },
         "summary" : "사용자 역할 변경",
         "tags" : [ "어드민 - 사용자" ]
-      }
-    },
-    "/api/public-data/childcare-education" : {
-      "get" : {
-        "operationId" : "getChildcareEducation",
-        "parameters" : [ {
-          "description" : "교육 유형",
-          "in" : "query",
-          "name" : "educationType",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "페이지 번호",
-          "in" : "query",
-          "name" : "pageNo",
-          "required" : false,
-          "schema" : {
-            "default" : 1,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "페이지당 행 수",
-          "in" : "query",
-          "name" : "numOfRows",
-          "required" : false,
-          "schema" : {
-            "default" : 10,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PublicDataResponseObject"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "육아 교육 정보 조회",
-        "tags" : [ "공공데이터 API" ]
-      }
-    },
-    "/api/public-data/childcare-facilities" : {
-      "get" : {
-        "description" : "지역별 육아 관련 시설 정보 조회",
-        "operationId" : "getChildcareFacilities",
-        "parameters" : [ {
-          "description" : "지역명",
-          "in" : "query",
-          "name" : "region",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "페이지 번호",
-          "in" : "query",
-          "name" : "pageNo",
-          "required" : false,
-          "schema" : {
-            "default" : 1,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "페이지당 행 수",
-          "in" : "query",
-          "name" : "numOfRows",
-          "required" : false,
-          "schema" : {
-            "default" : 10,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PublicDataResponseObject"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "육아 시설 정보 조회",
-        "tags" : [ "공공데이터 API" ]
-      }
-    },
-    "/api/public-data/childcare-policies" : {
-      "get" : {
-        "operationId" : "getChildcarePolicies",
-        "parameters" : [ {
-          "description" : "정책 유형",
-          "in" : "query",
-          "name" : "policyType",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "페이지 번호",
-          "in" : "query",
-          "name" : "pageNo",
-          "required" : false,
-          "schema" : {
-            "default" : 1,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "페이지당 행 수",
-          "in" : "query",
-          "name" : "numOfRows",
-          "required" : false,
-          "schema" : {
-            "default" : 10,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PublicDataResponseObject"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "보육 정책 정보 조회",
-        "tags" : [ "공공데이터 API" ]
-      }
-    },
-    "/api/public-data/childcare-subsidies" : {
-      "get" : {
-        "operationId" : "getChildcareSubsidies",
-        "parameters" : [ {
-          "description" : "지역명",
-          "in" : "query",
-          "name" : "region",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "페이지 번호",
-          "in" : "query",
-          "name" : "pageNo",
-          "required" : false,
-          "schema" : {
-            "default" : 1,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "페이지당 행 수",
-          "in" : "query",
-          "name" : "numOfRows",
-          "required" : false,
-          "schema" : {
-            "default" : 10,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PublicDataResponseObject"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "육아 지원금 정보 조회",
-        "tags" : [ "공공데이터 API" ]
-      }
-    },
-    "/api/public-data/custom/{endpoint}" : {
-      "get" : {
-        "description" : "사용자 정의 엔드포인트로 공공데이터 API를 호출",
-        "operationId" : "callCustomApi",
-        "parameters" : [ {
-          "description" : "API 엔드포인트",
-          "in" : "path",
-          "name" : "endpoint",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "쿼리 파라미터",
-          "in" : "query",
-          "name" : "params",
-          "required" : true,
-          "schema" : {
-            "additionalProperties" : {
-              "type" : "string"
-            },
-            "type" : "object"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PublicDataResponseObject"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "커스텀 API 호출",
-        "tags" : [ "공공데이터 API" ]
-      }
-    },
-    "/api/public-data/pediatric-hospitals" : {
-      "get" : {
-        "operationId" : "getPediatricHospitals",
-        "parameters" : [ {
-          "description" : "지역명",
-          "in" : "query",
-          "name" : "region",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "페이지 번호",
-          "in" : "query",
-          "name" : "pageNo",
-          "required" : false,
-          "schema" : {
-            "default" : 1,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "페이지당 행 수",
-          "in" : "query",
-          "name" : "numOfRows",
-          "required" : false,
-          "schema" : {
-            "default" : 10,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PublicDataResponseObject"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "소아과 병원 정보 조회",
-        "tags" : [ "공공데이터 API" ]
       }
     },
     "/auth/kakao/complete-registration" : {
@@ -7927,43 +7517,6 @@
         "tags" : [ "인증" ]
       }
     },
-    "/auth/verify" : {
-      "get" : {
-        "description" : "이메일 인증 토큰을 검증",
-        "operationId" : "verifyEmail",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "token",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiSuccess"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "이메일 인증",
-        "tags" : [ "인증" ]
-      }
-    },
     "/auth/verify-code" : {
       "post" : {
         "description" : "발송된 인증 코드를 검증",
@@ -7997,7 +7550,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiSuccess"
+                  "$ref" : "#/components/schemas/VerifyCodeResponse"
                 }
               }
             },
@@ -8653,7 +8206,7 @@
           }
         },
         "summary" : "자녀 통합 현황",
-        "tags" : [ "아이 관리" ]
+        "tags" : [ "아이 건강" ]
       }
     },
     "/children/{childId}" : {
@@ -8814,7 +8367,7 @@
           }
         },
         "summary" : "성장 곡선 조회",
-        "tags" : [ "아이 관리" ]
+        "tags" : [ "아이 건강" ]
       }
     },
     "/children/{childId}/growth/latest" : {
@@ -8860,7 +8413,7 @@
           }
         },
         "summary" : "최근 측정 백분위 조회",
-        "tags" : [ "아이 관리" ]
+        "tags" : [ "아이 건강" ]
       }
     },
     "/children/{childId}/timeline" : {
@@ -8907,7 +8460,7 @@
           }
         },
         "summary" : "아이 할 일 타임라인",
-        "tags" : [ "아이 관리" ]
+        "tags" : [ "아이 건강" ]
       }
     },
     "/children/{childId}/vaccinations" : {
@@ -8948,7 +8501,7 @@
           }
         },
         "summary" : "예방접종 일정 조회",
-        "tags" : [ "아이 관리" ]
+        "tags" : [ "아이 건강" ]
       }
     },
     "/children/{childId}/vaccinations/overdue" : {
@@ -8988,7 +8541,7 @@
           }
         },
         "summary" : "미접종(기한 경과) 목록 조회",
-        "tags" : [ "아이 관리" ]
+        "tags" : [ "아이 건강" ]
       }
     },
     "/children/{childId}/vaccinations/{scheduleId}/complete" : {
@@ -9042,7 +8595,7 @@
           }
         },
         "summary" : "접종 완료 처리",
-        "tags" : [ "아이 관리" ]
+        "tags" : [ "아이 건강" ]
       }
     },
     "/community/blocks" : {
@@ -11555,54 +11108,6 @@
         "tags" : [ "육아 시설" ]
       }
     },
-    "/facilities/{id}/rating" : {
-      "post" : {
-        "description" : "특정 시설의 평점을 업데이트",
-        "operationId" : "updateRating",
-        "parameters" : [ {
-          "description" : "시설 ID",
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "평점 (0.0 ~ 5.0)",
-          "in" : "query",
-          "name" : "rating",
-          "required" : true,
-          "schema" : {
-            "format" : "double",
-            "type" : "number"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiSuccess"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "시설 평점 업데이트",
-        "tags" : [ "육아 시설" ]
-      }
-    },
     "/facilities/{id}/reviews" : {
       "get" : {
         "operationId" : "getFacilityReviews",
@@ -12566,7 +12071,7 @@
     },
     "/health/records/attachments/{attachmentId}" : {
       "delete" : {
-        "description" : "건강 기록 첨부파일을 비활성화",
+        "description" : "첨부와 저장된 파일을 영구 삭제한다(되돌릴 수 없다)",
         "operationId" : "deleteAttachment",
         "parameters" : [ {
           "in" : "path",
@@ -12901,52 +12406,6 @@
           }
         },
         "summary" : "건강 기록 첨부 조회",
-        "tags" : [ "건강 관리" ]
-      },
-      "post" : {
-        "description" : "건강 기록에 첨부파일 메타 정보 추가",
-        "operationId" : "addAttachment",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "recordId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/HealthRecordAttachmentRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HealthRecordAttachmentResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "건강 기록 첨부 추가",
         "tags" : [ "건강 관리" ]
       }
     },
@@ -15636,37 +15095,6 @@
         } ],
         "summary" : "프로필 이미지 업로드",
         "tags" : [ "사용자" ]
-      },
-      "put" : {
-        "operationId" : "updateMyProfileImage",
-        "parameters" : [ {
-          "description" : "프로필 이미지 URL",
-          "in" : "query",
-          "name" : "profileImageUrl",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "API 버전. 생략하면 현재 버전(1). 지원하지 않는 값이면 400",
-          "in" : "header",
-          "name" : "X-API-Version",
-          "required" : false,
-          "schema" : {
-            "default" : "1",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "security" : [ {
-          "Bearer Authentication" : [ ]
-        } ],
-        "summary" : "프로필 이미지 변경",
-        "tags" : [ "사용자" ]
       }
     },
     "/users/privacy/account" : {
@@ -15994,13 +15422,13 @@
     "description" : "예방접종 수첩, 진료 기록 사진 등 파일 업로드 API",
     "name" : "건강기록 첨부 업로드"
   }, {
-    "description" : "공공데이터 포털 API 호출",
-    "name" : "공공데이터 API"
-  }, {
     "description" : "본인 계정 관리 API (프로필, 위치, 탈퇴)",
     "name" : "사용자"
   }, {
-    "description" : "아이 등록·조회 및 예방접종 일정 API",
+    "description" : "예방접종 일정·성장 곡선·타임라인 API",
+    "name" : "아이 건강"
+  }, {
+    "description" : "아이 등록·조회·수정·삭제 API",
     "name" : "아이 관리"
   }, {
     "description" : "알림 API",

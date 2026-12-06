@@ -1,6 +1,8 @@
 package com.carecode.core.config;
 
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.media.ObjectSchema;
+import org.springdoc.core.utils.SpringDocUtils;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
@@ -17,6 +19,11 @@ import java.util.List;
 /** Swagger/OpenAPI 3 설정 */
 @Configuration
 public class SwaggerConfig {
+
+    // Jackson 3 의 JsonNode 는 springdoc 이 일반 빈으로 보고 내부 필드를 스키마로 펼친다. 임의 JSON 객체로 둔다.
+    static {
+        SpringDocUtils.getConfig().replaceWithSchema(tools.jackson.databind.JsonNode.class, new ObjectSchema());
+    }
 
     @Value("${server.port:8080}")
     private String serverPort;

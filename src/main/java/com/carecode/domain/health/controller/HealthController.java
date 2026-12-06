@@ -5,7 +5,6 @@ import com.carecode.core.web.BaseController;
 import com.carecode.core.util.PageRequestUtil;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.domain.health.dto.request.HealthCreateHealthRecordRequest;
-import com.carecode.domain.health.dto.request.HealthRecordAttachmentRequest;
 import com.carecode.domain.health.dto.request.HealthUpdateHealthRecordRequest;
 import com.carecode.domain.health.dto.request.HealthCreateHospitalReviewRequest;
 import com.carecode.domain.health.dto.request.HealthUpdateHospitalReviewRequest;
@@ -40,9 +39,6 @@ public class HealthController extends BaseController {
 
     private final HealthFacade healthFacade;
     private final CurrentUserFacade currentUserFacade;
-
-    // ====================
-    // 건강 정보 관리 ====================
 
     // 건강 정보 등록
     @PostMapping("/records")
@@ -100,14 +96,6 @@ public class HealthController extends BaseController {
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/records/{recordId}/attachments")
-    @LogExecutionTime
-    @Operation(summary = "건강 기록 첨부 추가", description = "건강 기록에 첨부파일 메타 정보 추가")
-    public ResponseEntity<HealthRecordAttachmentResponse> addAttachment(@PathVariable Long recordId,
-                                                                        @RequestBody HealthRecordAttachmentRequest request) {
-        return ResponseEntity.ok(healthFacade.addAttachment(recordId, request, getAuthenticatedUserPk()));
-    }
-
     @GetMapping("/records/{recordId}/attachments")
     @LogExecutionTime
     @Operation(summary = "건강 기록 첨부 조회", description = "건강 기록의 첨부파일 목록 조회")
@@ -117,14 +105,11 @@ public class HealthController extends BaseController {
 
     @DeleteMapping("/records/attachments/{attachmentId}")
     @LogExecutionTime
-    @Operation(summary = "건강 기록 첨부 삭제", description = "건강 기록 첨부파일을 비활성화")
+    @Operation(summary = "건강 기록 첨부 삭제", description = "첨부와 저장된 파일을 영구 삭제한다(되돌릴 수 없다)")
     public ResponseEntity<ApiSuccess> deleteAttachment(@PathVariable Long attachmentId) {
-        healthFacade.deleteAttachment(attachmentId, getAuthenticatedUserPk());
+        healthFacade.deleteAttachment(attachmentId);
         return ResponseEntity.ok(ApiSuccess.builder().timestamp(new Date()).message("첨부파일이 삭제되었습니다.").build());
     }
-
-    // ====================
-    // 건강 통계 ====================
 
     // 건강 통계 조회
     @GetMapping("/statistics")
@@ -157,9 +142,6 @@ public class HealthController extends BaseController {
     public ResponseEntity<HealthRecommendationResponse> getIntegratedRecommendations() {
         return ResponseEntity.ok(healthFacade.getIntegratedRecommendations(getAuthenticatedUserCode(), getAuthenticatedUserPk()));
     }
-
-    // ====================
-    // 병원 관리 ====================
 
     // 모든 병원 조회
     // 로그인 전에도 병원을 둘러볼 수 있어야 한다. 클래스 레벨 isAuthenticated() 를 덮는다.
@@ -304,9 +286,6 @@ public class HealthController extends BaseController {
         return ResponseEntity.ok(hospitals);
     }
 
-    // ====================
-    // 병원 리뷰 관리 ====================
-
     // 병원 리뷰 작성
     @PostMapping("/hospitals/{id}/reviews")
     @LogExecutionTime
@@ -355,9 +334,6 @@ public class HealthController extends BaseController {
         return ResponseEntity.ok().build();
     }
 
-    // ====================
-    // 건강 기록 필터링 기능 ====================
-
     // 기간별 건강 기록 조회 (오래된순)
     @GetMapping("/records/date-range-asc")
     @LogExecutionTime
@@ -379,9 +355,6 @@ public class HealthController extends BaseController {
 
         return ResponseEntity.ok(records);
     }
-
-    // ====================
-    // 자녀 관리 기능 ====================
 
     private Long getAuthenticatedUserPk() {
         return currentUserFacade.requireCurrentUserDbId();

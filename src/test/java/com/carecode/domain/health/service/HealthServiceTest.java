@@ -1,7 +1,7 @@
 package com.carecode.domain.health.service;
 
-import com.carecode.core.exception.ChildNotFoundException;
-import com.carecode.core.exception.HealthRecordNotFoundException;
+import com.carecode.domain.user.exception.ChildNotFoundException;
+import com.carecode.domain.health.exception.HealthRecordNotFoundException;
 import com.carecode.domain.health.dto.request.HealthCreateHealthRecordRequest;
 import com.carecode.domain.health.dto.response.HealthRecordResponse;
 import com.carecode.domain.health.entity.HealthRecordAttachment;
@@ -13,8 +13,8 @@ import com.carecode.domain.health.repository.HealthRecordRepository;
 import com.carecode.domain.user.entity.Child;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.app.ChildDirectory;
-import com.carecode.domain.user.repository.ChildRepository;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.ChildStore;
+import com.carecode.domain.user.app.UserStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,14 +41,14 @@ class HealthServiceTest {
     private HealthRecordRepository healthRecordRepository;
 
     @Mock
-    private ChildRepository childRepository;
+    private ChildStore childStore;
 
     /** 소유권 판단은 이 입구가 한다. 목이 없으면 null 이 되어 NPE 가 CareServiceException 으로 덮인다. */
     @Mock
     private ChildDirectory childDirectory;
 
     @Mock
-    private UserRepository userRepository;
+    private UserStore userStore;
 
     @Mock
     private HealthRecordMapper healthRecordMapper;
@@ -108,7 +108,7 @@ class HealthServiceTest {
     @DisplayName("건강 기록 생성 성공")
     void createHealthRecord_ShouldReturnResponse_WhenValidRequest() {
         // Given
-        when(childRepository.findById(1L)).thenReturn(Optional.of(testChild));
+        when(childStore.findById(1L)).thenReturn(Optional.of(testChild));
         when(healthRecordMapper.toEntity(testRequest)).thenReturn(testHealthRecord);
         when(healthRecordRepository.save(any(HealthRecord.class))).thenReturn(testHealthRecord);
         when(healthRecordMapper.toResponse(testHealthRecord)).thenReturn(
@@ -126,7 +126,7 @@ class HealthServiceTest {
         assertThat(response.getId()).isEqualTo(1L);
         assertThat(response.getTitle()).isEqualTo("예방접종");
         
-        verify(childRepository).findById(1L);
+        verify(childStore).findById(1L);
         verify(healthRecordRepository).save(any(HealthRecord.class));
         verify(healthRecordMapper).toResponse(testHealthRecord);
     }
@@ -135,14 +135,14 @@ class HealthServiceTest {
     @DisplayName("건강 기록 생성 실패 - 아동을 찾을 수 없음")
     void createHealthRecord_ShouldThrowException_WhenChildNotFound() {
         // Given
-        when(childRepository.findById(1L)).thenReturn(Optional.empty());
+        when(childStore.findById(1L)).thenReturn(Optional.empty());
 
         // When & Then
         assertThatThrownBy(() -> healthService.createHealthRecord(testRequest, testUser.getId()))
                 .isInstanceOf(ChildNotFoundException.class)
                 .hasMessageContaining("아동을 찾을 수 없습니다");
 
-        verify(childRepository).findById(1L);
+        verify(childStore).findById(1L);
         verify(healthRecordRepository, never()).save(any());
     }
 

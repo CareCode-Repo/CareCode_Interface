@@ -8,7 +8,7 @@ import com.carecode.domain.facility.entity.CareFacilityBooking;
 import com.carecode.domain.facility.repository.CareFacilityBookingRepository;
 import com.carecode.domain.facility.repository.CareFacilityRepository;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -54,7 +54,7 @@ class CareFacilityBookingErrorStatusTest {
 
     @Mock CareFacilityBookingRepository bookingRepository;
     @Mock CareFacilityRepository careFacilityRepository;
-    @Mock UserRepository userRepository;
+    @Mock UserStore userStore;
 
     @InjectMocks CareFacilityBookingService bookingService;
 
@@ -127,7 +127,7 @@ class CareFacilityBookingErrorStatusTest {
 
         private void givenFacilityAndUser() {
             when(careFacilityRepository.findById(FACILITY_ID)).thenReturn(Optional.of(facility));
-            lenient().when(userRepository.findByUserId(USER_ID)).thenReturn(Optional.of(
+            lenient().when(userStore.findByUserId(USER_ID)).thenReturn(Optional.of(
                     User.builder().id(1L).userId(USER_ID).email("a@b.c").name("보호자").build()));
         }
 

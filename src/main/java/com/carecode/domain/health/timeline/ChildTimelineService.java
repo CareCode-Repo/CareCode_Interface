@@ -5,9 +5,9 @@ import com.carecode.domain.health.entity.HealthRecord;
 import com.carecode.domain.health.entity.VaccinationSchedule;
 import com.carecode.domain.health.repository.HealthRecordRepository;
 import com.carecode.domain.health.repository.VaccinationScheduleRepository;
-import com.carecode.domain.health.service.ChildService;
+import com.carecode.domain.user.service.ChildService;
 import com.carecode.domain.policy.entity.Policy;
-import com.carecode.domain.policy.repository.PolicyRepository;
+import com.carecode.domain.policy.app.PolicyStore;
 import com.carecode.domain.user.entity.Child;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,20 +22,10 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * 아이 한 명의 할 일을 시간 축 하나로 합친다.
+ * 아이 한 명의 할 일(접종·검진·지원금 마감·3월 신학기)을 시간 축 하나로 합친다.
  *
- * <p>접종·검진·지원금 마감이 화면 세 곳에 흩어져 있어서, 부모가 "다음에 뭘 해야 하나" 를 알려면
- * 세 곳을 돌아야 했다. 새로 수집하는 데이터는 없다 — 이미 있는 것을 한 축에 놓을 뿐이다.
- *
- * <p>담는 것과 담지 않는 것:
- * <ul>
- *   <li>접종 — 자동 생성된 표준 일정. 완료된 건 제외하고 놓친 건 구간 앞이라도 포함한다.</li>
- *   <li>검진 — 국가 영유아 건강검진 권장 시기({@link CheckupStandard}). 완료 여부는 그 구간에 남은
- *       검진 기록으로 판단한다.</li>
- *   <li>지원금 마감 — 아이 나이에 맞는 정책 중 신청 마감이 구간 안에 있는 것.</li>
- *   <li>3월 신학기 — 시설 입소·반 승급이 몰리는 시점. <b>신청 일정은 시설마다 달라 날짜를 만들지 않고</b>
- *       참고(INFO) 항목으로만 둔다.</li>
- * </ul>
+ * <p>새로 수집하는 데이터는 없고 이미 있는 것을 한 축에 놓을 뿐이다. 검진 시기는 {@link CheckupStandard} 를 따른다.
+ * 3월 신학기는 신청 일정이 시설마다 달라 <b>날짜를 만들지 않고</b> 참고(INFO) 항목으로만 둔다.
  */
 @Slf4j
 @Service
@@ -55,7 +45,7 @@ public class ChildTimelineService {
     private final ChildService childService;
     private final VaccinationScheduleRepository vaccinationScheduleRepository;
     private final HealthRecordRepository healthRecordRepository;
-    private final PolicyRepository policyRepository;
+    private final PolicyStore policyStore;
 
     public ChildTimelineResponse timeline(Long childId, Integer months) {
         // 소유권 검증은 여기서 한 번만 한다. 남의 아이면 404 (존재 여부를 숨긴다).
@@ -177,7 +167,7 @@ public class ChildTimelineService {
         int ageYears = child.getAge();
 
         List<ChildTimelineResponse.TimelineItem> items = new ArrayList<>();
-        for (Policy policy : policyRepository.findDeadlinesForChildAge(today, to, ageYears)) {
+        for (Policy policy : policyStore.findDeadlinesForChildAge(today, to, ageYears)) {
             items.add(ChildTimelineResponse.TimelineItem.builder()
                     .date(policy.getApplicationEndDate())
                     .type("POLICY_DEADLINE")

@@ -30,17 +30,10 @@ import java.time.LocalDateTime;
 import java.util.Map;
 
 /**
- * 본인 계정 전용 API.
+ * 본인 계정 전용 API. 관리 기능은 /api/admin/users 에 있다.
  *
- * <p>이 컨트롤러의 모든 엔드포인트는 "로그인한 사람이 자기 자신에게" 하는 동작만 다룬다.
- * 예전에는 여기에 역할 변경·사용자 검색·전체 목록 조회 같은 관리 기능이 함께 있었고,
- * 클래스 레벨 제약이 isAuthenticated() 뿐이라 아무 회원이나
- * PUT /users/{id}/role 로 자신을 ADMIN 으로 올릴 수 있었다.
- * 관리 기능은 전부 /api/admin/users 로 옮겼다.
- *
- * <p>경로 변수 userId 가 남아 있는 엔드포인트는 기존 클라이언트 호환을 위해 형태만 유지하며,
- * 실제로는 {@link CurrentUserFacade#requireSelf} 로 본인인지 확인한 뒤 본인 엔티티로만 동작한다.
- * 신규 클라이언트는 /users/me/... 별칭을 사용한다.
+ * <p>경로 변수 userId 가 남은 엔드포인트는 호환용 형태일 뿐, {@link CurrentUserFacade#requireSelf} 로
+ * 본인인지 확인한 뒤 본인 엔티티로만 동작한다. 신규 클라이언트는 /users/me/... 별칭을 사용한다.
  */
 @RestController
 @RequestMapping("/users")
@@ -54,8 +47,6 @@ public class UserController extends BaseController {
     private final UserFacade userFacade;
     private final UserMapper userMapper;
     private final CurrentUserFacade currentUserFacade;
-
-    // ==================== 프로필 조회 ====================
 
     @GetMapping({"/profile", "/me"})
     @LogExecutionTime
@@ -73,8 +64,6 @@ public class UserController extends BaseController {
         User user = userFacade.getUserEntityByEmail(getCurrentUserEmail());
         return ResponseEntity.ok(calculateProfileCompletion(user));
     }
-
-    // ==================== 프로필 수정 ====================
 
     @PutMapping({"/profile", "/me"})
     @LogExecutionTime
@@ -117,16 +106,6 @@ public class UserController extends BaseController {
         return ResponseEntity.ok(ApiSuccess.of("닉네임이 업데이트되었습니다"));
     }
 
-    @PutMapping("/me/profile-image")
-    @LogExecutionTime
-    @Operation(summary = "프로필 이미지 변경")
-    @SecurityRequirement(name = "Bearer Authentication")
-    public ResponseEntity<Void> updateMyProfileImage(
-            @Parameter(description = "프로필 이미지 URL", required = true) @RequestParam String profileImageUrl) {
-        userFacade.updateProfileImage(selfDbId(), profileImageUrl);
-        return ResponseEntity.ok().build();
-    }
-
     /**
      * 프로필 이미지 업로드.
      *
@@ -142,20 +121,6 @@ public class UserController extends BaseController {
         return ResponseEntity.ok(userFacade.uploadProfileImage(selfDbId(), file));
     }
 
-    @LogExecutionTime
-    @Operation(summary = "프로필 이미지 변경 (구 경로)",
-            description = "본인만 변경할 수 있습니다. 신규 클라이언트는 /users/me/profile-image 를 사용하세요")
-    @SecurityRequirement(name = "Bearer Authentication")
-    public ResponseEntity<Void> updateProfileImage(
-            @Parameter(description = "사용자 ID", required = true) @PathVariable String userId,
-            @Parameter(description = "프로필 이미지 URL", required = true) @RequestParam String profileImageUrl) {
-        User self = currentUserFacade.requireSelf(userId);
-        userFacade.updateProfileImage(String.valueOf(self.getId()), profileImageUrl);
-        return ResponseEntity.ok().build();
-    }
-
-    // ==================== 위치 ====================
-
     @PutMapping("/me/location")
     @LogExecutionTime
     @Operation(summary = "내 위치 갱신", description = "주변 시설 추천에 사용할 현재 위치를 갱신")
@@ -166,36 +131,12 @@ public class UserController extends BaseController {
         return ResponseEntity.ok(userFacade.updateUserLocation(selfDbId(), latitude, longitude));
     }
 
-    @LogExecutionTime
-    @Operation(summary = "위치 갱신 (구 경로)",
-            description = "본인만 변경할 수 있습니다. 신규 클라이언트는 /users/me/location 을 사용하세요")
-    @SecurityRequirement(name = "Bearer Authentication")
-    public ResponseEntity<UserDto> updateUserLocation(
-            @Parameter(description = "사용자 ID", required = true) @PathVariable String userId,
-            @Parameter(description = "위도", required = true) @RequestParam Double latitude,
-            @Parameter(description = "경도", required = true) @RequestParam Double longitude) {
-        User self = currentUserFacade.requireSelf(userId);
-        return ResponseEntity.ok(userFacade.updateUserLocation(String.valueOf(self.getId()), latitude, longitude));
-    }
-
-    // ==================== 회원 탈퇴 ====================
-
     @PutMapping("/me/deactivate")
     @LogExecutionTime
     @Operation(summary = "내 계정 비활성화", description = "데이터는 보존되며 관리자를 통해 복구할 수 있습니다")
     @SecurityRequirement(name = "Bearer Authentication")
     public ResponseEntity<ApiSuccess> deactivateMe() {
         userFacade.deactivateUser(selfDbId());
-        return ResponseEntity.ok(ApiSuccess.of("회원 탈퇴가 완료되었습니다."));
-    }
-
-    @LogExecutionTime
-    @Operation(summary = "계정 비활성화 (구 경로)", description = "본인만 요청할 수 있습니다")
-    @SecurityRequirement(name = "Bearer Authentication")
-    public ResponseEntity<ApiSuccess> deactivateUser(
-            @Parameter(description = "사용자 ID", required = true) @PathVariable String userId) {
-        User self = currentUserFacade.requireSelf(userId);
-        userFacade.deactivateUser(String.valueOf(self.getId()));
         return ResponseEntity.ok(ApiSuccess.of("회원 탈퇴가 완료되었습니다."));
     }
 
@@ -208,20 +149,9 @@ public class UserController extends BaseController {
         return ResponseEntity.ok(ApiSuccess.of("회원 탈퇴가 완료되었습니다. 데이터는 보존되며 필요시 복구 가능합니다."));
     }
 
-    @LogExecutionTime
-    @Operation(summary = "회원 탈퇴 (구 경로)", description = "본인만 요청할 수 있습니다")
-    @SecurityRequirement(name = "Bearer Authentication")
-    public ResponseEntity<ApiSuccess> deleteUser(
-            @Parameter(description = "사용자 ID", required = true) @PathVariable String userId) {
-        User self = currentUserFacade.requireSelf(userId);
-        userFacade.deleteUser(String.valueOf(self.getId()));
-        return ResponseEntity.ok(ApiSuccess.of("회원 탈퇴가 완료되었습니다. 데이터는 보존되며 필요시 복구 가능합니다."));
-    }
-
-    // ==================== 유틸리티 ====================
-
+    /** 정지된 계정은 여기서 거절된다 (requireCurrentUser 가 isActive 를 확인한다). */
     private String getCurrentUserEmail() {
-        return currentUserFacade.requireCurrentUserEmail();
+        return currentUserFacade.requireCurrentUser().getEmail();
     }
 
     /** 서비스 계층이 DB PK 를 기대하므로, 본인 확인 뒤에는 항상 PK 로 정규화해 넘긴다. */

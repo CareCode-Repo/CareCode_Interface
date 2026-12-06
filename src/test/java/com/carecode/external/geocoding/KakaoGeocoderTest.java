@@ -1,6 +1,7 @@
 package com.carecode.external.geocoding;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -30,7 +31,7 @@ class KakaoGeocoderTest {
     void inactiveWithoutKey() {
         RestTemplate rest = new RestTemplate();
         MockRestServiceServer server = MockRestServiceServer.bindTo(rest).build();
-        KakaoGeocoder geocoder = new KakaoGeocoder(rest, new ObjectMapper(), "");
+        KakaoGeocoder geocoder = new KakaoGeocoder(rest, JsonMapper.builderWithJackson2Defaults().build(), "");
 
         server.expect(never(), request -> { });
 
@@ -44,7 +45,7 @@ class KakaoGeocoderTest {
     void mapsXToLongitudeAndYToLatitude() {
         RestTemplate rest = new RestTemplate();
         MockRestServiceServer server = MockRestServiceServer.bindTo(rest).build();
-        KakaoGeocoder geocoder = new KakaoGeocoder(rest, new ObjectMapper(), KEY);
+        KakaoGeocoder geocoder = new KakaoGeocoder(rest, JsonMapper.builderWithJackson2Defaults().build(), KEY);
 
         server.expect(header("Authorization", "KakaoAK " + KEY))
                 .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
@@ -63,7 +64,7 @@ class KakaoGeocoderTest {
     void emptyWhenNoDocuments() {
         RestTemplate rest = new RestTemplate();
         MockRestServiceServer server = MockRestServiceServer.bindTo(rest).build();
-        KakaoGeocoder geocoder = new KakaoGeocoder(rest, new ObjectMapper(), KEY);
+        KakaoGeocoder geocoder = new KakaoGeocoder(rest, JsonMapper.builderWithJackson2Defaults().build(), KEY);
 
         server.expect(request -> { })
                 .andRespond(withSuccess("{\"documents\":[]}", MediaType.APPLICATION_JSON));
@@ -76,7 +77,7 @@ class KakaoGeocoderTest {
     void swallowsFailure() {
         RestTemplate rest = new RestTemplate();
         MockRestServiceServer server = MockRestServiceServer.bindTo(rest).build();
-        KakaoGeocoder geocoder = new KakaoGeocoder(rest, new ObjectMapper(), KEY);
+        KakaoGeocoder geocoder = new KakaoGeocoder(rest, JsonMapper.builderWithJackson2Defaults().build(), KEY);
 
         server.expect(request -> { }).andRespond(withServerError());
 
@@ -89,7 +90,7 @@ class KakaoGeocoderTest {
     void rejectsCoordinatesOutsideKorea() {
         RestTemplate rest = new RestTemplate();
         MockRestServiceServer server = MockRestServiceServer.bindTo(rest).build();
-        KakaoGeocoder geocoder = new KakaoGeocoder(rest, new ObjectMapper(), KEY);
+        KakaoGeocoder geocoder = new KakaoGeocoder(rest, JsonMapper.builderWithJackson2Defaults().build(), KEY);
 
         server.expect(request -> { }).andRespond(withSuccess(
                 "{\"documents\":[{\"x\":\"-74.0060\",\"y\":\"40.7128\"}]}", MediaType.APPLICATION_JSON));
@@ -102,7 +103,7 @@ class KakaoGeocoderTest {
     void skipsBlankAddress() {
         RestTemplate rest = new RestTemplate();
         MockRestServiceServer server = MockRestServiceServer.bindTo(rest).build();
-        KakaoGeocoder geocoder = new KakaoGeocoder(rest, new ObjectMapper(), KEY);
+        KakaoGeocoder geocoder = new KakaoGeocoder(rest, JsonMapper.builderWithJackson2Defaults().build(), KEY);
 
         server.expect(never(), request -> { });
 

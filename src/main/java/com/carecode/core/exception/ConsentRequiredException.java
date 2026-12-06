@@ -1,15 +1,10 @@
 package com.carecode.core.exception;
 
 /**
- * 동의가 없어 막혔음을 클라이언트가 구분할 수 있게 하는 예외.
+ * 동의가 없어 막혔음을 클라이언트가 구분할 수 있게 하는 예외. 전역 예외 핸들러가 필요한 동의 종류를 응답에 담는다.
  *
- * <p>전역 예외 핸들러가 이것을 잡아 "어떤 동의가 필요한가" 를 응답에 담는다. 그래서 동의 종류를
- * <b>문자열로</b> 들고 있다 — 열거형을 들고 있으면 {@code core/exception} 과 핸들러가 모두
- * 사용자 도메인의 {@code ConsentType} 을 알아야 한다. 응답은 JSON 이라 어차피 문자열이고,
- * 종류를 추가하는 일은 도메인 쪽에서만 일어난다.
- *
- * <p>한때 이 예외는 {@code ConsentGuard} 안의 중첩 클래스였고, 그래서 <b>웹 계층이 사용자
- * 도메인의 서비스를 import</b> 해야 예외를 가리킬 수 있었다.
+ * <p>동의 종류를 열거형이 아닌 <b>문자열로</b> 들고 있어, {@code core/exception} 과 핸들러가 사용자 도메인의
+ * {@code ConsentType} 에 의존하지 않는다.
  *
  * @see com.carecode.domain.user.service.ConsentGuard
  */

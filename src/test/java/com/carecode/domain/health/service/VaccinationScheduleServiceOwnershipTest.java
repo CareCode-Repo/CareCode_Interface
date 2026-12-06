@@ -5,7 +5,7 @@ import com.carecode.domain.health.entity.VaccinationSchedule;
 import com.carecode.domain.health.entity.VaccineType;
 import com.carecode.domain.health.repository.VaccinationScheduleRepository;
 import com.carecode.domain.user.entity.Child;
-import com.carecode.domain.user.repository.ChildRepository;
+import com.carecode.domain.user.app.ChildStore;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,7 +32,7 @@ import static org.mockito.Mockito.when;
 class VaccinationScheduleServiceOwnershipTest {
 
     @Mock VaccinationScheduleRepository scheduleRepository;
-    @Mock ChildRepository childRepository;
+    @Mock ChildStore childStore;
     @InjectMocks VaccinationScheduleService service;
 
     @Test

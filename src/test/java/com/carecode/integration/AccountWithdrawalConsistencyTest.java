@@ -9,9 +9,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -26,24 +26,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /**
  * 탈퇴 처리의 결과는 누가 눌렀는지와 무관해야 한다.
  *
- * <p>같은 "탈퇴 처리" 에 두 구현이 있었다.
- *
- * <ul>
- *   <li>{@code DELETE /users/account} (본인) — {@code PrivacyService.deleteMyAccount} 가
- *       이름·이메일·전화·주소·프로필·소셜 ID·좌표를 <b>지우거나 익명화</b>한 뒤 비활성화한다.</li>
- *   <li>{@code DELETE /api/admin/users/{id}} (관리자) — 컨트롤러가
- *       {@code deletedAt}·{@code isActive} 만 바꿨다. <b>개인정보는 그대로 남는다.</b></li>
- * </ul>
- *
- * <p>이용자가 고객센터로 탈퇴를 요청하면 운영자가 후자를 누른다. 그 경우 이름과 이메일이
- * 계속 남아 있으므로 "파기했다" 고 말할 수 없다. 두 경로가 같은 구현을 쓰게 만든다.
+ * <p>관리자 탈퇴({@code DELETE /api/admin/users/{id}})도 본인 탈퇴({@code PrivacyService.deleteMyAccount})처럼
+ * 개인정보를 지우거나 익명화해야 한다. 그렇지 않으면 고객센터 경유 탈퇴에서 이름·이메일이 남아
+ * "파기했다" 고 말할 수 없다.
  */
 @SpringBootTest(
         classes = CareCodeApplication.class,
         properties = {
-                "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration",
+                "spring.autoconfigure.exclude=org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration,"
+                        + "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration,"
+                        + "org.springframework.boot.mail.autoconfigure.MailSenderAutoConfiguration",
                 "spring.cache.type=none",
                 "spring.datasource.url=jdbc:h2:mem:carecode_withdrawal;MODE=MySQL;DB_CLOSE_DELAY=-1",
                 "spring.datasource.driver-class-name=org.h2.Driver",
@@ -66,9 +58,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @DisplayName("탈퇴 처리 일관성")
 class AccountWithdrawalConsistencyTest {
 
-    @MockBean RedisConnectionFactory redisConnectionFactory;
-    @MockBean StringRedisTemplate stringRedisTemplate;
-    @MockBean JavaMailSender javaMailSender;
+    @MockitoBean RedisConnectionFactory redisConnectionFactory;
+    @MockitoBean StringRedisTemplate stringRedisTemplate;
+    @MockitoBean JavaMailSender javaMailSender;
 
     @Autowired MockMvc mockMvc;
     @Autowired JwtService jwtService;

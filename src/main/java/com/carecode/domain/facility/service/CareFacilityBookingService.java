@@ -12,12 +12,9 @@ import com.carecode.domain.facility.entity.CareFacilityBooking;
 import com.carecode.domain.facility.repository.CareFacilityBookingRepository;
 import com.carecode.domain.facility.repository.CareFacilityRepository;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,7 +34,7 @@ public class CareFacilityBookingService {
 
     private final CareFacilityBookingRepository bookingRepository;
     private final CareFacilityRepository careFacilityRepository;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
 
     // 예약 생성
     @LogExecutionTime
@@ -48,7 +45,7 @@ public class CareFacilityBookingService {
                 .orElseThrow(() -> new ResourceNotFoundException("시설을 찾을 수 없습니다: " + facilityId));
 
         // 사용자 조회
-        User user = userRepository.findByUserId(userId)
+        User user = userStore.findByUserId(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "사용자를 찾을 수 없습니다."));
 
         // 예약 시간 중복 확인
@@ -96,7 +93,7 @@ public class CareFacilityBookingService {
     // 사용자별 예약 목록 조회
     @LogExecutionTime
     public List<BookingResponse> getUserBookings(String userId) {
-        User user = userRepository.findByUserId(userId)
+        User user = userStore.findByUserId(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "사용자를 찾을 수 없습니다."));
 
         List<CareFacilityBooking> bookings = bookingRepository.findByUserIdOrderByStartTimeDesc(user.getUserId());
@@ -228,7 +225,7 @@ public class CareFacilityBookingService {
 
     // 예약 시간 중복 확인
 
-    /** 예약 가능 여부 검증. 이전 구현은 시작 시각 ±1시간만 비교해서 (1) 기존 예약의 종료 시각을 무시했고, (2) 취소된 예약도 충돌로 셌으며 */
+    /** 예약 가능 여부 검증. 시간 구간이 겹치는 유효 예약 수를 시설 정원과 비교하고, 동시 예약은 시설 행 잠금으로 직렬화한다. */
     private void validateBookingTime(CareFacility facility,
                                      LocalDateTime startTime,
                                      LocalDateTime endTime,
@@ -243,6 +240,7 @@ public class CareFacilityBookingService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "과거 시간으로는 예약할 수 없습니다.");
         }
 
+        careFacilityRepository.lockById(facility.getId());
         long overlapping = bookingRepository.countOverlappingBookings(
                 facility.getId(), startTime, endTime, excludeBookingId);
 

@@ -1,29 +1,21 @@
 package com.carecode.domain.user.service;
 
-import com.carecode.domain.user.entity.EmailVerificationToken;
-import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.EmailVerificationTokenRepository;
-import com.carecode.domain.user.repository.UserRepository;
-import jakarta.transaction.Transactional;
+import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.stereotype.Service;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
-import java.util.concurrent.TimeUnit;
-
-import java.time.LocalDateTime;
-import java.util.Optional;
+import java.util.Locale;
 import java.util.UUID;
-import jakarta.mail.internet.MimeMessage;
-import org.springframework.mail.javamail.MimeMessageHelper;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Service
@@ -33,6 +25,10 @@ public class EmailVerificationService {
     private static final String CODE_KEY_PREFIX = "email:verify:";
     private static final String ATTEMPT_KEY_PREFIX = "email:verify:attempt:";
     private static final String COOLDOWN_KEY_PREFIX = "email:verify:cooldown:";
+    private static final String VERIFIED_KEY_PREFIX = "email:verified:";
+
+    /** 코드를 맞힌 뒤 가입을 마칠 때까지 "인증된 주소" 로 기억하는 시간. */
+    private static final Duration VERIFIED_TTL = Duration.ofMinutes(30);
 
     /** 코드 유효 시간. 짧을수록 안전하지만 사용자가 메일함을 여는 시간은 줘야 한다. */
     private static final Duration CODE_TTL = Duration.ofMinutes(5);
@@ -49,62 +45,14 @@ public class EmailVerificationService {
      */
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
-    private final EmailVerificationTokenRepository tokenRepository;
-    private final UserRepository userRepository;
     private final JavaMailSender mailSender;
     private final RedisTemplate<String, String> redisTemplate;
 
     @Value("${spring.mail.username}")
     private String fromEmail;
 
-    /**
-     * 인증 링크의 기준 주소.
-     *
-     * <p>예전에는 운영 서버 IP 와 포트가 소스에 박혀 있었고, 경로도 실제 매핑에 없는
-     * {@code /users/verify} 였다. 즉 메일의 링크를 눌러도 인증이 되지 않았다.
-     */
-    @Value("${app.auth.email-verification.base-url:http://localhost:8082}")
-    private String verificationBaseUrl;
-
-    public void sendVerificationEmail(User user) {
-        String token = UUID.randomUUID().toString();
-        EmailVerificationToken verificationToken = EmailVerificationToken.builder()
-                .user(user)
-                .token(token)
-                .expiryDate(LocalDateTime.now().plusHours(24))
-                .used(false)
-                .build();
-        tokenRepository.save(verificationToken);
-
-        String subject = "[CareCode] 이메일 인증 안내";
-        String text = "아래 링크를 클릭하여 이메일 인증을 완료해 주세요.\n"
-                + trimTrailingSlash(verificationBaseUrl) + "/auth/verify?token=" + token;
-
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(user.getEmail());
-        message.setFrom(fromEmail);
-        message.setSubject(subject);
-        message.setText(text);
-        mailSender.send(message);
-    }
-
-    @Transactional
-    public boolean verifyEmail(String token) {
-        Optional<EmailVerificationToken> tokenOpt = tokenRepository.findByToken(token);
-        if (tokenOpt.isEmpty()) return false;
-        EmailVerificationToken verificationToken = tokenOpt.get();
-        if (verificationToken.isUsed() || verificationToken.getExpiryDate().isBefore(LocalDateTime.now())) {
-            return false;
-        }
-        User user = verificationToken.getUser();
-        user.setEmailVerified(true);
-        verificationToken.setUsed(true);
-        userRepository.save(user);
-        tokenRepository.save(verificationToken);
-        return true;
-    }
-
     public void sendVerificationCode(String email) {
+        email = normalize(email);
         // 재발송 쿨다운. 메일 발송은 비용이 들고, 수신자 입장에서는 그대로 스팸이 된다.
         String cooldownKey = COOLDOWN_KEY_PREFIX + email;
         Boolean acquired = redisTemplate.opsForValue().setIfAbsent(cooldownKey, "1", RESEND_COOLDOWN);
@@ -154,6 +102,7 @@ public class EmailVerificationService {
      * 전수 조회가 가능하므로, 코드당 {@value #MAX_VERIFY_ATTEMPTS} 회를 넘기면 코드를 폐기한다.
      */
     public boolean verifyCode(String email, String code) {
+        email = normalize(email);
         String codeKey = CODE_KEY_PREFIX + email;
         String attemptKey = ATTEMPT_KEY_PREFIX + email;
 
@@ -168,7 +117,7 @@ public class EmailVerificationService {
             redisTemplate.expire(attemptKey, CODE_TTL);
         }
         if (attempts != null && attempts > MAX_VERIFY_ATTEMPTS) {
-            log.warn("이메일 인증번호 시도 횟수 초과 - 코드를 폐기합니다. email={}", email);
+            log.warn("이메일 인증번호 시도 횟수 초과 - 코드를 폐기합니다.");
             redisTemplate.delete(codeKey);
             redisTemplate.delete(attemptKey);
             return false;
@@ -187,15 +136,43 @@ public class EmailVerificationService {
         return false;
     }
 
+    /**
+     * 코드를 맞힌 사람에게 가입용 일회성 토큰을 준다. 가입 요청은 이 토큰을 함께 보내야 인증된 주소로 저장된다.
+     *
+     * <p>표시를 이메일로만 기억하면, 주인이 코드를 맞힌 뒤 가입을 마치기 전에 다른 사람이 같은 주소로
+     * 먼저 가입해 "인증됨" 을 가져갈 수 있다. 토큰은 코드를 맞힌 클라이언트만 갖는다.
+     *
+     * <p>기존 계정을 여기서 인증 처리하지 않는다. 이 경로는 비로그인 공개 API 라, 남의 주소로 먼저 가입해 둔
+     * 계정을 주소 주인이 대신 인증해 주게 된다(로그인한 본인의 인증은 AuthController 가 따로 기록한다).
+     */
+    public String issueSignupToken(String email) {
+        String token = UUID.randomUUID().toString();
+        redisTemplate.opsForValue().set(VERIFIED_KEY_PREFIX + token, normalize(email), VERIFIED_TTL);
+        return token;
+    }
+
+    /** 가입 토큰이 이 주소로 발급된 것인지. 토큰이 없으면 미인증. */
+    public boolean isVerifiedForSignup(String email, String token) {
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+        return normalize(email).equals(redisTemplate.opsForValue().get(VERIFIED_KEY_PREFIX + token));
+    }
+
+    /** 가입이 저장된 뒤 토큰을 지운다. 저장이 실패하면 토큰이 남아 다시 가입할 수 있다. */
+    public void consumeSignupToken(String token) {
+        if (token != null && !token.isBlank()) {
+            redisTemplate.delete(VERIFIED_KEY_PREFIX + token);
+        }
+    }
+
+    /** 주소 대소문자·앞뒤 공백이 달라도 같은 키를 쓴다 (DB 조회는 대소문자를 가리지 않는다). */
+    private static String normalize(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+    }
+
     /** 000000~999999 를 균등하게 뽑는다. 앞자리가 0 이어도 6자리를 유지한다. */
     private String generateCode() {
         return String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
-    }
-
-    private String trimTrailingSlash(String url) {
-        if (url == null || url.isBlank()) {
-            return "";
-        }
-        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 }
