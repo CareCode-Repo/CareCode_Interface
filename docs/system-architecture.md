@@ -61,7 +61,7 @@ flowchart TB
 
 - **엔트리 포인트**
   - `com.carecode.CareCodeApplication`
-  - Spring Boot 4.1 (Java 21) 기반 단일 모듈 API 서버
+  - Spring Boot 4.1 (Java 25 LTS, Gradle 9.9) 기반 단일 모듈 API 서버
 
 - **코어 공통 모듈 (`com.carecode.core`)**
   - `annotation`: `@LogExecutionTime`, `@RateLimit`, `@RequireAuthentication`, `@RequireAdminRole`, `@ValidateLocation`, `@ValidateChildAge`, `@CacheableResult` 등 공통 어노테이션

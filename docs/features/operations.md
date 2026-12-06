@@ -399,8 +399,8 @@ docker run -d --name carecode-redis --restart unless-stopped   --memory=64m -p 1
 이미지에 `jcmd`·`jstack` 이 없습니다. 필요할 때 JDK 컨테이너를 같은 PID 공간에 붙여 씁니다.
 
 ```bash
-docker run --rm --pid=container:carecode eclipse-temurin:17-jdk-jammy jcmd 1 VM.native_memory
-docker run --rm --pid=container:carecode eclipse-temurin:17-jdk-jammy jstack 1
+docker run --rm --pid=container:carecode eclipse-temurin:25-jdk-noble jcmd 1 VM.native_memory
+docker run --rm --pid=container:carecode eclipse-temurin:25-jdk-noble jstack 1
 ```
 
 ### 프리티어에서 더 볼 것

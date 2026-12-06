@@ -396,7 +396,7 @@ GET    /chatbot/history                     - 대화 기록
 ### 필요한 것
 
 - **Docker Desktop** (Compose v2 포함). 이것만 있으면 됩니다. JDK·MariaDB·Redis 를 따로 설치하지 않습니다.
-- IDE 에서 앱을 직접 띄우려면 **JDK 21** 이 추가로 필요합니다 (Gradle 은 포함된 `./gradlew` 를 씁니다).
+- IDE 에서 앱을 직접 띄우려면 **JDK 25** 가 추가로 필요합니다 (Gradle 은 포함된 `./gradlew` 를 씁니다).
 
 ### 1. 한 줄로 띄우기
 

@@ -6,7 +6,7 @@ CareCode 저장소 운영을 위한 협업 기준 문서입니다.
 ## 1) Repository Overview
 
 - **Repository**: `CareCode_Interface`
-- **Primary Stack**: Java 21, Spring Boot 4.1.3, Gradle, MariaDB, Redis
+- **Primary Stack**: Java 25 (LTS), Spring Boot 4.1.3, Gradle 9.9, MariaDB, Redis
 - **Architecture**: 도메인 중심(DDD) + 계층형 구조
 - **Main Goal**: 부모를 위한 통합 육아 지원 플랫폼 백엔드 개발 및 운영
 
