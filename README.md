@@ -238,17 +238,19 @@ CareCode Interface는 다음을 목표로 합니다:
 
 ### 도메인 주도 설계 (DDD)
 
-프로젝트는 **7개의 독립적인 도메인**으로 구성되어 있으며, 각 도메인은 자체 엔티티, 서비스, 리포지토리를 포함합니다:
+프로젝트는 **8개의 도메인**과 관리자 API 로 구성되어 있으며, 각 도메인은 자체 엔티티, 서비스, 리포지토리를 포함합니다.
+다른 도메인의 데이터는 그 도메인의 `app` 패키지(`*Store`, `*Directory`, `*Facade`)로만 받습니다:
 
 ```
 com.carecode.domain/
 ├── user/              # 사용자 및 인증
-├── careFacility/      # 돌봄 시설
+├── facility/          # 돌봄 시설
 ├── community/         # 커뮤니티
 ├── health/            # 건강 관리
 ├── policy/            # 정책 정보
 ├── notification/      # 알림
 ├── chatbot/           # AI 챗봇
+├── analytics/         # 행동 이벤트 집계
 └── admin/             # 관리자
 ```
 
@@ -662,22 +664,27 @@ MariaDB 10.11, 테이블 38개(Flyway 이력 테이블 제외). 전체 ERD 는 [
 ```
 CareCode_Interface/
 ├── src/main/java/com/carecode/
-│   ├── domain/                     # 도메인별 패키지 (controller / service / repository / entity / dto / mapper)
-│   │   ├── user/                   #   가입·로그인·카카오·프로필
-│   │   ├── careFacility/           #   시설 조회·예약·리뷰·대기·입소 예측
+│   ├── domain/                     # 도메인별 패키지 (controller / app / service / repository / entity / dto / mapper / exception)
+│   │   ├── user/                   #   가입·로그인·카카오·프로필·자녀·동의 (CurrentUserFacade)
+│   │   ├── facility/               #   시설 조회·예약·리뷰·대기·입소 예측
 │   │   ├── community/              #   게시글·댓글·좋아요·신고
 │   │   ├── health/                 #   건강 기록·병원·예방접종·성장 곡선
 │   │   ├── policy/                 #   지원 정책·추천·놓친 지원금
 │   │   ├── notification/           #   알림·채널 설정·푸시
 │   │   ├── chatbot/                #   AI 챗봇
+│   │   ├── analytics/              #   행동 이벤트·퍼널·리텐션
 │   │   └── admin/                  #   관리자 API (/api/admin/**)
-│   ├── core/                       # 공통
-│   │   ├── security/               #   JWT 필터, SecurityConfig, CurrentUserFacade
+│   ├── core/                       # 공통 기반 (도메인·외부 연동을 모른다)
+│   │   ├── security/               #   JWT 필터, SecurityConfig
 │   │   ├── aspect/                 #   로깅·Rate Limit·입력 검증 AOP
 │   │   ├── handler/                #   전역 예외 → HTTP 상태 매핑
-│   │   ├── exception/              #   ErrorCode, 도메인 예외
-│   │   ├── config/ scheduler/ storage/ monitoring/ ...
-│   │   └── devtools/               #   로컬 샘플 데이터
+│   │   ├── exception/              #   ErrorCode, 공통 예외 (도메인 예외는 각 도메인의 exception/)
+│   │   ├── ops/                    #   운영 알림, 동기화 실행 기록
+│   │   └── config/ storage/ monitoring/ ratelimit/ ...
+│   ├── external/                   # 외부 API 클라이언트 (공공데이터·카카오). 도메인을 모른다
+│   ├── sync/                       # 공공데이터를 받아 도메인에 적재하는 동기화와 그 어드민 API
+│   ├── batch/                      # 주기 작업
+│   ├── devtools/                   # 로컬 샘플 데이터
 │   └── CareCodeApplication.java
 ├── src/main/resources/
 │   ├── application.yml / application-dev.yml / application-prod.yml

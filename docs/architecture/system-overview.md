@@ -79,13 +79,20 @@ graph TB
 
 | 계층 | 패키지 | 책임 |
 |------|--------|------|
-| 진입 | `core.security`, `core.RateLimitInterceptor`, `core.handler` | 인증·인가, 호출 제한, 예외의 상태코드 변환 |
+| 진입 | `core.security`, `core.ratelimit`, `core.handler` | 인증·인가, 호출 제한, 예외의 상태코드 변환 |
 | 표현 | `domain.*.controller` | HTTP 계약. 비즈니스 판단은 하지 않음 |
-| 조합 | `domain.*.app` | 여러 서비스를 묶어 화면 단위 응답을 만듦 (클래스 이름은 `*Facade`) |
+| 조합 | `domain.*.app` | 여러 서비스를 묶어 화면 단위 응답을 만듦(`*Facade`). 다른 도메인에 내주는 입구(`*Store`·`*Directory`·이벤트)도 여기 둔다 |
 | 도메인 | `domain.*.service` | 판단과 계산. 대부분의 설계 결정이 여기 있음 |
-| 수집 | `core.client` | 공공데이터 공급자 추상화와 동기화 |
-| 지표 | `core.analytics` | 행동 이벤트 적재와 퍼널·리텐션 집계 |
-| 운영 | `core.ops`, `core.scheduler` | 알림, 주기 실행 |
+| 지표 | `domain.analytics` | 행동 이벤트 적재와 퍼널·리텐션 집계 |
+| 연동 | `external` | 공공데이터 공급자·카카오 API 클라이언트. 도메인을 모른다 |
+| 수집 | `sync` | 공공데이터를 받아 도메인에 적재하는 동기화, 그 어드민 API |
+| 운영 | `core.ops`, `batch` | 운영 알림·동기화 실행 기록, 주기 실행 |
+
+**의존 방향** (ArchUnit 으로 고정): `batch`·`sync`·`devtools` → `domain` → `core`, `external` → `core`.
+`core` 는 아무것도 모르고, `external` 은 도메인을 모르고, 도메인끼리는 순환하지 않는다.
+
+**Facade 를 언제 쓰는가**: 컨트롤러 하나가 여러 서비스를 묶어야 할 때만 `app/*Facade` 를 둔다.
+서비스 하나만 부르는 컨트롤러는 서비스를 직접 부른다(넘기기만 하는 메서드를 만들지 않는다).
 
 ## 요청 처리 흐름
 
