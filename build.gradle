@@ -231,12 +231,12 @@ tasks.named('jacocoTestCoverageVerification') {
                 'com.carecode.domain.user.service.JwtService',
                 'com.carecode.core.util.ClientIpResolver',
                 'com.carecode.core.util.PageRequestUtil',
-                'com.carecode.core.security.CurrentUserFacade',
+                'com.carecode.domain.user.app.CurrentUserFacade',
                 'com.carecode.core.security.JwtAuthenticationFilter',
-                'com.carecode.core.RateLimitInterceptor',
+                'com.carecode.core.ratelimit.RateLimitInterceptor',
                 'com.carecode.domain.user.service.EmailVerificationService',
                 'com.carecode.domain.user.service.UserService',
-                'com.carecode.domain.user.service.impl.AuthServiceImpl'
+                'com.carecode.domain.user.service.AuthServiceImpl'
             ]
             limit {
                 counter = 'LINE'

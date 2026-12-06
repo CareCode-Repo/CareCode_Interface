@@ -1,4 +1,4 @@
-package com.carecode.domain.user.service.impl;
+package com.carecode.domain.user.service;
 
 import com.carecode.core.exception.CareCodeException;
 import com.carecode.core.exception.ErrorCode;

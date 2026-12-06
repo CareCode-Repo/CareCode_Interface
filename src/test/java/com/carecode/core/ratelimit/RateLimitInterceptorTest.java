@@ -1,4 +1,4 @@
-package com.carecode.core;
+package com.carecode.core.ratelimit;
 
 import com.carecode.core.ratelimit.RateLimitCounter;
 import com.carecode.core.ratelimit.RateLimitCounter.Usage;
