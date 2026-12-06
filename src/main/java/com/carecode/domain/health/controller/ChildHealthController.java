@@ -1,57 +1,40 @@
 package com.carecode.domain.health.controller;
 
 import com.carecode.core.annotation.LogExecutionTime;
-import com.carecode.domain.health.dto.request.ChildCreateRequest;
-import com.carecode.domain.health.dto.response.ChildInfoResponse;
 import com.carecode.domain.health.dto.response.SiblingOverviewResponse;
 import com.carecode.domain.health.service.SiblingOverviewService;
 import com.carecode.domain.health.dto.response.GrowthPointResponse;
 import com.carecode.domain.health.dto.response.VaccinationScheduleResponse;
 import com.carecode.domain.health.growth.GrowthMetric;
-import com.carecode.domain.health.service.ChildService;
+import com.carecode.domain.user.app.ChildDirectory;
+import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.domain.health.service.GrowthChartService;
 import com.carecode.domain.health.service.VaccinationScheduleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
 
-/** 아이 정보 및 예방접종 일정 API. */
+/** 아이별 건강 정보 API: 예방접종·성장·타임라인·형제 통합 현황. 아이 등록·수정은 user 도메인의 ChildController 가 맡는다. */
 @Slf4j
 @RestController
 @RequestMapping("/children")
 @RequiredArgsConstructor
-@Tag(name = "아이 관리", description = "아이 등록·조회 및 예방접종 일정 API")
-public class ChildController {
+@Tag(name = "아이 건강", description = "예방접종 일정·성장 곡선·타임라인 API")
+public class ChildHealthController {
 
-    private final ChildService childService;
+    private final CurrentUserFacade currentUserFacade;
+    private final ChildDirectory childDirectory;
     private final SiblingOverviewService siblingOverviewService;
     private final VaccinationScheduleService vaccinationScheduleService;
     private final GrowthChartService growthChartService;
     private final com.carecode.domain.health.timeline.ChildTimelineService timelineService;
-
-    @PostMapping
-    @LogExecutionTime
-    @Operation(summary = "아이 등록",
-            description = "아이를 등록하고 생년월일 기준 표준 예방접종 일정을 자동 생성")
-    public ResponseEntity<ChildInfoResponse> createChild(@Valid @RequestBody ChildCreateRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(childService.createChild(request));
-    }
-
-    @GetMapping
-    @LogExecutionTime
-    @Operation(summary = "내 아이 목록 조회")
-    public ResponseEntity<List<ChildInfoResponse>> getMyChildren() {
-        return ResponseEntity.ok(childService.getMyChildren());
-    }
 
     @GetMapping("/{childId}/timeline")
     @LogExecutionTime
@@ -64,35 +47,11 @@ public class ChildController {
         return ResponseEntity.ok(timelineService.timeline(childId, months));
     }
 
-    @GetMapping("/{childId}")
-    @LogExecutionTime
-    @Operation(summary = "아이 상세 조회")
-    public ResponseEntity<ChildInfoResponse> getChild(@PathVariable Long childId) {
-        return ResponseEntity.ok(childService.getChild(childId));
-    }
-
-    @PutMapping("/{childId}")
-    @LogExecutionTime
-    @Operation(summary = "아이 정보 수정")
-    public ResponseEntity<ChildInfoResponse> updateChild(@PathVariable Long childId,
-                                                         @Valid @RequestBody ChildCreateRequest request) {
-        return ResponseEntity.ok(childService.updateChild(childId, request));
-    }
-
-    @DeleteMapping("/{childId}")
-    @LogExecutionTime
-    @Operation(summary = "아이 삭제")
-    public ResponseEntity<Void> deleteChild(@PathVariable Long childId) {
-        childService.deleteChild(childId);
-        return ResponseEntity.noContent().build();
-    }
-
     @GetMapping("/{childId}/vaccinations")
     @LogExecutionTime
     @Operation(summary = "예방접종 일정 조회", description = "표준 일정에 따른 접종 예정일과 완료 여부 반환")
     public ResponseEntity<List<VaccinationScheduleResponse>> getVaccinationSchedule(@PathVariable Long childId) {
-        // 소유권 검증을 위해 아이 조회를 먼저 태운다.
-        childService.getChild(childId);
+        requireOwnedChild(childId);
         return ResponseEntity.ok(vaccinationScheduleService.getSchedule(childId));
     }
 
@@ -100,7 +59,7 @@ public class ChildController {
     @LogExecutionTime
     @Operation(summary = "미접종(기한 경과) 목록 조회")
     public ResponseEntity<List<VaccinationScheduleResponse>> getOverdueVaccinations(@PathVariable Long childId) {
-        childService.getChild(childId);
+        requireOwnedChild(childId);
         return ResponseEntity.ok(vaccinationScheduleService.getOverdue(childId));
     }
 
@@ -112,7 +71,7 @@ public class ChildController {
             @PathVariable Long scheduleId,
             @Parameter(description = "실제 접종일 (미지정 시 오늘)")
             @RequestParam(required = false) LocalDate completedDate) {
-        childService.getChild(childId);
+        requireOwnedChild(childId);
         return ResponseEntity.ok(vaccinationScheduleService.markCompleted(childId, scheduleId, completedDate));
     }
 
@@ -144,5 +103,10 @@ public class ChildController {
     @Operation(summary = "자녀 통합 현황", description = "모든 자녀의 접종·대기·다자녀 혜택을 한 번에 조회")
     public ResponseEntity<SiblingOverviewResponse> overview() {
         return ResponseEntity.ok(siblingOverviewService.getOverview());
+    }
+
+    /** 남의 아이 ID 로 접종 기록을 열람·수정하지 못하게 소유권을 먼저 확인한다. */
+    private void requireOwnedChild(Long childId) {
+        childDirectory.requireOwnedChild(childId, currentUserFacade.requireCurrentUser().getId());
     }
 }

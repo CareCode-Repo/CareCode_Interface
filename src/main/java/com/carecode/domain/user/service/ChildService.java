@@ -1,18 +1,20 @@
-package com.carecode.domain.health.service;
+package com.carecode.domain.user.service;
 
 import com.carecode.core.analytics.EventLogger;
 import com.carecode.core.analytics.EventType;
 import com.carecode.core.exception.ChildNotFoundException;
 import com.carecode.domain.user.app.CurrentUserFacade;
-import com.carecode.domain.health.dto.request.ChildCreateRequest;
-import com.carecode.domain.health.dto.response.ChildInfoResponse;
-import com.carecode.domain.health.mapper.ChildMapper;
+import com.carecode.domain.user.dto.request.ChildCreateRequest;
+import com.carecode.domain.user.dto.response.ChildInfoResponse;
+import com.carecode.domain.user.mapper.ChildMapper;
 import com.carecode.domain.user.app.ChildDirectory;
+import com.carecode.domain.user.app.ChildRegisteredEvent;
 import com.carecode.domain.user.entity.Child;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.repository.ChildRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +22,7 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.util.List;
 
-/** 아이 정보 관리. 등록 시 표준 예방접종 일정을 함께 생성한다. */
+/** 아이 정보 관리. 등록하면 {@link ChildRegisteredEvent} 를 낸다(health 가 표준 예방접종 일정을 만든다). */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -31,7 +33,7 @@ public class ChildService {
     private final ChildDirectory childDirectory;
     private final ChildMapper childMapper;
     private final CurrentUserFacade currentUserFacade;
-    private final VaccinationScheduleService vaccinationScheduleService;
+    private final ApplicationEventPublisher eventPublisher;
     private final EventLogger eventLogger;
 
     @Transactional
@@ -51,8 +53,8 @@ public class ChildService {
         eventLogger.log(EventType.CHILD_REGISTERED, parent.getId(), String.valueOf(saved.getId()));
         log.info("아이 등록 - childId={}, userId={}", saved.getId(), parent.getId());
 
-        // 생년월일 기준 표준 접종 일정 자동 생성
-        vaccinationScheduleService.generateScheduleForChild(saved.getId());
+        // 표준 접종 일정 생성 등 후속 처리는 이벤트를 받는 도메인(health)이 한다. 같은 트랜잭션 안에서 동기로 돈다.
+        eventPublisher.publishEvent(new ChildRegisteredEvent(saved.getId(), parent.getId()));
 
         return childMapper.toResponse(saved);
     }

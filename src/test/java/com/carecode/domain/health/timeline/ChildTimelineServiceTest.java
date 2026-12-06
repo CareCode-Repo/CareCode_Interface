@@ -6,7 +6,7 @@ import com.carecode.domain.health.entity.VaccinationSchedule;
 import com.carecode.domain.health.entity.VaccineType;
 import com.carecode.domain.health.repository.HealthRecordRepository;
 import com.carecode.domain.health.repository.VaccinationScheduleRepository;
-import com.carecode.domain.health.service.ChildService;
+import com.carecode.domain.user.service.ChildService;
 import com.carecode.domain.policy.entity.Policy;
 import com.carecode.domain.policy.repository.PolicyRepository;
 import com.carecode.domain.user.entity.Child;

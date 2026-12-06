@@ -1,6 +1,6 @@
-package com.carecode.domain.health.mapper;
+package com.carecode.domain.user.mapper;
 
-import com.carecode.domain.health.dto.response.ChildInfoResponse;
+import com.carecode.domain.user.dto.response.ChildInfoResponse;
 import com.carecode.domain.user.entity.Child;
 import com.carecode.domain.user.entity.User;
 import org.junit.jupiter.api.DisplayName;

@@ -1,7 +1,7 @@
-package com.carecode.domain.health.mapper;
+package com.carecode.domain.user.mapper;
 
 import com.carecode.core.util.ResponseMapper;
-import com.carecode.domain.health.dto.response.ChildInfoResponse;
+import com.carecode.domain.user.dto.response.ChildInfoResponse;
 import com.carecode.domain.user.entity.Child;
 import org.springframework.stereotype.Component;
 

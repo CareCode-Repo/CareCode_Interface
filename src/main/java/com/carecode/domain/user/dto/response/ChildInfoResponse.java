@@ -1,4 +1,4 @@
-package com.carecode.domain.health.dto.response;
+package com.carecode.domain.user.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
