@@ -1,6 +1,6 @@
 package com.carecode.domain.health.service;
 
-import com.carecode.core.exception.ChildNotFoundException;
+import com.carecode.domain.user.exception.ChildNotFoundException;
 import com.carecode.domain.health.dto.response.VaccinationScheduleResponse;
 import com.carecode.domain.health.entity.VaccinationSchedule;
 import com.carecode.domain.health.entity.VaccineType;

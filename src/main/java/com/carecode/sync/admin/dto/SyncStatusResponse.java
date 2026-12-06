@@ -1,6 +1,6 @@
 package com.carecode.sync.admin.dto;
 
-import com.carecode.sync.run.SyncFreshnessService.JobFreshness;
+import com.carecode.core.ops.sync.SyncFreshnessService.JobFreshness;
 
 import java.util.List;
 

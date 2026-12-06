@@ -1,7 +1,7 @@
 package com.carecode.domain.admin.service;
 
 import com.carecode.core.exception.ResourceNotFoundException;
-import com.carecode.core.exception.UserNotFoundException;
+import com.carecode.domain.user.exception.UserNotFoundException;
 import com.carecode.domain.admin.dto.AdminNotificationCreateRequest;
 import com.carecode.domain.notification.dto.response.NotificationInfoResponse;
 import com.carecode.domain.notification.entity.Notification;

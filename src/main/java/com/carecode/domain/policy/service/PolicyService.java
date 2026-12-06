@@ -4,7 +4,7 @@ import com.carecode.core.config.CacheNames;
 import com.carecode.core.counter.ViewCountBuffer;
 import org.springframework.cache.annotation.Cacheable;
 import com.carecode.core.annotation.LogExecutionTime;
-import com.carecode.core.exception.PolicyNotFoundException;
+import com.carecode.domain.policy.exception.PolicyNotFoundException;
 import com.carecode.core.util.SortUtil;
 import com.carecode.domain.policy.dto.request.PolicySearchRequest;
 import com.carecode.domain.policy.entity.Policy;

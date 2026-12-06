@@ -2,7 +2,7 @@ package com.carecode.domain.admin.service;
 
 import java.util.Map;
 import com.carecode.core.security.audit.SecurityAuditLogger;
-import com.carecode.core.exception.UserNotFoundException;
+import com.carecode.domain.user.exception.UserNotFoundException;
 import com.carecode.domain.admin.dto.AdminUserResponse;
 import com.carecode.domain.admin.dto.AdminUserUpdateRequest;
 import com.carecode.domain.user.entity.User;

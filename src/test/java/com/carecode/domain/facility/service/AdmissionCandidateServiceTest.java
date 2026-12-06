@@ -1,6 +1,6 @@
 package com.carecode.domain.facility.service;
 
-import com.carecode.core.analytics.EventLogger;
+import com.carecode.domain.analytics.service.EventLogger;
 import com.carecode.core.exception.BusinessException;
 import com.carecode.domain.facility.dto.response.AdmissionCandidateResponse;
 import com.carecode.domain.facility.entity.CareFacility;

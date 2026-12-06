@@ -1,6 +1,6 @@
 package com.carecode.domain.admin.service;
 
-import com.carecode.core.exception.HospitalNotFoundException;
+import com.carecode.domain.health.exception.HospitalNotFoundException;
 import com.carecode.domain.health.dto.response.HospitalInfoResponse;
 import com.carecode.domain.health.entity.Hospital;
 import com.carecode.domain.health.mapper.HospitalMapper;

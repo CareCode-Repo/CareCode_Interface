@@ -1,7 +1,7 @@
 package com.carecode.domain.community.service;
 
-import com.carecode.core.exception.CommentAccessDeniedException;
-import com.carecode.core.exception.PostAccessDeniedException;
+import com.carecode.domain.community.exception.CommentAccessDeniedException;
+import com.carecode.domain.community.exception.PostAccessDeniedException;
 import com.carecode.domain.community.dto.request.CommunityUpdateCommentRequest;
 import com.carecode.domain.community.dto.request.CommunityUpdatePostRequest;
 import com.carecode.domain.community.entity.Comment;

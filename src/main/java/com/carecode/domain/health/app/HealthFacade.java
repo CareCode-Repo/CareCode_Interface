@@ -9,9 +9,9 @@ import com.carecode.domain.health.dto.response.HealthStatsResponse;
 import com.carecode.domain.health.dto.response.HealthAlertResponse;
 import com.carecode.domain.health.dto.response.HospitalInfoResponse;
 import com.carecode.domain.health.dto.response.HospitalReviewResponse;
-import com.carecode.core.exception.HospitalNotFoundException;
-import com.carecode.core.exception.HospitalReviewNotFoundException;
-import com.carecode.core.exception.HospitalReviewAccessDeniedException;
+import com.carecode.domain.health.exception.HospitalNotFoundException;
+import com.carecode.domain.health.exception.HospitalReviewNotFoundException;
+import com.carecode.domain.health.exception.HospitalReviewAccessDeniedException;
 import com.carecode.domain.health.service.HealthInsightService;
 import com.carecode.domain.health.service.HealthRecordAttachmentService;
 import com.carecode.domain.health.service.HealthService;
@@ -42,7 +42,7 @@ public class HealthFacade {
     private final HealthRecordAttachmentService attachmentService;
     private final HealthInsightService healthInsightService;
     private final HospitalRepository hospitalRepository;
-    private final com.carecode.sync.run.SyncFreshnessService syncFreshnessService;
+    private final com.carecode.core.ops.sync.SyncFreshnessService syncFreshnessService;
     private final HospitalLikeRepository hospitalLikeRepository;
     private final HospitalReviewRepository hospitalReviewRepository;
     private final HospitalMapper hospitalMapper;
@@ -205,7 +205,7 @@ public class HealthFacade {
                 .totalHospitals(total)
                 .byType(sorted)
                 .dataUpdatedAt(syncFreshnessService.lastFreshAt(
-                        com.carecode.sync.run.SyncJob.PEDIATRIC_HOSPITALS).orElse(null))
+                        com.carecode.core.ops.sync.SyncJob.PEDIATRIC_HOSPITALS).orElse(null))
                 .build();
     }
 

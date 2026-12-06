@@ -1,7 +1,7 @@
 package com.carecode.domain.notification.service;
 
-import com.carecode.core.analytics.EventLogger;
-import com.carecode.core.analytics.EventType;
+import com.carecode.domain.analytics.service.EventLogger;
+import com.carecode.domain.analytics.entity.EventType;
 import com.carecode.core.exception.ResourceNotFoundException;
 import com.carecode.domain.notification.entity.Notification;
 import com.carecode.domain.notification.repository.NotificationRepository;

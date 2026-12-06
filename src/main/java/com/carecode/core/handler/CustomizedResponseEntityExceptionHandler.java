@@ -29,7 +29,7 @@ public class CustomizedResponseEntityExceptionHandler {
     private final OperationalAlerter alerter;
     private final SecurityAuditLogger auditLogger;
 
-    // CareCodeException 계층의 예외 처리
+    // CareCodeException 계층의 예외 처리. 도메인별 NotFound 예외도 ErrorCode 가 상태(404)를 들고 있어 여기서 함께 처리된다.
     @ExceptionHandler(CareCodeException.class)
     public ResponseEntity<ErrorResponse> handleCareCodeException(CareCodeException ex, WebRequest request) {
         log.warn("CareCodeException 발생: {} - {}", ex.getErrorCode().getCode(), ex.getMessage());
@@ -45,22 +45,6 @@ public class CustomizedResponseEntityExceptionHandler {
             builder.header(org.springframework.http.HttpHeaders.RETRY_AFTER, String.valueOf(rateLimited.getRetryAfterSeconds()));
         }
         return builder.body(errorResponse);
-    }
-
-    // UserNotFoundException 처리 (하위 호환성 유지)
-    @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleUserNotFoundException(UserNotFoundException ex, WebRequest request) {
-        log.warn("UserNotFoundException 발생: {}", ex.getMessage());
-        
-        ErrorResponse errorResponse = ErrorResponse.of(
-            ErrorCode.USER_NOT_FOUND,
-            ex.getMessage(),
-            request.getDescription(false)
-        );
-        
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(errorResponse);
     }
 
     // ResourceNotFoundException 처리 (하위 호환성 유지)
@@ -149,38 +133,6 @@ public class CustomizedResponseEntityExceptionHandler {
             return ErrorCode.INVALID_INPUT;
         }
         return ErrorCode.INTERNAL_SERVER_ERROR;
-    }
-
-    // PolicyNotFoundException 처리 (하위 호환성 유지)
-    @ExceptionHandler(PolicyNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handlePolicyNotFoundException(PolicyNotFoundException ex, WebRequest request) {
-        log.warn("PolicyNotFoundException 발생: {}", ex.getMessage());
-        
-        ErrorResponse errorResponse = ErrorResponse.of(
-            ErrorCode.POLICY_NOT_FOUND,
-            ex.getMessage(),
-            request.getDescription(false)
-        );
-        
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(errorResponse);
-    }
-
-    // CareFacilityNotFoundException 처리 (하위 호환성 유지)
-    @ExceptionHandler(CareFacilityNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleCareFacilityNotFoundException(CareFacilityNotFoundException ex, WebRequest request) {
-        log.warn("CareFacilityNotFoundException 발생: {}", ex.getMessage());
-        
-        ErrorResponse errorResponse = ErrorResponse.of(
-            ErrorCode.CARE_FACILITY_NOT_FOUND,
-            ex.getMessage(),
-            request.getDescription(false)
-        );
-        
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(errorResponse);
     }
 
     // Validation 예외 처리 (@Valid 실패)

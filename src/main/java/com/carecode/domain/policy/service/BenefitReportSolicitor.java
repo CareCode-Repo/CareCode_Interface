@@ -1,7 +1,7 @@
 package com.carecode.domain.policy.service;
 
-import com.carecode.core.analytics.EventLogger;
-import com.carecode.core.analytics.EventType;
+import com.carecode.domain.analytics.service.EventLogger;
+import com.carecode.domain.analytics.entity.EventType;
 import com.carecode.domain.notification.entity.Notification;
 import com.carecode.domain.notification.app.NotificationStore;
 import com.carecode.domain.notification.sender.NotificationDispatcher;

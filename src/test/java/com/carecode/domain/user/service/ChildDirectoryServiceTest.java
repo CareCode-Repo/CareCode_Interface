@@ -1,6 +1,6 @@
 package com.carecode.domain.user.service;
 
-import com.carecode.core.exception.ChildNotFoundException;
+import com.carecode.domain.user.exception.ChildNotFoundException;
 import com.carecode.domain.user.app.ChildView;
 import com.carecode.domain.user.entity.Child;
 import com.carecode.domain.user.entity.User;

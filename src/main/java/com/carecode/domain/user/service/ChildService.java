@@ -1,8 +1,8 @@
 package com.carecode.domain.user.service;
 
-import com.carecode.core.analytics.EventLogger;
-import com.carecode.core.analytics.EventType;
-import com.carecode.core.exception.ChildNotFoundException;
+import com.carecode.domain.analytics.service.EventLogger;
+import com.carecode.domain.analytics.entity.EventType;
+import com.carecode.domain.user.exception.ChildNotFoundException;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.domain.user.dto.request.ChildCreateRequest;
 import com.carecode.domain.user.dto.response.ChildInfoResponse;

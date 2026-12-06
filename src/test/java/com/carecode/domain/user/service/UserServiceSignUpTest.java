@@ -1,6 +1,6 @@
 package com.carecode.domain.user.service;
 
-import com.carecode.core.analytics.EventLogger;
+import com.carecode.domain.analytics.service.EventLogger;
 import com.carecode.domain.user.dto.request.SignUpRequest;
 import com.carecode.domain.user.dto.response.UserDto;
 import com.carecode.domain.user.entity.Gender;

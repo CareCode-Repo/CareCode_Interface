@@ -1,7 +1,7 @@
 package com.carecode.domain.health.service;
 
-import com.carecode.core.exception.ChildNotFoundException;
-import com.carecode.core.exception.HealthRecordNotFoundException;
+import com.carecode.domain.user.exception.ChildNotFoundException;
+import com.carecode.domain.health.exception.HealthRecordNotFoundException;
 import com.carecode.domain.health.dto.request.HealthCreateHealthRecordRequest;
 import com.carecode.domain.health.dto.response.HealthRecordResponse;
 import com.carecode.domain.health.entity.HealthRecordAttachment;

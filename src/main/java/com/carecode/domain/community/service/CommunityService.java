@@ -2,8 +2,8 @@ package com.carecode.domain.community.service;
 
 import com.carecode.core.counter.ViewCountBuffer;
 import com.carecode.core.exception.CareServiceException;
-import com.carecode.core.exception.CommentAccessDeniedException;
-import com.carecode.core.exception.PostAccessDeniedException;
+import com.carecode.domain.community.exception.CommentAccessDeniedException;
+import com.carecode.domain.community.exception.PostAccessDeniedException;
 import com.carecode.core.exception.ResourceNotFoundException;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.domain.community.dto.request.CommunityCreatePostRequest;

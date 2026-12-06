@@ -2,7 +2,7 @@ package com.carecode.domain.admin.service;
 
 import com.carecode.core.exception.BusinessException;
 import com.carecode.core.exception.ErrorCode;
-import com.carecode.core.exception.PolicyNotFoundException;
+import com.carecode.domain.policy.exception.PolicyNotFoundException;
 import com.carecode.domain.admin.dto.AdminPolicyDetailResponse;
 import com.carecode.domain.admin.dto.AdminPolicyPatchRequest;
 import com.carecode.domain.admin.dto.AdminPolicyRequest;
@@ -46,7 +46,7 @@ public class PolicyAdminService {
 
     private Policy require(Long policyId) {
         return policyStore.findById(policyId)
-                .orElseThrow(() -> new com.carecode.core.exception.PolicyNotFoundException(
+                .orElseThrow(() -> new com.carecode.domain.policy.exception.PolicyNotFoundException(
                         "정책을 찾을 수 없습니다: " + policyId));
     }
 

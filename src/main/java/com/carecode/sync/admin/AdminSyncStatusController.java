@@ -1,6 +1,6 @@
 package com.carecode.sync.admin;
 
-import com.carecode.sync.run.SyncFreshnessService;
+import com.carecode.core.ops.sync.SyncFreshnessService;
 import com.carecode.sync.admin.dto.ForecastAccuracyMeasureResponse;
 import com.carecode.sync.admin.dto.SyncStatusResponse;
 import com.carecode.domain.facility.service.ForecastBacktestService;

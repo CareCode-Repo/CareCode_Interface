@@ -2,7 +2,7 @@ package com.carecode.domain.user.controller;
 
 import com.carecode.core.annotation.LogExecutionTime;
 import com.carecode.core.web.BaseController;
-import com.carecode.core.exception.UserNotFoundException;
+import com.carecode.domain.user.exception.UserNotFoundException;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.core.security.RefreshTokenCookieFactory;
 import com.carecode.external.kakao.KakaoUtil;

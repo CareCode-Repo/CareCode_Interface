@@ -2,7 +2,7 @@ package com.carecode.domain.health.service;
 
 import com.carecode.core.exception.BusinessException;
 import com.carecode.core.exception.ErrorCode;
-import com.carecode.core.exception.UserNotFoundException;
+import com.carecode.domain.user.exception.UserNotFoundException;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;

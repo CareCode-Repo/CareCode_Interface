@@ -10,7 +10,7 @@ import com.carecode.core.annotation.LogExecutionTime;
 import com.carecode.core.util.BoundingBox;
 import com.carecode.core.search.FullTextSearchSupport;
 import com.carecode.core.annotation.ValidateLocation;
-import com.carecode.core.exception.CareFacilityNotFoundException;
+import com.carecode.domain.facility.exception.CareFacilityNotFoundException;
 import com.carecode.domain.facility.dto.request.CareFacilitySearchRequest;
 import com.carecode.domain.facility.dto.request.ReviewRequest;
 import com.carecode.domain.facility.dto.response.CareFacilityInfo;
@@ -48,7 +48,7 @@ public class CareFacilityService {
 
     private final CareFacilityRepository careFacilityRepository;
     private final com.carecode.domain.facility.repository.CareFacilityBookingRepository bookingRepository;
-    private final com.carecode.sync.run.SyncFreshnessService syncFreshnessService;
+    private final com.carecode.core.ops.sync.SyncFreshnessService syncFreshnessService;
     private final ReviewRepository reviewRepository;
     private final UserStore userStore;
     private final CareFacilityMapper careFacilityMapper;
@@ -257,8 +257,8 @@ public class CareFacilityService {
                 .thisMonthBookings(bookingRepository.countThisMonthBookings())
                 // 시설 목록은 어린이집·유치원 두 동기화가 채운다. 둘 중 오래된 쪽이 이 화면의 기준이다.
                 .dataUpdatedAt(syncFreshnessService.lastFreshAt(
-                        com.carecode.sync.run.SyncJob.CHILDCARE_FACILITIES,
-                        com.carecode.sync.run.SyncJob.KINDERGARTENS).orElse(null))
+                        com.carecode.core.ops.sync.SyncJob.CHILDCARE_FACILITIES,
+                        com.carecode.core.ops.sync.SyncJob.KINDERGARTENS).orElse(null))
                 .build();
     }
 
