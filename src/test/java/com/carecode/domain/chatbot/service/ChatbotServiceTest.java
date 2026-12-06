@@ -8,10 +8,10 @@ import com.carecode.domain.chatbot.llm.ChatCompletionClient;
 import com.carecode.domain.chatbot.rag.CareKnowledgeRetriever;
 import com.carecode.domain.chatbot.repository.ChatMessageRepository;
 import com.carecode.domain.chatbot.repository.ChatSessionRepository;
-import com.carecode.domain.facility.repository.CareFacilityRepository;
-import com.carecode.domain.policy.repository.PolicyRepository;
+import com.carecode.domain.facility.app.CareFacilityStore;
+import com.carecode.domain.policy.app.PolicyStore;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -42,9 +42,9 @@ class ChatbotServiceTest {
 
     @Mock private ChatMessageRepository chatMessageRepository;
     @Mock private ChatSessionRepository chatSessionRepository;
-    @Mock private UserRepository userRepository;
-    @Mock private PolicyRepository policyRepository;
-    @Mock private CareFacilityRepository careFacilityRepository;
+    @Mock private UserStore userStore;
+    @Mock private PolicyStore policyStore;
+    @Mock private CareFacilityStore careFacilityStore;
     @Mock private CareKnowledgeRetriever knowledgeRetriever;
     @Mock private ChatCompletionClient chatCompletionClient;
     @Mock private TransactionTemplate transactionTemplate;
@@ -57,7 +57,7 @@ class ChatbotServiceTest {
 
     @BeforeEach
     void setUp() {
-        when(userRepository.findByUserId("user_me")).thenReturn(Optional.of(me));
+        when(userStore.findByUserId("user_me")).thenReturn(Optional.of(me));
         when(transactionTemplate.execute(any())).thenAnswer(inv -> {
             inTransaction.set(true);
             try {

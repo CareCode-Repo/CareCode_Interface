@@ -18,7 +18,7 @@ import com.carecode.domain.policy.dto.response.PolicyBookmarkResponse;
 import com.carecode.domain.policy.entity.PolicyBookmark;
 import com.carecode.domain.policy.repository.PolicyBookmarkRepository;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -41,7 +41,7 @@ public class PolicyService {
     private final PolicyRepository policyRepository;
     private final ViewCountBuffer viewCountBuffer;
     private final PolicyBookmarkRepository policyBookmarkRepository;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
     private final PolicyMapper policyMapper;
 
     // 정책 목록 조회
@@ -271,8 +271,8 @@ public class PolicyService {
     }
 
     private User resolveUser(String userIdOrEmail) {
-        return userRepository.findByUserId(userIdOrEmail)
-                .or(() -> userRepository.findByEmailAndDeletedAtIsNull(userIdOrEmail))
+        return userStore.findByUserId(userIdOrEmail)
+                .or(() -> userStore.findByEmailAndDeletedAtIsNull(userIdOrEmail))
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userIdOrEmail));
     }
 

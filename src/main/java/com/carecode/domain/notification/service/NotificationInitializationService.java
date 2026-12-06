@@ -3,7 +3,7 @@ package com.carecode.domain.notification.service;
 import com.carecode.domain.notification.entity.Notification;
 import com.carecode.domain.notification.repository.NotificationRepository;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
@@ -21,7 +21,7 @@ import java.util.Optional;
 public class NotificationInitializationService implements CommandLineRunner {
 
     private final NotificationRepository notificationRepository;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
 
     @Override
     public void run(String... args) throws Exception {
@@ -33,7 +33,7 @@ public class NotificationInitializationService implements CommandLineRunner {
     public void createTestNotifications() {
         try {
             // 테스트 사용자 조회
-            Optional<User> testUser = userRepository.findByEmail("test1@carecode.com");
+            Optional<User> testUser = userStore.findByEmail("test1@carecode.com");
             if (testUser.isEmpty()) {
                 log.info("테스트 사용자가 없어 알림을 생성하지 않습니다.");
                 return;

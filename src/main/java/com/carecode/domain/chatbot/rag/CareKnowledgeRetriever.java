@@ -1,9 +1,9 @@
 package com.carecode.domain.chatbot.rag;
 
 import com.carecode.domain.facility.entity.CareFacility;
-import com.carecode.domain.facility.repository.CareFacilityRepository;
+import com.carecode.domain.facility.app.CareFacilityStore;
 import com.carecode.domain.policy.entity.Policy;
-import com.carecode.domain.policy.repository.PolicyRepository;
+import com.carecode.domain.policy.app.PolicyStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -35,8 +35,8 @@ public class CareKnowledgeRetriever {
             "에서는", "으로는", "에게는", "에서", "으로", "에게", "부터", "까지", "이랑",
             "은", "는", "이", "가", "을", "를", "의", "에", "도", "와", "과", "로");
 
-    private final PolicyRepository policyRepository;
-    private final CareFacilityRepository careFacilityRepository;
+    private final PolicyStore policyStore;
+    private final CareFacilityStore careFacilityStore;
 
     @Transactional(readOnly = true)
     public RetrievedContext retrieve(String question) {
@@ -64,7 +64,7 @@ public class CareKnowledgeRetriever {
     }
 
     private List<RetrievedContext.Snippet> searchPolicies(String keyword) {
-        List<Policy> policies = policyRepository
+        List<Policy> policies = policyStore
                 .findBySearchCriteria(keyword, null, null, null, null, PageRequest.of(0, MAX_PER_SOURCE))
                 .getContent();
 
@@ -78,7 +78,7 @@ public class CareKnowledgeRetriever {
     }
 
     private List<RetrievedContext.Snippet> searchFacilities(String keyword) {
-        List<CareFacility> facilities = careFacilityRepository
+        List<CareFacility> facilities = careFacilityStore
                 .findBySearchCriteria(keyword, null, null, PageRequest.of(0, MAX_PER_SOURCE))
                 .getContent();
 

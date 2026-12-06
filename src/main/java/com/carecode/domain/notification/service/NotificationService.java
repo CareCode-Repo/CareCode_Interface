@@ -18,7 +18,7 @@ import com.carecode.domain.notification.repository.NotificationRepository;
 import com.carecode.domain.notification.sender.NotificationDispatcher;
 import com.carecode.domain.notification.strategy.NotificationStrategy;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -44,7 +44,7 @@ import java.util.stream.Collectors;
 public class NotificationService {
     
     private final NotificationRepository notificationRepository;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
     private final NotificationStrategyFactory strategyFactory;
     private final NotificationDispatcher notificationDispatcher;
 
@@ -54,7 +54,7 @@ public class NotificationService {
         log.info("사용자별 알림 목록 조회 - 사용자 ID: {}", userId);
         
         try {
-            User user = userRepository.findByUserId(userId)
+            User user = userStore.findByUserId(userId)
                     .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
             
             List<Notification> notifications = notificationRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
@@ -95,7 +95,7 @@ public class NotificationService {
             if (!Objects.equals(request.getUserId(), actorUserId)) {
                 throw new BusinessException(ErrorCode.FORBIDDEN, "다른 사용자를 대상으로 알림을 생성할 수 없습니다.");
             }
-            User user = userRepository.findByUserId(request.getUserId())
+            User user = userStore.findByUserId(request.getUserId())
                     .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + request.getUserId()));
             
             // 전략 패턴을 사용하여 알림 생성
@@ -170,7 +170,7 @@ public class NotificationService {
     // 모든 알림 읽음 처리
     @Transactional
     public void markAllAsRead(String userId) {
-            User user = userRepository.findByUserId(userId)
+            User user = userStore.findByUserId(userId)
                     .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
             
             List<Notification> unreadNotifications = notificationRepository.findByUserIdAndIsReadFalse(user.getId());
@@ -181,7 +181,7 @@ public class NotificationService {
     // 읽지 않은 알림 조회
     @LogExecutionTime
     public List<NotificationInfoResponse> getUnreadNotifications(String userId) {
-        User user = userRepository.findByUserId(userId)
+        User user = userStore.findByUserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
 
         List<Notification> unreadNotifications = notificationRepository.findByUserIdAndIsReadFalse(user.getId());
@@ -244,7 +244,7 @@ public class NotificationService {
     // 알림 읽음 처리
     @Transactional(readOnly = false)
     public void markAsRead(NotificationMarkAsReadRequest request, String actorUserId) {
-        User user = userRepository.findByUserId(actorUserId)
+        User user = userStore.findByUserId(actorUserId)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + actorUserId));
         if (Boolean.TRUE.equals(request.getMarkAllAsRead())) {
             notificationRepository.markAllAsReadForUser(user.getId());
@@ -256,7 +256,7 @@ public class NotificationService {
     // 테스트 알림 발송
     @Transactional
     public void sendTestNotification(String userId, NotificationSendTestRequest request) {
-        User user = userRepository.findByUserId(userId)
+        User user = userStore.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
 
         Notification notification = Notification.builder()
@@ -313,7 +313,7 @@ public class NotificationService {
     // 알림 통계 조회
     @Transactional(readOnly = true)
     public NotificationStatsResponse getNotificationStats(String userId) {
-        User user = userRepository.findByUserId(userId)
+        User user = userStore.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
 
         long totalCount = notificationRepository.countByUserId(user.getId());

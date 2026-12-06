@@ -9,7 +9,7 @@ import com.carecode.domain.community.repository.PostLikeRepository;
 import com.carecode.domain.community.repository.PostRepository;
 import com.carecode.domain.community.repository.TagRepository;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -50,7 +50,7 @@ class CommunityServiceHiddenPostTest {
     @Mock private PostRepository postRepository;
     @Mock private CommentRepository commentRepository;
     @Mock private TagRepository tagRepository;
-    @Mock private UserRepository userRepository;
+    @Mock private UserStore userStore;
     @Mock private PostLikeRepository postLikeRepository;
     @Mock private BookmarkRepository bookmarkRepository;
     @Mock private CommunityMapper communityMapper;

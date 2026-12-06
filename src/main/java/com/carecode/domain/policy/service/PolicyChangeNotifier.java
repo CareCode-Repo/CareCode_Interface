@@ -3,14 +3,14 @@ package com.carecode.domain.policy.service;
 import com.carecode.core.analytics.EventLogger;
 import com.carecode.core.analytics.EventType;
 import com.carecode.domain.notification.entity.Notification;
-import com.carecode.domain.notification.repository.NotificationRepository;
+import com.carecode.domain.notification.app.NotificationStore;
 import com.carecode.domain.notification.sender.NotificationDispatcher;
 import com.carecode.domain.policy.entity.Policy;
 import com.carecode.domain.policy.entity.PolicyChange;
 import com.carecode.domain.policy.repository.PolicyChangeRepository;
 import com.carecode.domain.policy.repository.PolicyRepository;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,8 +41,8 @@ public class PolicyChangeNotifier {
 
     private final PolicyChangeRepository changeRepository;
     private final PolicyRepository policyRepository;
-    private final UserRepository userRepository;
-    private final NotificationRepository notificationRepository;
+    private final UserStore userStore;
+    private final NotificationStore notificationStore;
     private final NotificationDispatcher dispatcher;
     private final EventLogger eventLogger;
 
@@ -94,7 +94,7 @@ public class PolicyChangeNotifier {
 
         int sent = 0;
         for (User user : targets) {
-            Notification notification = notificationRepository.save(Notification.builder()
+            Notification notification = notificationStore.save(Notification.builder()
                     .user(user)
                     .notificationType(Notification.NotificationType.POLICY)
                     .title(title)
@@ -114,7 +114,7 @@ public class PolicyChangeNotifier {
     /** 전국 정책은 모두에게, 지역 정책은 그 지역 주민에게만 알린다. */
     private List<User> findTargets(PolicyChange change) {
         String region = change.getTargetRegion();
-        List<User> active = userRepository.findByIsActiveTrue();
+        List<User> active = userStore.findByIsActiveTrue();
 
         if (region == null || region.isBlank() || region.contains("전국")) {
             return active;

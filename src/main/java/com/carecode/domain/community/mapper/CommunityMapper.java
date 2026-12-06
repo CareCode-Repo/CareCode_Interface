@@ -7,8 +7,6 @@ import com.carecode.domain.community.dto.response.CommunityTagResponse;
 import com.carecode.domain.community.entity.Comment;
 import com.carecode.domain.community.entity.Post;
 import com.carecode.domain.community.entity.Tag;
-import com.carecode.domain.community.repository.CommentRepository;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -22,10 +20,7 @@ import java.util.stream.Collectors;
 /** 커뮤니티 DTO 변환 매퍼 클래스 */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class CommunityMapper {
-
-    private final CommentRepository commentRepository;
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -50,12 +45,12 @@ public class CommunityMapper {
                 .build();
     }
 
-    // Post 엔티티를 PostDetailResponse DTO로 변환
-    public CommunityPostDetailResponse toPostDetailResponse(Post post) {
-        // 활성 댓글 전체를 한 번에 읽고 트리는 메모리에서 만든다.
-        // 예전에는 최상위 댓글만 읽고 답글을 재귀로 따라가서 노드 수만큼 쿼리가 나갔다.
-        List<CommunityCommentResponse> commentResponses =
-                toCommentTree(commentRepository.findActiveTreeByPostId(post.getId()));
+    /**
+     * Post 엔티티를 PostDetailResponse DTO로 변환. 댓글은 호출하는 쪽이 활성 댓글 전체를 한 번에 읽어 넘긴다
+     * (매퍼가 직접 조회하면 변환 한 번에 쿼리가 몇 개 나가는지 보이지 않는다). 트리는 메모리에서 만든다.
+     */
+    public CommunityPostDetailResponse toPostDetailResponse(Post post, List<Comment> activeComments) {
+        List<CommunityCommentResponse> commentResponses = toCommentTree(activeComments);
 
         // PostResponse의 기본 필드들 설정
         CommunityPostDetailResponse response = new CommunityPostDetailResponse();

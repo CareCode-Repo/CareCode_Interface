@@ -2,7 +2,7 @@ package com.carecode.domain.policy.service;
 
 import com.carecode.core.analytics.EventLogger;
 import com.carecode.domain.notification.entity.Notification;
-import com.carecode.domain.notification.repository.NotificationRepository;
+import com.carecode.domain.notification.app.NotificationStore;
 import com.carecode.domain.notification.sender.NotificationDispatcher;
 import com.carecode.domain.policy.entity.Policy;
 import com.carecode.domain.policy.entity.PolicyDeadlineNotice;
@@ -12,7 +12,7 @@ import com.carecode.domain.user.entity.Child;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.app.ChildDirectory;
 import com.carecode.domain.user.app.ChildView;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,7 +35,7 @@ import static org.mockito.Mockito.when;
 class PolicyDeadlineNotifierTest {
 
     private PolicyRepository policyRepository;
-    private UserRepository userRepository;
+    private UserStore userStore;
     private ChildDirectory childDirectory;
     private PolicyDeadlineNoticeRepository noticeRepository;
     private PolicyDeadlineNotifier notifier;
@@ -43,18 +43,18 @@ class PolicyDeadlineNotifierTest {
     @BeforeEach
     void setUp() {
         policyRepository = mock(PolicyRepository.class);
-        userRepository = mock(UserRepository.class);
+        userStore = mock(UserStore.class);
         childDirectory = mock(ChildDirectory.class);
         noticeRepository = mock(PolicyDeadlineNoticeRepository.class);
         when(noticeRepository.findNotifiedUserIds(anyLong(), any(LocalDate.class)))
                 .thenReturn(List.of());
 
-        NotificationRepository notificationRepository = mock(NotificationRepository.class);
-        when(notificationRepository.save(any(Notification.class)))
+        NotificationStore notificationStore = mock(NotificationStore.class);
+        when(notificationStore.save(any(Notification.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
-        notifier = new PolicyDeadlineNotifier(policyRepository, noticeRepository, userRepository, childDirectory,
-                notificationRepository, mock(NotificationDispatcher.class), mock(EventLogger.class));
+        notifier = new PolicyDeadlineNotifier(policyRepository, noticeRepository, userStore, childDirectory,
+                notificationStore, mock(NotificationDispatcher.class), mock(EventLogger.class));
         ReflectionTestUtils.setField(notifier, "leadDaysRaw", "7,1");
 
         givenUser(User.builder().id(1L).name("보호자").address("충청북도 청주시 흥덕구").build());
@@ -191,7 +191,7 @@ class PolicyDeadlineNotifierTest {
     }
 
     private void givenUser(User user) {
-        when(userRepository.findByIsActiveTrue()).thenReturn(List.of(user));
+        when(userStore.findByIsActiveTrue()).thenReturn(List.of(user));
     }
 
     private void givenChildren(ChildView... children) {

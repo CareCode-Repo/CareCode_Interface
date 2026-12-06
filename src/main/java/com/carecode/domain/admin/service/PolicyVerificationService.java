@@ -5,7 +5,7 @@ import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.domain.admin.dto.response.PolicyVerificationResponse;
 import com.carecode.domain.admin.dto.response.RegionVerificationStatusResponse;
 import com.carecode.domain.policy.entity.Policy;
-import com.carecode.domain.policy.repository.PolicyRepository;
+import com.carecode.domain.policy.app.PolicyStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class PolicyVerificationService {
 
-    private final PolicyRepository policyRepository;
+    private final PolicyStore policyStore;
     private final CurrentUserFacade currentUserFacade;
 
     @Transactional
@@ -39,7 +39,7 @@ public class PolicyVerificationService {
         policy.setVerifiedAt(LocalDateTime.now());
         policy.setVerifiedBy(currentUserFacade.requireCurrentUserEmail());
         policy.setSourceUrl(sourceUrl);
-        policyRepository.save(policy);
+        policyStore.save(policy);
 
         return PolicyVerificationResponse.from(policy);
     }
@@ -49,12 +49,12 @@ public class PolicyVerificationService {
         Policy policy = require(policyId);
         policy.setVerifiedAt(null);
         policy.setVerifiedBy(null);
-        policyRepository.save(policy);
+        policyStore.save(policy);
     }
 
     /** 검증 우선순위 판단용. 미검증 정책이 많은 지역부터 손봐야 한다. */
     public List<RegionVerificationStatusResponse> statusByRegion() {
-        Map<String, List<Policy>> byRegion = policyRepository.findByIsActiveTrue().stream()
+        Map<String, List<Policy>> byRegion = policyStore.findByIsActiveTrue().stream()
                 .filter(p -> p.getTargetRegion() != null && !p.getTargetRegion().isBlank())
                 .collect(Collectors.groupingBy(Policy::getTargetRegion));
 
@@ -65,7 +65,7 @@ public class PolicyVerificationService {
     }
 
     private Policy require(Long policyId) {
-        return policyRepository.findById(policyId)
+        return policyStore.findById(policyId)
                 .orElseThrow(() -> new ResourceNotFoundException("정책을 찾을 수 없습니다: " + policyId));
     }
 }

@@ -7,7 +7,7 @@ import com.carecode.domain.health.repository.HealthRecordRepository;
 import com.carecode.domain.health.repository.VaccinationScheduleRepository;
 import com.carecode.domain.user.service.ChildService;
 import com.carecode.domain.policy.entity.Policy;
-import com.carecode.domain.policy.repository.PolicyRepository;
+import com.carecode.domain.policy.app.PolicyStore;
 import com.carecode.domain.user.entity.Child;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,7 +45,7 @@ public class ChildTimelineService {
     private final ChildService childService;
     private final VaccinationScheduleRepository vaccinationScheduleRepository;
     private final HealthRecordRepository healthRecordRepository;
-    private final PolicyRepository policyRepository;
+    private final PolicyStore policyStore;
 
     public ChildTimelineResponse timeline(Long childId, Integer months) {
         // 소유권 검증은 여기서 한 번만 한다. 남의 아이면 404 (존재 여부를 숨긴다).
@@ -167,7 +167,7 @@ public class ChildTimelineService {
         int ageYears = child.getAge();
 
         List<ChildTimelineResponse.TimelineItem> items = new ArrayList<>();
-        for (Policy policy : policyRepository.findDeadlinesForChildAge(today, to, ageYears)) {
+        for (Policy policy : policyStore.findDeadlinesForChildAge(today, to, ageYears)) {
             items.add(ChildTimelineResponse.TimelineItem.builder()
                     .date(policy.getApplicationEndDate())
                     .type("POLICY_DEADLINE")

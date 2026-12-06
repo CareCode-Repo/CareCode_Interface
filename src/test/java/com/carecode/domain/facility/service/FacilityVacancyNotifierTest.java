@@ -8,7 +8,7 @@ import com.carecode.domain.facility.repository.CareFacilityRepository;
 import com.carecode.domain.facility.repository.FacilityCapacitySnapshotRepository;
 import com.carecode.domain.facility.repository.FacilityWaitlistRepository;
 import com.carecode.domain.notification.entity.Notification;
-import com.carecode.domain.notification.repository.NotificationRepository;
+import com.carecode.domain.notification.app.NotificationStore;
 import com.carecode.domain.notification.sender.NotificationDispatcher;
 import com.carecode.domain.user.entity.User;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +32,7 @@ class FacilityVacancyNotifierTest {
     private FacilityWaitlistRepository waitlistRepository;
     private FacilityCapacitySnapshotRepository snapshotRepository;
     private CareFacilityRepository facilityRepository;
-    private NotificationRepository notificationRepository;
+    private NotificationStore notificationStore;
     private FacilityVacancyNotifier notifier;
 
     @BeforeEach
@@ -40,15 +40,15 @@ class FacilityVacancyNotifierTest {
         waitlistRepository = mock(FacilityWaitlistRepository.class);
         snapshotRepository = mock(FacilityCapacitySnapshotRepository.class);
         facilityRepository = mock(CareFacilityRepository.class);
-        notificationRepository = mock(NotificationRepository.class);
+        notificationStore = mock(NotificationStore.class);
 
         when(facilityRepository.findById(anyLong())).thenReturn(Optional.of(
                 CareFacility.builder().name("행복어린이집").isActive(true).build()));
-        when(notificationRepository.save(any(Notification.class)))
+        when(notificationStore.save(any(Notification.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
         notifier = new FacilityVacancyNotifier(waitlistRepository, snapshotRepository,
-                facilityRepository, notificationRepository,
+                facilityRepository, notificationStore,
                 mock(NotificationDispatcher.class), mock(EventLogger.class));
         ReflectionTestUtils.setField(notifier, "minIntervalDays", 14);
         ReflectionTestUtils.setField(notifier, "minIncrease", 1);

@@ -9,7 +9,7 @@ import com.carecode.domain.facility.repository.CareFacilityRepository;
 import com.carecode.domain.facility.repository.FacilityCapacitySnapshotRepository;
 import com.carecode.domain.facility.repository.FacilityWaitlistRepository;
 import com.carecode.domain.notification.entity.Notification;
-import com.carecode.domain.notification.repository.NotificationRepository;
+import com.carecode.domain.notification.app.NotificationStore;
 import com.carecode.domain.notification.sender.NotificationDispatcher;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -51,7 +51,7 @@ public class FacilityVacancyNotifier {
     private final FacilityWaitlistRepository waitlistRepository;
     private final FacilityCapacitySnapshotRepository snapshotRepository;
     private final CareFacilityRepository facilityRepository;
-    private final NotificationRepository notificationRepository;
+    private final NotificationStore notificationStore;
     private final NotificationDispatcher dispatcher;
     private final EventLogger eventLogger;
 
@@ -127,7 +127,7 @@ public class FacilityVacancyNotifier {
                 continue;
             }
 
-            Notification notification = notificationRepository.save(Notification.builder()
+            Notification notification = notificationStore.save(Notification.builder()
                     .user(entry.getUser())
                     .notificationType(Notification.NotificationType.FACILITY)
                     .title(title)
