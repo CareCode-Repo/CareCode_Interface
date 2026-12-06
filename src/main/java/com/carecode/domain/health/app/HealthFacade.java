@@ -9,9 +9,9 @@ import com.carecode.domain.health.dto.response.HealthStatsResponse;
 import com.carecode.domain.health.dto.response.HealthAlertResponse;
 import com.carecode.domain.health.dto.response.HospitalInfoResponse;
 import com.carecode.domain.health.dto.response.HospitalReviewResponse;
-import com.carecode.core.exception.HospitalNotFoundException;
-import com.carecode.core.exception.HospitalReviewNotFoundException;
-import com.carecode.core.exception.HospitalReviewAccessDeniedException;
+import com.carecode.domain.health.exception.HospitalNotFoundException;
+import com.carecode.domain.health.exception.HospitalReviewNotFoundException;
+import com.carecode.domain.health.exception.HospitalReviewAccessDeniedException;
 import com.carecode.domain.health.service.HealthInsightService;
 import com.carecode.domain.health.service.HealthRecordAttachmentService;
 import com.carecode.domain.health.service.HealthService;
@@ -20,7 +20,7 @@ import com.carecode.domain.health.entity.HospitalLike;
 import com.carecode.domain.health.entity.HospitalReview;
 import com.carecode.domain.health.repository.HospitalRepository;
 import com.carecode.domain.health.repository.HospitalLikeRepository;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import com.carecode.domain.health.repository.HospitalReviewRepository;
 import lombok.RequiredArgsConstructor;
 import com.carecode.domain.health.mapper.HospitalMapper;
@@ -47,7 +47,7 @@ public class HealthFacade {
     private final HospitalReviewRepository hospitalReviewRepository;
     private final HospitalMapper hospitalMapper;
     private final HospitalReviewMapper hospitalReviewMapper;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
 
     // 트랜잭션은 Service 계층에서 관리하므로 Facade에서는 제거
     public HealthRecordResponse createHealthRecord(HealthCreateHealthRecordRequest request, Long actorUserId) {
@@ -130,7 +130,7 @@ public class HealthFacade {
         // 그 결과 중복 확인·해제·찜 여부가 전부 어긋났다. 연관 자체를 채운다.
         HospitalLike like = HospitalLike.builder()
                 .hospital(hospital)
-                .user(userRepository.getReferenceById(userId))
+                .user(userStore.getReferenceById(userId))
                 .createdAt(java.time.LocalDateTime.now())
                 .build();
         hospitalLikeRepository.save(like);
@@ -231,7 +231,7 @@ public class HealthFacade {
         // 찜과 같은 이유로 user 연관을 채운다 (userId 는 읽기 전용 그림자다)
         HospitalReview review = HospitalReview.builder()
                 .hospital(hospital)
-                .user(userRepository.getReferenceById(userId))
+                .user(userStore.getReferenceById(userId))
                 .rating(rating)
                 .content(content)
                 .build();

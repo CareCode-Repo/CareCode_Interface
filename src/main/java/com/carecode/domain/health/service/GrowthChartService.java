@@ -1,6 +1,6 @@
 package com.carecode.domain.health.service;
 
-import com.carecode.core.exception.ChildNotFoundException;
+import com.carecode.domain.user.exception.ChildNotFoundException;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.domain.health.dto.response.GrowthPointResponse;
 import com.carecode.domain.health.entity.HealthRecord;
@@ -12,7 +12,7 @@ import com.carecode.domain.health.repository.HealthRecordRepository;
 import com.carecode.domain.user.app.ChildDirectory;
 import com.carecode.domain.user.entity.Child;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.ChildRepository;
+import com.carecode.domain.user.app.ChildStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,7 +33,7 @@ import java.util.function.Function;
 @Transactional(readOnly = true)
 public class GrowthChartService {
 
-    private final ChildRepository childRepository;
+    private final ChildStore childStore;
     private final ChildDirectory childDirectory;
     private final HealthRecordRepository healthRecordRepository;
     private final CurrentUserFacade currentUserFacade;
@@ -82,7 +82,7 @@ public class GrowthChartService {
     private Child requireOwnedChild(Long childId) {
         User parent = currentUserFacade.requireCurrentUser();
         childDirectory.requireOwnedChild(childId, parent.getId());
-        return childRepository.findById(childId)
+        return childStore.findById(childId)
                 .orElseThrow(() -> new ChildNotFoundException("아이를 찾을 수 없습니다: " + childId));
     }
 

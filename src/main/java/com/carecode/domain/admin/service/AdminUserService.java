@@ -2,11 +2,11 @@ package com.carecode.domain.admin.service;
 
 import java.util.Map;
 import com.carecode.core.security.audit.SecurityAuditLogger;
-import com.carecode.core.exception.UserNotFoundException;
+import com.carecode.domain.user.exception.UserNotFoundException;
 import com.carecode.domain.admin.dto.AdminUserResponse;
 import com.carecode.domain.admin.dto.AdminUserUpdateRequest;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import com.carecode.domain.user.service.refreshtoken.RefreshTokenStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,12 +27,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class AdminUserService {
 
-    private final UserRepository userRepository;
+    private final UserStore userStore;
     private final RefreshTokenStore refreshTokenStore;
     private final SecurityAuditLogger auditLogger;
 
     public Page<AdminUserResponse> list(Pageable pageable) {
-        return userRepository.findAll(pageable).map(AdminUserResponse::from);
+        return userStore.findAll(pageable).map(AdminUserResponse::from);
     }
 
     public AdminUserResponse detail(Long id) {
@@ -67,7 +67,7 @@ public class AdminUserService {
             user.setIsActive(request.getIsActive());
         }
 
-        User saved = userRepository.save(user);
+        User saved = userStore.save(user);
         if (revokeSessions) {
             refreshTokenStore.removeAllForUser(saved.getUserId());
             log.info("관리자 계정 변경으로 세션 폐기 - userId={}", id);
@@ -87,14 +87,14 @@ public class AdminUserService {
         User user = require(id);
         String userId = user.getUserId();
         user.withdraw();
-        userRepository.save(user);
+        userStore.save(user);
         refreshTokenStore.removeAllForUser(userId);
         auditLogger.record(SecurityAuditLogger.Event.ACCOUNT_WITHDRAWN, Map.of("target", id));
         log.info("관리자 탈퇴 처리 완료 - userId={}", id);
     }
 
     private User require(Long id) {
-        return userRepository.findById(id)
+        return userStore.findById(id)
                 .orElseThrow(() -> new UserNotFoundException("사용자를 찾을 수 없습니다: " + id));
     }
 }

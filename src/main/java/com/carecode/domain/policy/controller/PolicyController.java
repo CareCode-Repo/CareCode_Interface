@@ -6,7 +6,7 @@ import com.carecode.core.web.BaseController;
 import com.carecode.core.util.PageRequestUtil;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.core.exception.CareServiceException;
-import com.carecode.core.exception.PolicyNotFoundException;
+import com.carecode.domain.policy.exception.PolicyNotFoundException;
 import com.carecode.domain.policy.dto.request.BenefitAmountReportRequest;
 import com.carecode.domain.policy.dto.response.BenefitAmountConsensusResponse;
 import com.carecode.domain.policy.dto.response.MissedBenefitSummaryResponse;

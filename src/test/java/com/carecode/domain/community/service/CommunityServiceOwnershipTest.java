@@ -1,7 +1,7 @@
 package com.carecode.domain.community.service;
 
-import com.carecode.core.exception.CommentAccessDeniedException;
-import com.carecode.core.exception.PostAccessDeniedException;
+import com.carecode.domain.community.exception.CommentAccessDeniedException;
+import com.carecode.domain.community.exception.PostAccessDeniedException;
 import com.carecode.domain.community.dto.request.CommunityUpdateCommentRequest;
 import com.carecode.domain.community.dto.request.CommunityUpdatePostRequest;
 import com.carecode.domain.community.entity.Comment;
@@ -14,7 +14,7 @@ import com.carecode.domain.community.repository.PostRepository;
 import com.carecode.domain.community.repository.TagRepository;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.entity.UserRole;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -52,7 +52,7 @@ class CommunityServiceOwnershipTest {
     @Mock private PostRepository postRepository;
     @Mock private CommentRepository commentRepository;
     @Mock private TagRepository tagRepository;
-    @Mock private UserRepository userRepository;
+    @Mock private UserStore userStore;
     @Mock private PostLikeRepository postLikeRepository;
     @Mock private BookmarkRepository bookmarkRepository;
     @Mock private CommunityMapper communityMapper;
@@ -75,9 +75,9 @@ class CommunityServiceOwnershipTest {
         post = Post.builder().id(100L).title("제목").content("내용").author(owner).build();
         comment = Comment.builder().id(200L).content("댓글").author(owner).post(post).build();
 
-        when(userRepository.findByEmailAndDeletedAtIsNull(OWNER_EMAIL)).thenReturn(Optional.of(owner));
-        when(userRepository.findByEmailAndDeletedAtIsNull(OTHER_EMAIL)).thenReturn(Optional.of(other));
-        when(userRepository.findByEmailAndDeletedAtIsNull(ADMIN_EMAIL)).thenReturn(Optional.of(admin));
+        when(userStore.findByEmailAndDeletedAtIsNull(OWNER_EMAIL)).thenReturn(Optional.of(owner));
+        when(userStore.findByEmailAndDeletedAtIsNull(OTHER_EMAIL)).thenReturn(Optional.of(other));
+        when(userStore.findByEmailAndDeletedAtIsNull(ADMIN_EMAIL)).thenReturn(Optional.of(admin));
         when(postRepository.findById(100L)).thenReturn(Optional.of(post));
         when(commentRepository.findById(200L)).thenReturn(Optional.of(comment));
         when(postRepository.save(any(Post.class))).thenAnswer(inv -> inv.getArgument(0));

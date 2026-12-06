@@ -72,7 +72,7 @@ class ApplicationContextLoadTest {
     @Test
     @DisplayName("Rate limit 인터셉터가 빈으로 등록되어 있다")
     void rateLimitInterceptorIsRegistered() {
-        assertThat(applicationContext.getBeansOfType(com.carecode.core.RateLimitInterceptor.class))
+        assertThat(applicationContext.getBeansOfType(com.carecode.core.ratelimit.RateLimitInterceptor.class))
                 .isNotEmpty();
         assertThat(applicationContext.getBeansOfType(com.carecode.core.config.WebMvcConfig.class))
                 .isNotEmpty();

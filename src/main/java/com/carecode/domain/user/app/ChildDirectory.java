@@ -25,7 +25,7 @@ public interface ChildDirectory {
      * <p>없는 자녀와 남의 자녀를 <b>구분하지 않고</b> 둘 다 "찾을 수 없다" 로 끝낸다.
      * 403 과 404 를 나눠 주면 ID 를 훑어 "이 번호는 누군가의 자녀" 라는 사실을 알아낼 수 있다.
      *
-     * @throws com.carecode.core.exception.ChildNotFoundException 없거나 다른 사용자의 자녀일 때
+     * @throws com.carecode.domain.user.exception.ChildNotFoundException 없거나 다른 사용자의 자녀일 때
      */
     ChildView requireOwnedChild(Long childId, Long parentUserId);
 }

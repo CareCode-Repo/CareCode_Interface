@@ -8,7 +8,7 @@ import com.carecode.domain.facility.repository.CareFacilityBookingRepository;
 import com.carecode.domain.facility.repository.CareFacilityRepository;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.entity.UserRole;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,7 +43,7 @@ class CareFacilityBookingServiceTest {
 
     @Mock private CareFacilityBookingRepository bookingRepository;
     @Mock private CareFacilityRepository careFacilityRepository;
-    @Mock private UserRepository userRepository;
+    @Mock private UserStore userStore;
 
     @InjectMocks private CareFacilityBookingService bookingService;
 
@@ -62,7 +62,7 @@ class CareFacilityBookingServiceTest {
                 .name("보호자").role(UserRole.PARENT)
                 .build();
 
-        when(userRepository.findByUserId(USER_ID)).thenReturn(Optional.of(user));
+        when(userStore.findByUserId(USER_ID)).thenReturn(Optional.of(user));
         when(careFacilityRepository.findById(FACILITY_ID)).thenReturn(Optional.of(facility));
         when(bookingRepository.save(any(CareFacilityBooking.class))).thenAnswer(inv -> inv.getArgument(0));
     }

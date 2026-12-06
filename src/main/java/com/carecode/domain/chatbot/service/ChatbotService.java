@@ -13,10 +13,10 @@ import com.carecode.domain.chatbot.repository.ChatSessionRepository;
 import com.carecode.domain.chatbot.llm.ChatCompletionClient;
 import com.carecode.domain.chatbot.rag.CareKnowledgeRetriever;
 import com.carecode.domain.chatbot.rag.RetrievedContext;
-import com.carecode.domain.facility.repository.CareFacilityRepository;
-import com.carecode.domain.policy.repository.PolicyRepository;
+import com.carecode.domain.facility.app.CareFacilityStore;
+import com.carecode.domain.policy.app.PolicyStore;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -45,9 +45,9 @@ public class ChatbotService {
 
     private final ChatMessageRepository chatMessageRepository;
     private final ChatSessionRepository chatSessionRepository;
-    private final UserRepository userRepository;
-    private final PolicyRepository policyRepository;
-    private final CareFacilityRepository careFacilityRepository;
+    private final UserStore userStore;
+    private final PolicyStore policyStore;
+    private final CareFacilityStore careFacilityStore;
     private final CareKnowledgeRetriever knowledgeRetriever;
     private final ChatCompletionClient chatCompletionClient;
     private final TransactionTemplate transactionTemplate;
@@ -273,7 +273,7 @@ public class ChatbotService {
 
     /** 컨트롤러는 언제나 인증 주체의 userId 를 넘긴다. */
     private User resolveUser(String userId) {
-        return userRepository.findByUserId(userId)
+        return userStore.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
     }
 
@@ -397,7 +397,7 @@ public class ChatbotService {
 
     // 정책 정보 응답 생성
     private String generatePolicyInfoResponse(String message) {
-        String topPolicies = policyRepository.findPopularPolicies(PageRequest.of(0, 3)).stream()
+        String topPolicies = policyStore.findPopularPolicies(PageRequest.of(0, 3)).stream()
                 .map(p -> "- " + p.getTitle())
                 .collect(Collectors.joining("\n"));
 
@@ -412,7 +412,7 @@ public class ChatbotService {
 
     // 시설 정보 응답 생성
     private String generateFacilityInfoResponse(String message) {
-        String topFacilities = careFacilityRepository.findPopularFacilities(PageRequest.of(0, 3)).stream()
+        String topFacilities = careFacilityStore.findPopularFacilities(PageRequest.of(0, 3)).stream()
                 .map(f -> "- " + f.getName())
                 .collect(Collectors.joining("\n"));
 

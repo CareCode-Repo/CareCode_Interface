@@ -1,10 +1,10 @@
 package com.carecode.domain.user.service;
 
-import com.carecode.core.analytics.EventLogger;
-import com.carecode.core.analytics.EventType;
+import com.carecode.domain.analytics.service.EventLogger;
+import com.carecode.domain.analytics.entity.EventType;
 import com.carecode.core.annotation.LogExecutionTime;
 import com.carecode.core.annotation.RequireAuthentication;
-import com.carecode.core.exception.UserNotFoundException;
+import com.carecode.domain.user.exception.UserNotFoundException;
 import com.carecode.domain.user.dto.request.PasswordChangeRequestDto;
 import com.carecode.domain.user.dto.request.SignUpRequest;
 import com.carecode.domain.user.dto.response.UserDto;

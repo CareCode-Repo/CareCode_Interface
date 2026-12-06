@@ -5,7 +5,7 @@ import com.carecode.domain.facility.entity.CareFacility;
 import com.carecode.domain.facility.entity.FacilityCapacitySnapshot;
 import com.carecode.domain.facility.repository.CareFacilityRepository;
 import com.carecode.domain.facility.repository.FacilityCapacitySnapshotRepository;
-import com.carecode.core.analytics.EventLogger;
+import com.carecode.domain.analytics.service.EventLogger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -1,6 +1,6 @@
 package com.carecode.domain.health.service;
 
-import com.carecode.core.exception.HealthRecordNotFoundException;
+import com.carecode.domain.health.exception.HealthRecordNotFoundException;
 import com.carecode.core.exception.ResourceNotFoundException;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.core.storage.FileStorageService;

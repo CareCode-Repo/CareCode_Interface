@@ -2,14 +2,14 @@ package com.carecode.domain.health.service;
 
 import com.carecode.core.annotation.LogExecutionTime;
 import com.carecode.domain.facility.entity.CareFacility;
-import com.carecode.domain.facility.repository.CareFacilityRepository;
+import com.carecode.domain.facility.app.CareFacilityStore;
 import com.carecode.domain.health.dto.response.HealthAlertResponse;
 import com.carecode.domain.health.dto.response.HealthRecommendationResponse;
 import com.carecode.domain.health.dto.response.HealthStatsResponse;
 import com.carecode.domain.health.entity.HealthRecord;
 import com.carecode.domain.health.repository.HealthRecordRepository;
 import com.carecode.domain.policy.entity.Policy;
-import com.carecode.domain.policy.repository.PolicyRepository;
+import com.carecode.domain.policy.app.PolicyStore;
 import com.carecode.domain.user.app.ChildDirectory;
 import com.carecode.domain.user.entity.User;
 import lombok.RequiredArgsConstructor;
@@ -50,8 +50,8 @@ public class HealthInsightService {
     private final HealthRecordRepository healthRecordRepository;
     private final HealthActorResolver actorResolver;
     private final ChildDirectory childDirectory;
-    private final PolicyRepository policyRepository;
-    private final CareFacilityRepository careFacilityRepository;
+    private final PolicyStore policyStore;
+    private final CareFacilityStore careFacilityStore;
 
     @LogExecutionTime
     public HealthStatsResponse getHealthStatistics(String userId, Long actorUserId) {
@@ -106,11 +106,11 @@ public class HealthInsightService {
                     "아이를 등록하면 연령에 맞는 정책과 시설을 알려드립니다.");
         }
 
-        List<String> recommendedPolicies = policyRepository.findByChildAge(childAgeMonths).stream()
+        List<String> recommendedPolicies = policyStore.findByChildAge(childAgeMonths).stream()
                 .limit(3)
                 .map(Policy::getTitle)
                 .collect(Collectors.toList());
-        List<String> recommendedFacilities = careFacilityRepository.findByChildAge(childAgeMonths).stream()
+        List<String> recommendedFacilities = careFacilityStore.findByChildAge(childAgeMonths).stream()
                 .limit(3)
                 .map(CareFacility::getName)
                 .collect(Collectors.toList());

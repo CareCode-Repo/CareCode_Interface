@@ -1,6 +1,6 @@
 package com.carecode.core.config;
 
-import com.carecode.core.RateLimitInterceptor;
+import com.carecode.core.ratelimit.RateLimitInterceptor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;

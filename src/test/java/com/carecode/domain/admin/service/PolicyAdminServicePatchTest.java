@@ -4,8 +4,8 @@ import com.carecode.core.exception.BusinessException;
 import com.carecode.domain.admin.dto.AdminPolicyDetailResponse;
 import com.carecode.domain.policy.entity.Policy;
 import com.carecode.domain.policy.entity.PolicyCategory;
-import com.carecode.domain.policy.repository.PolicyCategoryRepository;
-import com.carecode.domain.policy.repository.PolicyRepository;
+import com.carecode.domain.policy.app.PolicyCategoryStore;
+import com.carecode.domain.policy.app.PolicyStore;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,19 +31,19 @@ import static org.mockito.Mockito.when;
 @DisplayName("정책 부분 수정 (PATCH)")
 class PolicyAdminServicePatchTest {
 
-    private PolicyRepository policyRepository;
-    private PolicyCategoryRepository policyCategoryRepository;
+    private PolicyStore policyStore;
+    private PolicyCategoryStore policyCategoryStore;
     private ObjectMapper objectMapper;
     private PolicyAdminService service;
 
     @BeforeEach
     void setUp() {
-        policyRepository = mock(PolicyRepository.class);
-        policyCategoryRepository = mock(PolicyCategoryRepository.class);
+        policyStore = mock(PolicyStore.class);
+        policyCategoryStore = mock(PolicyCategoryStore.class);
         objectMapper = JsonMapper.builderWithJackson2Defaults().build();
-        service = new PolicyAdminService(policyRepository, policyCategoryRepository, objectMapper);
+        service = new PolicyAdminService(policyStore, policyCategoryStore, objectMapper);
 
-        when(policyRepository.save(any(Policy.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(policyStore.save(any(Policy.class))).thenAnswer(inv -> inv.getArgument(0));
     }
 
     @Test
@@ -111,7 +111,7 @@ class PolicyAdminServicePatchTest {
         Policy other = new Policy();
         other.setId(2L);
         other.setPolicyCode("TAKEN");
-        when(policyRepository.findByPolicyCode("TAKEN")).thenReturn(Optional.of(other));
+        when(policyStore.findByPolicyCode("TAKEN")).thenReturn(Optional.of(other));
 
         assertThatThrownBy(() -> service.patch(1L, json("{\"policyCode\":\"TAKEN\"}")))
                 .isInstanceOf(BusinessException.class)
@@ -123,7 +123,7 @@ class PolicyAdminServicePatchTest {
     void allowsSamePolicyCode() {
         Policy policy = existingPolicy();
         givenPolicy(policy);
-        when(policyRepository.findByPolicyCode("FIRST_MEETING")).thenReturn(Optional.of(policy));
+        when(policyStore.findByPolicyCode("FIRST_MEETING")).thenReturn(Optional.of(policy));
 
         service.patch(1L, json("{\"policyCode\":\"FIRST_MEETING\"}"));
 
@@ -150,7 +150,7 @@ class PolicyAdminServicePatchTest {
 
         // PolicyCategory 는 기본 생성자가 protected 라 테스트에서 직접 만들 수 없다.
         PolicyCategory category = mock(PolicyCategory.class);
-        when(policyCategoryRepository.findById(7L)).thenReturn(Optional.of(category));
+        when(policyCategoryStore.findById(7L)).thenReturn(Optional.of(category));
 
         service.patch(1L, json("{\"policyCategoryId\":7}"));
         assertThat(policy.getPolicyCategory()).isEqualTo(category);
@@ -163,7 +163,7 @@ class PolicyAdminServicePatchTest {
     @DisplayName("없는 카테고리를 지정하면 거부한다")
     void rejectsUnknownCategory() {
         givenPolicy(existingPolicy());
-        when(policyCategoryRepository.findById(99L)).thenReturn(Optional.empty());
+        when(policyCategoryStore.findById(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.patch(1L, json("{\"policyCategoryId\":99}")))
                 .isInstanceOf(BusinessException.class);
@@ -191,7 +191,7 @@ class PolicyAdminServicePatchTest {
     }
 
     private void givenPolicy(Policy policy) {
-        when(policyRepository.findById(1L)).thenReturn(Optional.of(policy));
+        when(policyStore.findById(1L)).thenReturn(Optional.of(policy));
     }
 
     private Policy existingPolicy() {

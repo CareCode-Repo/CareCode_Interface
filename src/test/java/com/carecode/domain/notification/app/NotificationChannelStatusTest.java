@@ -7,7 +7,7 @@ import com.carecode.domain.notification.sender.NotificationDispatcher;
 import com.carecode.domain.notification.service.NotificationPreferenceService;
 import com.carecode.domain.notification.service.NotificationService;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -47,7 +47,7 @@ class NotificationChannelStatusTest {
     private NotificationPreferenceService preferenceService;
 
     @Mock
-    private UserRepository userRepository;
+    private UserStore userStore;
 
     @Mock
     private NotificationDispatcher notificationDispatcher;
@@ -70,7 +70,7 @@ class NotificationChannelStatusTest {
                 .id(1L).userId(USER_ID).name("보호자")
                 .email(email).phoneNumber(phoneNumber)
                 .build();
-        when(userRepository.findByUserId(USER_ID)).thenReturn(Optional.of(user));
+        when(userStore.findByUserId(USER_ID)).thenReturn(Optional.of(user));
     }
 
     private Map<String, NotificationChannelStatusResponse> statuses() {

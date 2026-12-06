@@ -23,7 +23,7 @@ public class PublicDataCacheEvictor {
 
     private final ObjectProvider<CacheManager> cacheManager;
 
-    void evictFor(SyncJob job) {
+    public void evictFor(SyncJob job) {
         List<String> names = cachesOf(job);
         if (names.isEmpty()) {
             return;

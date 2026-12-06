@@ -10,7 +10,7 @@ import com.carecode.core.annotation.LogExecutionTime;
 import com.carecode.core.util.BoundingBox;
 import com.carecode.core.search.FullTextSearchSupport;
 import com.carecode.core.annotation.ValidateLocation;
-import com.carecode.core.exception.CareFacilityNotFoundException;
+import com.carecode.domain.facility.exception.CareFacilityNotFoundException;
 import com.carecode.domain.facility.dto.request.CareFacilitySearchRequest;
 import com.carecode.domain.facility.dto.request.ReviewRequest;
 import com.carecode.domain.facility.dto.response.CareFacilityInfo;
@@ -25,7 +25,7 @@ import com.carecode.domain.facility.repository.CareFacilityRepository;
 import com.carecode.domain.facility.repository.ReviewRepository;
 import com.carecode.domain.facility.mapper.CareFacilityMapper;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -50,7 +50,7 @@ public class CareFacilityService {
     private final com.carecode.domain.facility.repository.CareFacilityBookingRepository bookingRepository;
     private final com.carecode.core.ops.sync.SyncFreshnessService syncFreshnessService;
     private final ReviewRepository reviewRepository;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
     private final CareFacilityMapper careFacilityMapper;
     private final FullTextSearchSupport fullTextSearchSupport;
     /** 캐시를 끈 환경(테스트 등)에는 CacheManager 가 없다. */
@@ -347,7 +347,7 @@ public class CareFacilityService {
     public ReviewResponse createReview(Long facilityId, String userEmail, ReviewRequest request) {
         CareFacility facility = careFacilityRepository.findById(facilityId)
                 .orElseThrow(() -> new CareFacilityNotFoundException("돌봄 시설을 찾을 수 없습니다: " + facilityId));
-        User user = userRepository.findByEmailAndDeletedAtIsNull(userEmail)
+        User user = userStore.findByEmailAndDeletedAtIsNull(userEmail)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
         Review review = Review.builder()
@@ -364,7 +364,7 @@ public class CareFacilityService {
 
     @Transactional
     public ReviewResponse updateReview(Long reviewId, String userEmail, ReviewRequest request) {
-        User user = userRepository.findByEmailAndDeletedAtIsNull(userEmail)
+        User user = userStore.findByEmailAndDeletedAtIsNull(userEmail)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
         Review review = reviewRepository.findByIdAndUser(reviewId, user)
                 .orElseThrow(() -> new IllegalArgumentException("리뷰를 찾을 수 없거나 권한이 없습니다."));
@@ -376,7 +376,7 @@ public class CareFacilityService {
 
     @Transactional
     public void deleteReview(Long reviewId, String userEmail) {
-        User user = userRepository.findByEmailAndDeletedAtIsNull(userEmail)
+        User user = userStore.findByEmailAndDeletedAtIsNull(userEmail)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
         Review review = reviewRepository.findByIdAndUser(reviewId, user)
                 .orElseThrow(() -> new IllegalArgumentException("리뷰를 찾을 수 없거나 권한이 없습니다."));

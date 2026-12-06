@@ -1,11 +1,11 @@
 package com.carecode.integration;
 
 import com.carecode.CareCodeApplication;
-import com.carecode.external.publicdata.sync.GovernmentBenefitSyncService;
-import com.carecode.external.publicdata.sync.NationwideChildcareFacilitySyncService;
-import com.carecode.external.publicdata.sync.KindergartenSyncService;
-import com.carecode.external.publicdata.sync.PediatricHospitalSyncService;
-import com.carecode.external.publicdata.sync.SyncResult;
+import com.carecode.sync.publicdata.GovernmentBenefitSyncService;
+import com.carecode.sync.publicdata.NationwideChildcareFacilitySyncService;
+import com.carecode.sync.publicdata.KindergartenSyncService;
+import com.carecode.sync.publicdata.PediatricHospitalSyncService;
+import com.carecode.sync.publicdata.SyncResult;
 import com.carecode.domain.facility.entity.CareFacility;
 import com.carecode.domain.facility.repository.CareFacilityRepository;
 import com.carecode.domain.facility.repository.FacilityCapacitySnapshotRepository;

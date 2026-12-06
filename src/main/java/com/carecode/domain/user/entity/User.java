@@ -1,9 +1,5 @@
 package com.carecode.domain.user.entity;
 
-import com.carecode.domain.facility.entity.Review;
-import com.carecode.domain.community.entity.Post;
-import com.carecode.domain.health.entity.HealthRecord;
-import com.carecode.domain.notification.entity.Notification;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -103,23 +99,8 @@ public class User {
     @Column(name = "UPDATED_AT")
     private LocalDateTime updatedAt;
     
-    // JPA 관계 매핑
-    @OneToMany(mappedBy = "author", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    @Builder.Default
-    private List<Post> posts = new ArrayList<>();
-    
-    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    @Builder.Default
-    private List<HealthRecord> healthRecords = new ArrayList<>();
-    
-    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    @Builder.Default
-    private List<Review> reviews = new ArrayList<>();
-    
-    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    @Builder.Default
-    private List<Notification> notifications = new ArrayList<>();
-    
+    // 다른 도메인(게시글·건강기록·리뷰·알림)으로 가는 역방향 컬렉션은 두지 않는다.
+    // user 는 모든 도메인이 기대는 쪽이라, 여기서 다른 도메인 엔티티를 알면 순환 의존이 된다.
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @Builder.Default
     private List<Child> children = new ArrayList<>();

@@ -63,7 +63,7 @@
 
 | 구분 | 사용 기술 |
 |------|-----------|
-| 런타임 | Java 17, Spring Boot 3.3.3 |
+| 런타임 | Java 21, Spring Boot 4.1.3 |
 | 데이터 | MariaDB 10.11, Redis 7, Flyway |
 | 빌드 | Gradle 8.14, JaCoCo |
 | 테스트 | JUnit 5, Mockito, AssertJ, Testcontainers, H2 |

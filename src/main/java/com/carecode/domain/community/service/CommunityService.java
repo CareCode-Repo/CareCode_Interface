@@ -2,8 +2,8 @@ package com.carecode.domain.community.service;
 
 import com.carecode.core.counter.ViewCountBuffer;
 import com.carecode.core.exception.CareServiceException;
-import com.carecode.core.exception.CommentAccessDeniedException;
-import com.carecode.core.exception.PostAccessDeniedException;
+import com.carecode.domain.community.exception.CommentAccessDeniedException;
+import com.carecode.domain.community.exception.PostAccessDeniedException;
 import com.carecode.core.exception.ResourceNotFoundException;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.domain.community.dto.request.CommunityCreatePostRequest;
@@ -29,7 +29,7 @@ import com.carecode.domain.community.entity.PostLike;
 import com.carecode.domain.community.entity.Bookmark;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.entity.UserRole;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -56,7 +56,7 @@ public class CommunityService {
     private final ViewCountBuffer viewCountBuffer;
     private final CommentRepository commentRepository;
     private final TagRepository tagRepository;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
     private final PostLikeRepository postLikeRepository;
     private final BookmarkRepository bookmarkRepository;
     private final CommunityMapper communityMapper;
@@ -117,7 +117,7 @@ public class CommunityService {
             postRepository.addViewCount(postId, 1);
         }
 
-        CommunityPostDetailResponse response = communityMapper.toPostDetailResponse(post);
+        CommunityPostDetailResponse response = communityMapper.toPostDetailResponse(post, commentRepository.findActiveTreeByPostId(post.getId()));
         if (response != null) {
             // 아직 DB 에 반영되지 않은 조회(이번 조회 포함)를 더해 보여 준다.
             long base = response.getViewCount() == null ? 0 : response.getViewCount();
@@ -468,7 +468,7 @@ public class CommunityService {
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("게시글을 찾을 수 없습니다: " + postId));
 
-        User user = userRepository.findById(userId)
+        User user = userStore.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
 
         // 이미 좋아요를 눌렀는지 확인
@@ -498,7 +498,7 @@ public class CommunityService {
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("게시글을 찾을 수 없습니다: " + postId));
 
-        User user = userRepository.findById(userId)
+        User user = userStore.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
 
         // 이미 북마크했는지 확인
@@ -542,7 +542,7 @@ public class CommunityService {
     // 사용자가 좋아요한 게시글 목록 조회
     @Transactional(readOnly = true)
     public List<CommunityPostResponse> getLikedPosts(Long userId) {
-        User user = userRepository.findById(userId)
+        User user = userStore.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
         
         List<PostLike> likes = postLikeRepository.findByUser(user);
@@ -556,7 +556,7 @@ public class CommunityService {
     // 사용자가 북마크한 게시글 목록 조회
     @Transactional(readOnly = true)
     public List<CommunityPostResponse> getBookmarkedPosts(Long userId) {
-        User user = userRepository.findById(userId)
+        User user = userStore.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
         
         List<Bookmark> bookmarks = bookmarkRepository.findByUser(user);

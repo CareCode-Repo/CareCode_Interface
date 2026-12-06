@@ -30,10 +30,6 @@ public interface UserMapper {
     @Mapping(target = "lastLoginAt", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    @Mapping(target = "posts", ignore = true)
-    @Mapping(target = "healthRecords", ignore = true)
-    @Mapping(target = "reviews", ignore = true)
-    @Mapping(target = "notifications", ignore = true)
     @Mapping(target = "children", ignore = true)
     @Mapping(target = "notificationSettings", ignore = true)
     void updateUserFromRequest(UserUpdateRequestDto request, @MappingTarget User user);

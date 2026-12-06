@@ -7,8 +7,8 @@ import com.carecode.core.storage.FileStorageService;
 import com.carecode.core.exception.CareCodeException;
 import com.carecode.core.exception.CareServiceException;
 import com.carecode.core.exception.ResourceNotFoundException;
-import com.carecode.core.exception.HealthRecordNotFoundException;
-import com.carecode.core.exception.ChildNotFoundException;
+import com.carecode.domain.health.exception.HealthRecordNotFoundException;
+import com.carecode.domain.user.exception.ChildNotFoundException;
 import com.carecode.core.exception.BusinessException;
 import com.carecode.core.exception.ErrorCode;
 import com.carecode.domain.health.dto.request.HealthCreateHealthRecordRequest;
@@ -22,7 +22,7 @@ import com.carecode.domain.health.repository.HealthRecordRepository;
 import com.carecode.domain.user.app.ChildDirectory;
 import com.carecode.domain.user.entity.Child;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.ChildRepository;
+import com.carecode.domain.user.app.ChildStore;
 import com.carecode.domain.health.mapper.HealthRecordMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,7 +52,7 @@ public class HealthService {
      * {@link ChildDirectory} 가 하고, 여기서는 통과한 뒤 연관을 걸 때만 쓴다.
      */
     private final HealthActorResolver actorResolver;
-    private final ChildRepository childRepository;
+    private final ChildStore childStore;
     private final ChildDirectory childDirectory;
     private final HealthRecordMapper healthRecordMapper;
     
@@ -68,7 +68,7 @@ public class HealthService {
         try {
             // Child 엔티티 조회
             Long childId = Long.valueOf(request.getChildId());
-            Child child = childRepository.findById(childId)
+            Child child = childStore.findById(childId)
                     .orElseThrow(() -> new ChildNotFoundException(childId));
             assertChildOwnedByUser(child, actorUserId);
             
