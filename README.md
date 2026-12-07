@@ -579,7 +579,7 @@ main 에 머지
   → 외부 헬스체크 URL 로 한 번 더 확인 → Slack 알림
 ```
 
-`develop` 에 머지하면 같은 흐름으로 스테이징에 배포됩니다. Actions 탭에서 수동 실행(`workflow_dispatch`)도 됩니다.
+스테이징 배포는 Actions 탭에서 수동 실행(`workflow_dispatch`, environment=`staging`)으로 합니다.
 
 필요한 GitHub 시크릿, 서버 쪽 전제(`.env` 위치, 포트), Blue/Green 을 쓰지 않는 이유는
 [운영 문서의 배포 절](docs/features/operations.md#배포) 에 정리돼 있습니다.
