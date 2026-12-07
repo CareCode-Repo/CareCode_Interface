@@ -11,7 +11,7 @@ import com.carecode.domain.user.entity.Child;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.app.ChildDirectory;
 import com.carecode.domain.user.app.ChildView;
-import com.carecode.core.analytics.EventLogger;
+import com.carecode.domain.analytics.service.EventLogger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

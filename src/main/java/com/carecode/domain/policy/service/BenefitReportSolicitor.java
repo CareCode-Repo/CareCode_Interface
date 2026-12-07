@@ -1,9 +1,9 @@
 package com.carecode.domain.policy.service;
 
-import com.carecode.core.analytics.EventLogger;
-import com.carecode.core.analytics.EventType;
+import com.carecode.domain.analytics.service.EventLogger;
+import com.carecode.domain.analytics.entity.EventType;
 import com.carecode.domain.notification.entity.Notification;
-import com.carecode.domain.notification.repository.NotificationRepository;
+import com.carecode.domain.notification.app.NotificationStore;
 import com.carecode.domain.notification.sender.NotificationDispatcher;
 import com.carecode.domain.policy.entity.Policy;
 import com.carecode.domain.policy.repository.BenefitAmountReportRepository;
@@ -11,7 +11,7 @@ import com.carecode.domain.policy.repository.PolicyRepository;
 import com.carecode.domain.user.app.ChildDirectory;
 import com.carecode.domain.user.app.ChildView;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,9 +43,9 @@ public class BenefitReportSolicitor {
 
     private final PolicyRepository policyRepository;
     private final BenefitAmountReportRepository reportRepository;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
     private final ChildDirectory childDirectory;
-    private final NotificationRepository notificationRepository;
+    private final NotificationStore notificationStore;
     private final NotificationDispatcher dispatcher;
     private final EventLogger eventLogger;
 
@@ -74,19 +74,20 @@ public class BenefitReportSolicitor {
             return result;
         }
 
-        for (User user : userRepository.findByIsActiveTrue()) {
+        for (User user : userStore.findByIsActiveTrue()) {
             List<Policy> candidates = findRecentlyPassed(user, unknownAmount);
             if (candidates.isEmpty()) {
                 continue;
             }
 
+            java.util.Set<Long> answered = reportRepository.findAnsweredPolicyIds(user.getId());
             int asked = 0;
             for (Policy policy : candidates) {
                 if (asked >= maxAsksPerUser) {
                     break;
                 }
                 // 이미 답한 사람에게 다시 묻지 않는다.
-                if (reportRepository.findByPolicyIdAndUserId(policy.getId(), user.getId()).isPresent()) {
+                if (answered.contains(policy.getId())) {
                     continue;
                 }
                 ask(user, policy);
@@ -143,7 +144,7 @@ public class BenefitReportSolicitor {
     }
 
     private void ask(User user, Policy policy) {
-        Notification notification = notificationRepository.save(Notification.builder()
+        Notification notification = notificationStore.save(Notification.builder()
                 .user(user)
                 .notificationType(Notification.NotificationType.POLICY)
                 .title("혹시 이 지원금 받으셨나요?")

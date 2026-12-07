@@ -1,9 +1,21 @@
 spring:
+  # 요청 처리와 기본 실행기(이름 없는 @Async·스케줄러)를 가상 스레드로 돌린다(JDK 21). 챗봇처럼 외부 응답을 수십 초 기다리는
+  # 요청이 플랫폼 스레드를 붙잡지 않는다. DB 동시성은 여전히 커넥션 풀 크기가 상한이다.
+  threads:
+    virtual:
+      enabled: true
   application:
     name: CareCode
 
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+  # Spring Boot 4 는 Jackson 3 을 쓴다. Jackson 3 은 기본값이 바뀌었다(원시 타입 필드가 빠진 요청을 400 으로 거절,
+  # 키 알파벳 정렬, enum 을 toString 으로 직렬화 등). API 의 JSON 모양과 관대한 요청 해석을 그대로 유지한다.
+  jackson:
+    use-jackson2-defaults: true
 
   flyway:
     enabled: false
@@ -47,16 +59,15 @@ spring:
           batch_size: 50
         order_inserts: true
         order_updates: true
+        # 지연 로딩 연관을 IN 절로 묶어 읽는다. 목록 N건의 연관이 N번 쿼리로 나가던(N+1) 것이 1~2번이 된다.
+        default_batch_fetch_size: 100
+        # 느린 쿼리를 앱 로그에 남긴다. 운영 DB 의 slow log 를 못 볼 때도 병목 쿼리를 찾을 수 있다.
+        session.events.log.LOG_QUERIES_SLOWER_THAN_MS: ${SLOW_QUERY_MS:300}
 
   security:
     oauth2:
       client:
         registration:
-          google:
-            client-id: ${GOOGLE_CLIENT_ID:YOUR_GOOGLE_CLIENT_ID}
-            client-secret: ${GOOGLE_CLIENT_SECRET:YOUR_GOOGLE_CLIENT_SECRET}
-            redirect-uri: "{baseUrl}/login/oauth2/code/google"
-            scope: profile,email
           # Kakao: 실제 로그인 흐름은 REST(POST /auth/kakao/login + KakaoUtil)다.
           # 아래 registration 은 클라이언트 자격증명 제공용이며 oauth2Login() 은 활성화하지 않는다.
           kakao:
@@ -85,6 +96,11 @@ spring:
           auth: true
           starttls:
             enable: true
+          # JavaMail 기본값은 무한 대기다. 인증번호 메일은 요청 스레드에서 보내므로 SMTP 가 멈추면
+          # 요청도 멈춘다(밀리초).
+          connectiontimeout: 5000
+          timeout: 10000
+          writetimeout: 10000
 
   servlet:
     multipart:
@@ -97,6 +113,8 @@ server:
     context-path: /
   # 리버스 프록시 뒤에서 클라이언트 IP/프로토콜을 복원한다 (rate limit 정확도에 필요).
   forward-headers-strategy: framework
+  # 배포 때 컨테이너가 멈추면 처리 중인 요청을 마치고 내려간다 (docker stop -t 30 안에서 끝나도록 20초).
+  shutdown: graceful
 
 app:
   api:
@@ -108,10 +126,6 @@ app:
     cors:
       allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
   auth:
-    email-verification:
-      # 인증 메일 링크의 기준 주소. 비워두면 로컬 기본값을 쓴다.
-      # 실제 매핑은 GET /auth/verify 다 (예전에는 소스에 운영 IP 와 /users/verify 가 박혀 있었다).
-      base-url: ${EMAIL_VERIFICATION_BASE_URL:http://localhost:8082}
     refresh-cookie:
       # 리프레시 토큰을 HttpOnly 쿠키로 내려 XSS 로 세션이 통째로 털리는 것을 막는다.
       # 프런트가 다른 오리진에 있으므로 기본값은 SameSite=None + Secure 다.
@@ -202,6 +216,10 @@ app:
       api-key: ${ANTHROPIC_API_KEY:}
       model: ${CHATBOT_MODEL:claude-opus-5}
       max-tokens: ${CHATBOT_MAX_TOKENS:1024}
+      # 채팅은 사람이 기다리는 요청이다. 넘으면 규칙 기반 응답으로 폴백한다(재시도 1회).
+      timeout: ${CHATBOT_TIMEOUT:30s}
+      # 3~5문장 FAQ 응답이라 low 로 충분하다. 높이면 사고 토큰이 max-tokens 를 먼저 쓴다.
+      effort: ${CHATBOT_EFFORT:low}
   community:
     # 이 횟수 이상 신고되면 관리자 확인 전까지 자동으로 숨긴다.
     auto-hide-report-threshold: ${COMMUNITY_AUTO_HIDE_THRESHOLD:5}
@@ -265,6 +283,11 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+    # API별 p95·p99 를 Prometheus 에서 계산할 수 있게 히스토그램 버킷을 내보낸다.
+    # 버킷을 서버 쪽 고정 SLO 로 제한해 시계열 수가 엔드포인트 × 7 개로 묶인다.
+    distribution:
+      slo:
+        http.server.requests: 50ms,100ms,200ms,500ms,1s,3s,10s
   health:
     livenessState:
       enabled: true
@@ -280,11 +303,6 @@ kakao:
 
 public:
   data:
-    # 레거시 키 (서울 열린데이터광장 전용 CareFacilityApiService 가 참조)
-    api:
-      key: ${PUBLIC_DATA_API_KEY}
-      base-url: ${PUBLIC_DATA_API_BASE_URL:http://openapi.seoul.go.kr:8088}
-
     # 서울 열린데이터광장 — 경로 파라미터 방식
     seoul:
       api-key: ${SEOUL_OPEN_DATA_KEY:${PUBLIC_DATA_API_KEY:}}

@@ -21,17 +21,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * 탈퇴·비활성 계정에는 외부 발송을 하지 않는다.
  *
- * <p>탈퇴는 물리 삭제가 아니다({@link User#withdraw()}) — 행이 남고 {@code isActive=false},
- * {@code deletedAt} 이 찍히며 이메일은 {@code deleted_<id>@deleted.local} 로 익명화된다.
- * 그런데 사용자가 남긴 <b>대기 등록·알림 설정·푸시 토큰은 그대로 남습니다.</b>
- *
- * <p>그래서 이런 일이 생겼다. 어린이집 대기를 걸어 둔 사람이 탈퇴한다 → 대기 기록은 WAITING 으로
- * 남아 있다 → 그 시설에 자리가 난다 → {@code FacilityVacancyNotifier} 가
- * {@code entry.getUser()} 로 알림을 만들고 발송한다. 디스패처는 수신자가 {@code null} 인지만
- * 봤으므로 <b>탈퇴한 계정의 기기로 푸시가 가고, 익명화된 주소로 메일이 나간다.</b>
- *
- * <p>발송 경로는 넷이지만(리마인더 배치, 빈자리·마감 알림, 사용자 API, 어드민) 모두 이
- * 디스패처를 거친다. 그래서 막는 자리도 여기 하나다.
+ * <p>탈퇴({@link User#withdraw()})는 행을 남기므로 대기 등록·알림 설정·푸시 토큰도 남는다. 막지 않으면
+ * 탈퇴한 계정의 기기로 푸시가, 익명화된 주소로 메일이 나간다.
+ * 모든 발송 경로가 이 디스패처를 거치므로 막는 자리도 여기 하나다.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)

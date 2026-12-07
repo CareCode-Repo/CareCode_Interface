@@ -47,7 +47,7 @@ class BenefitAmountReportServiceTest {
         when(reportRepository.findByPolicyId(anyLong())).thenReturn(List.of());
 
         service = new BenefitAmountReportService(reportRepository, policyRepository, facade,
-                mock(com.carecode.core.analytics.EventLogger.class));
+                mock(com.carecode.domain.analytics.service.EventLogger.class));
         ReflectionTestUtils.setField(service, "consensusThreshold", 3);
     }
 

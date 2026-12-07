@@ -17,7 +17,7 @@ public class PolicyNotificationStrategy implements NotificationStrategy {
     
     @Override
     public Notification createNotification(User user, String title, String message) {
-        log.info("정책 알림 생성: 사용자={}, 제목={}", user.getEmail(), title);
+        log.info("정책 알림 생성: userId={}", user.getId());
         
         return Notification.builder()
                 .user(user)

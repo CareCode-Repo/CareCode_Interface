@@ -1,15 +1,15 @@
 package com.carecode.domain.health.service;
 
 import com.carecode.domain.user.app.CurrentUserFacade;
-import com.carecode.domain.facility.repository.FacilityWaitlistRepository;
+import com.carecode.domain.facility.app.FacilityWaitlistStore;
 import com.carecode.domain.health.dto.response.SiblingOverviewResponse;
 import com.carecode.domain.health.entity.VaccinationSchedule;
 import com.carecode.domain.health.repository.VaccinationScheduleRepository;
 import com.carecode.domain.policy.entity.Policy;
-import com.carecode.domain.policy.repository.PolicyRepository;
+import com.carecode.domain.policy.app.PolicyStore;
 import com.carecode.domain.user.entity.Child;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.ChildRepository;
+import com.carecode.domain.user.app.ChildStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,15 +33,15 @@ public class SiblingOverviewService {
     /** 다자녀 기준. 대부분의 지자체가 2명부터 다자녀로 본다. */
     private static final int MULTI_CHILD_THRESHOLD = 2;
 
-    private final ChildRepository childRepository;
+    private final ChildStore childStore;
     private final VaccinationScheduleRepository vaccinationRepository;
-    private final FacilityWaitlistRepository waitlistRepository;
-    private final PolicyRepository policyRepository;
+    private final FacilityWaitlistStore facilityWaitlistStore;
+    private final PolicyStore policyStore;
     private final CurrentUserFacade currentUserFacade;
 
     public SiblingOverviewResponse getOverview() {
         User user = currentUserFacade.requireCurrentUser();
-        List<Child> children = childRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
+        List<Child> children = childStore.findByUserIdOrderByCreatedAtDesc(user.getId());
 
         List<SiblingOverviewResponse.ChildSummary> summaries = children.stream()
                 .map(this::toSummary)
@@ -88,7 +88,7 @@ public class SiblingOverviewService {
 
     private long countWaitlists(Child child) {
         try {
-            return waitlistRepository.findByUserIdOrderByAppliedAtDesc(child.getUser().getId()).stream()
+            return facilityWaitlistStore.findByUserIdOrderByAppliedAtDesc(child.getUser().getId()).stream()
                     .filter(w -> child.getId().equals(w.getChildId()))
                     .count();
         } catch (Exception e) {
@@ -98,7 +98,7 @@ public class SiblingOverviewService {
 
     /** 자녀 수 조건이 붙은 정책 중 지금 충족하는 것. */
     private List<String> findMultiChildPolicies(int childCount, User user) {
-        return policyRepository.findByIsActiveTrue().stream()
+        return policyStore.findByIsActiveTrue().stream()
                 .filter(p -> p.getMinChildren() != null && p.getMinChildren() <= childCount)
                 .filter(p -> matchesRegion(p, user))
                 .map(Policy::getTitle)

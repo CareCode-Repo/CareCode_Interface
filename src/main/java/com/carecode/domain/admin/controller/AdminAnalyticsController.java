@@ -1,8 +1,8 @@
 package com.carecode.domain.admin.controller;
 
-import com.carecode.core.analytics.AnalyticsService;
-import com.carecode.core.analytics.dto.FunnelResponse;
-import com.carecode.core.analytics.dto.RetentionResponse;
+import com.carecode.domain.analytics.service.AnalyticsService;
+import com.carecode.domain.analytics.dto.response.FunnelResponse;
+import com.carecode.domain.analytics.dto.response.RetentionResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

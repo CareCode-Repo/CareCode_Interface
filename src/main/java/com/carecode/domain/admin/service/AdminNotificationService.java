@@ -1,14 +1,14 @@
 package com.carecode.domain.admin.service;
 
 import com.carecode.core.exception.ResourceNotFoundException;
-import com.carecode.core.exception.UserNotFoundException;
+import com.carecode.domain.user.exception.UserNotFoundException;
 import com.carecode.domain.admin.dto.AdminNotificationCreateRequest;
 import com.carecode.domain.notification.dto.response.NotificationInfoResponse;
 import com.carecode.domain.notification.entity.Notification;
-import com.carecode.domain.notification.repository.NotificationRepository;
+import com.carecode.domain.notification.app.NotificationStore;
 import com.carecode.domain.notification.service.NotificationCreationService;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,12 +31,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class AdminNotificationService {
 
-    private final NotificationRepository notificationRepository;
-    private final UserRepository userRepository;
+    private final NotificationStore notificationStore;
+    private final UserStore userStore;
     private final NotificationCreationService notificationCreationService;
 
     public Page<NotificationInfoResponse> list(Pageable pageable) {
-        return notificationRepository.findAll(pageable).map(AdminNotificationService::toResponse);
+        return notificationStore.findAll(pageable).map(AdminNotificationService::toResponse);
     }
 
     public NotificationInfoResponse detail(Long id) {
@@ -50,7 +50,7 @@ public class AdminNotificationService {
      */
     @Transactional
     public NotificationInfoResponse send(AdminNotificationCreateRequest request) {
-        User recipient = userRepository.findById(request.getUserId())
+        User recipient = userStore.findById(request.getUserId())
                 .orElseThrow(() -> new UserNotFoundException(
                         "사용자를 찾을 수 없습니다: " + request.getUserId()));
 
@@ -60,11 +60,11 @@ public class AdminNotificationService {
 
     @Transactional
     public void delete(Long id) {
-        notificationRepository.delete(require(id));
+        notificationStore.delete(require(id));
     }
 
     private Notification require(Long id) {
-        return notificationRepository.findById(id)
+        return notificationStore.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("알림을 찾을 수 없습니다. ID: " + id));
     }
 

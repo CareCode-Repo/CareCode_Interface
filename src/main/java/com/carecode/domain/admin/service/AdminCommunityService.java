@@ -3,7 +3,7 @@ package com.carecode.domain.admin.service;
 import com.carecode.core.exception.ResourceNotFoundException;
 import com.carecode.domain.community.dto.response.CommunityPostResponse;
 import com.carecode.domain.community.mapper.CommunityMapper;
-import com.carecode.domain.community.repository.PostRepository;
+import com.carecode.domain.community.app.PostStore;
 import com.carecode.domain.community.service.ModerationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -22,16 +22,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class AdminCommunityService {
 
-    private final PostRepository postRepository;
+    private final PostStore postStore;
     private final CommunityMapper communityMapper;
     private final ModerationService moderationService;
 
     public Page<CommunityPostResponse> list(Pageable pageable) {
-        return postRepository.findAll(pageable).map(communityMapper::toPostResponse);
+        return postStore.findAll(pageable).map(communityMapper::toPostResponse);
     }
 
     public CommunityPostResponse detail(Long id) {
-        return communityMapper.toPostResponse(postRepository.findById(id)
+        return communityMapper.toPostResponse(postStore.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("게시글을 찾을 수 없습니다. ID: " + id)));
     }
 

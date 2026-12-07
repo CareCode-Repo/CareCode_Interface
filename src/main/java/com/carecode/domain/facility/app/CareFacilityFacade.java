@@ -88,11 +88,6 @@ public class CareFacilityFacade {
         careFacilityService.incrementViewCount(id);
     }
 
-    @Transactional
-    public void updateRating(Long id, Double rating) {
-        careFacilityService.updateRating(id, rating);
-    }
-
     /** 입소 예측 정확도(측정된 기간별 최신 결과). 공개 API. */
     @Transactional(readOnly = true)
     public java.util.List<com.carecode.domain.facility.dto.response.ForecastAccuracyResponse> getForecastAccuracy() {
@@ -149,8 +144,6 @@ public class CareFacilityFacade {
         return bookingService.getTodayBookingsByFacility(facilityId);
     }
 
-    // ====================
-    // 고급 검색 기능 ====================
     @Transactional(readOnly = true)
     public List<CareFacilityInfo> recommendFacilitiesByChildAge(Integer childAge) {
         return careFacilityService.recommendFacilitiesByChildAge(childAge);

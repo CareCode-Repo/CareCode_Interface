@@ -13,24 +13,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * 프록시 뒤에서 클라이언트 IP 가 실제로 어떻게 결정되는지 고정한다.
  *
- * <p>이 프로젝트에는 X-Forwarded-For 를 다루는 지점이 두 곳 있고, 둘의 관계가
- * 설정만 봐서는 드러나지 않는다.
- *
- * <ol>
- *   <li>{@code server.forward-headers-strategy: framework} — Spring 이
- *       {@link ForwardedHeaderFilter} 를 등록한다. <b>이 필터가 요청을 감싸서
- *       {@code getRemoteAddr()} 자체를 XFF 의 클라이언트 주소로 바꿔친다.</b></li>
- *   <li>{@link ClientIpResolver} 의 {@code app.rate-limit.trust-forwarded-headers} —
- *       XFF 를 직접 읽을지 말지를 정한다.</li>
- * </ol>
- *
- * <p>중요한 것은 (1)이 이미 켜져 있으면 (2)를 꺼도 XFF 를 신뢰하는 결과가 된다는 점이다.
- * {@code trust=false} 의 폴백인 {@code getRemoteAddr()} 이 이미 필터가 바꿔친 값이기 때문이다.
- * 즉 <b>실질적인 XFF 신뢰 스위치는 {@code server.forward-headers-strategy} 쪽</b>이고,
- * {@code trust-forwarded-headers} 는 이름이 시사하는 만큼의 통제력을 갖고 있지 않다.
- *
- * <p>이 사실을 모르면 "trust=false 니까 헤더 위조에 안전하다" 고 잘못 판단하게 된다.
- * 그래서 추측 대신 여기에 실제 동작을 박아둔다. 관련 정리는 이슈 #90.
+ * <p>{@code server.forward-headers-strategy: framework} 가 등록하는 {@link ForwardedHeaderFilter} 가
+ * {@code getRemoteAddr()} 자체를 XFF 값으로 바꾸므로, {@link ClientIpResolver} 의
+ * {@code trust-forwarded-headers=false} 만으로는 헤더 위조를 막지 못한다.
+ * 실질적인 XFF 신뢰 스위치는 {@code server.forward-headers-strategy} 쪽이다(이슈 #90).
  */
 @DisplayName("프록시 뒤 클라이언트 IP 해석")
 class ForwardedClientIpTest {

@@ -3,7 +3,8 @@ package com.carecode.domain.facility.service;
 import com.carecode.domain.facility.dto.response.ForecastAccuracyResponse;
 import com.carecode.domain.facility.entity.ForecastAccuracy;
 import com.carecode.domain.facility.repository.ForecastAccuracyRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ class ForecastAccuracyServiceTest {
     @BeforeEach
     void setUp() {
         repository = mock(ForecastAccuracyRepository.class);
-        service = new ForecastAccuracyService(repository, new ObjectMapper());
+        service = new ForecastAccuracyService(repository, JsonMapper.builderWithJackson2Defaults().build());
     }
 
     @Test

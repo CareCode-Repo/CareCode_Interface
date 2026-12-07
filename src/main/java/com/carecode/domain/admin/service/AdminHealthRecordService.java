@@ -1,10 +1,10 @@
 package com.carecode.domain.admin.service;
 
-import com.carecode.core.exception.HealthRecordNotFoundException;
+import com.carecode.domain.health.exception.HealthRecordNotFoundException;
 import com.carecode.domain.health.dto.response.HealthRecordResponse;
 import com.carecode.domain.health.entity.HealthRecord;
 import com.carecode.domain.health.mapper.HealthRecordMapper;
-import com.carecode.domain.health.repository.HealthRecordRepository;
+import com.carecode.domain.health.app.HealthRecordStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,11 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class AdminHealthRecordService {
 
-    private final HealthRecordRepository healthRecordRepository;
+    private final HealthRecordStore healthRecordStore;
     private final HealthRecordMapper healthRecordMapper;
 
     public Page<HealthRecordResponse> list(Pageable pageable) {
-        return healthRecordRepository.findAll(pageable).map(healthRecordMapper::toResponse);
+        return healthRecordStore.findAll(pageable).map(healthRecordMapper::toResponse);
     }
 
     public HealthRecordResponse detail(Long id) {
@@ -36,11 +36,11 @@ public class AdminHealthRecordService {
 
     @Transactional
     public void delete(Long id) {
-        healthRecordRepository.delete(require(id));
+        healthRecordStore.delete(require(id));
     }
 
     private HealthRecord require(Long id) {
-        return healthRecordRepository.findById(id)
+        return healthRecordStore.findById(id)
                 .orElseThrow(() -> new HealthRecordNotFoundException(id));
     }
 }

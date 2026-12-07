@@ -15,16 +15,9 @@ import software.amazon.awssdk.services.s3.S3Configuration;
 import java.net.URI;
 
 /**
- * S3 호환 클라이언트.
+ * S3 호환 클라이언트. 엔드포인트·path-style 을 설정으로 받아 구현 하나로 S3·MinIO·R2 를 모두 쓴다.
  *
- * <p>엔드포인트와 path-style 을 설정으로 받기 때문에 <b>구현 하나로 S3·MinIO·R2 를 모두
- * 쓴다.</b> 어디에 저장하는지는 배포 환경이 정한다.
- *
- * <table>
- *   <tr><th>용도</th><th>설정</th></tr>
- *   <tr><td>AWS S3</td><td>엔드포인트 비움 + 리전 + IAM 역할(자격증명 생략)</td></tr>
- *   <tr><td>MinIO</td><td>엔드포인트 지정 + path-style 켜기 + 액세스 키/시크릿</td></tr>
- * </table>
+ * <p>AWS S3: 엔드포인트 비움 + 리전 + IAM 역할(자격증명 생략). MinIO: 엔드포인트 지정 + path-style 켜기 + 액세스 키/시크릿.
  */
 @Slf4j
 @Configuration

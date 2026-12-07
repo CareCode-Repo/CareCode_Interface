@@ -1,11 +1,16 @@
 package com.carecode.domain.facility.service;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import com.carecode.core.config.CacheNames;
+import com.carecode.core.counter.ViewCountBuffer;
 import org.springframework.cache.annotation.Cacheable;
 import com.carecode.core.annotation.LogExecutionTime;
 import com.carecode.core.util.BoundingBox;
 import com.carecode.core.search.FullTextSearchSupport;
 import com.carecode.core.annotation.ValidateLocation;
-import com.carecode.core.exception.CareFacilityNotFoundException;
+import com.carecode.domain.facility.exception.CareFacilityNotFoundException;
 import com.carecode.domain.facility.dto.request.CareFacilitySearchRequest;
 import com.carecode.domain.facility.dto.request.ReviewRequest;
 import com.carecode.domain.facility.dto.response.CareFacilityInfo;
@@ -19,9 +24,8 @@ import com.carecode.domain.facility.entity.Review;
 import com.carecode.domain.facility.repository.CareFacilityRepository;
 import com.carecode.domain.facility.repository.ReviewRepository;
 import com.carecode.domain.facility.mapper.CareFacilityMapper;
-import com.carecode.core.util.CommonUtil;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -31,10 +35,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** 돌봄 시설 서비스 클래스 육아 지원 시설 관련 비즈니스 로직 처리 */
@@ -48,9 +50,12 @@ public class CareFacilityService {
     private final com.carecode.domain.facility.repository.CareFacilityBookingRepository bookingRepository;
     private final com.carecode.core.ops.sync.SyncFreshnessService syncFreshnessService;
     private final ReviewRepository reviewRepository;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
     private final CareFacilityMapper careFacilityMapper;
     private final FullTextSearchSupport fullTextSearchSupport;
+    /** 캐시를 끈 환경(테스트 등)에는 CacheManager 가 없다. */
+    private final ObjectProvider<CacheManager> cacheManager;
+    private final ViewCountBuffer viewCountBuffer;
 
     // 돌봄 시설 목록 조회
 
@@ -66,7 +71,7 @@ public class CareFacilityService {
 
     // 돌봄 시설 상세 조회
     @LogExecutionTime
-    @Cacheable(cacheNames = "careFacility", key = "#facilityId")
+    @Cacheable(cacheNames = CacheNames.CARE_FACILITY, key = "#facilityId")
     public CareFacilityInfo getCareFacilityById(Long facilityId) {
         CareFacility facility = careFacilityRepository.findById(facilityId)
                 .orElseThrow(() -> new CareFacilityNotFoundException("돌봄 시설을 찾을 수 없습니다: " + facilityId));
@@ -193,6 +198,8 @@ public class CareFacilityService {
 
     // 인기 돌봄 시설 조회 (평점 기준)
     @LogExecutionTime
+    @Cacheable(cacheNames = CacheNames.FACILITY_LISTS, key = "'popular:' + #limit",
+            condition = "#limit <= T(com.carecode.core.config.CacheNames).MAX_CACHED_LIST_SIZE")
     public List<CareFacilityInfo> getPopularCareFacilities(int limit) {
         Pageable pageable = PageRequest.of(0, limit);
         List<CareFacility> facilities = careFacilityRepository.findPopularFacilities(pageable);
@@ -203,6 +210,8 @@ public class CareFacilityService {
 
     // 신규 돌봄 시설 조회
     @LogExecutionTime
+    @Cacheable(cacheNames = CacheNames.FACILITY_LISTS, key = "'new:' + #limit",
+            condition = "#limit <= T(com.carecode.core.config.CacheNames).MAX_CACHED_LIST_SIZE")
     public List<CareFacilityInfo> getNewCareFacilities(int limit) {
         Pageable pageable = PageRequest.of(0, limit);
         List<CareFacility> facilities = careFacilityRepository.findNewFacilities(pageable);
@@ -214,32 +223,18 @@ public class CareFacilityService {
     // 돌봄 시설 조회수 증가
     @Transactional
     public void incrementViewCount(Long facilityId) {
-        // DB 에서 원자적으로 증가시킨다. 갱신된 행이 없으면 존재하지 않는 시설이다.
-        int updated = careFacilityRepository.incrementViewCount(facilityId);
-        if (updated == 0) {
+        if (!careFacilityRepository.existsById(facilityId)) {
             throw new CareFacilityNotFoundException("돌봄 시설을 찾을 수 없습니다: " + facilityId);
         }
-    }
-
-    // 돌봄 시설 평점 업데이트
-    @Transactional
-    public void updateRating(Long facilityId, Double rating) {
-        CareFacility facility = careFacilityRepository.findById(facilityId)
-                .orElseThrow(() -> new CareFacilityNotFoundException("돌봄 시설을 찾을 수 없습니다: " + facilityId));
-        
-        // 평점 계산 로직 (기존 평점과 새로운 평점의 가중 평균)
-        double currentRating = facility.getRating() != null ? facility.getRating() : 0.0;
-        int reviewCount = facility.getReviewCount() != null ? facility.getReviewCount() : 0;
-        
-        double newRating = ((currentRating * reviewCount) + rating) / (reviewCount + 1);
-        
-        facility.setRating(newRating);
-        facility.setReviewCount(reviewCount + 1);
-        careFacilityRepository.save(facility);
+        // Redis 에 모았다가 1분마다 DB 에 더한다. Redis 를 못 쓰면 바로 더한다.
+        if (viewCountBuffer.increment(FacilityViewCountSink.TYPE, facilityId).isEmpty()) {
+            careFacilityRepository.addViewCount(facilityId, 1);
+        }
     }
 
     // 돌봄 시설 통계 조회
     @LogExecutionTime
+    @Cacheable(cacheNames = CacheNames.STATISTICS, key = "'facility'")
     public CareFacilityStatsResponse getFacilityStats() {
         // 예전에는 유형별 통계를 조회해 놓고 버린 뒤 null 을, 활성 시설 수와 예약 수는 0 을 넣었다.
         // 필드가 있으면 클라이언트는 값이 온다고 믿으므로(소개 사이트가 이 값을 그대로 보여 준다) 실제 값을 채운다.
@@ -352,7 +347,7 @@ public class CareFacilityService {
     public ReviewResponse createReview(Long facilityId, String userEmail, ReviewRequest request) {
         CareFacility facility = careFacilityRepository.findById(facilityId)
                 .orElseThrow(() -> new CareFacilityNotFoundException("돌봄 시설을 찾을 수 없습니다: " + facilityId));
-        User user = userRepository.findByEmailAndDeletedAtIsNull(userEmail)
+        User user = userStore.findByEmailAndDeletedAtIsNull(userEmail)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
         Review review = Review.builder()
@@ -363,35 +358,48 @@ public class CareFacilityService {
                 .build();
         Review savedReview = reviewRepository.save(review);
 
-        long reviewCount = reviewRepository.countByCareFacility(facility);
-        double avgRating = reviewRepository.findByCareFacilityOrderByCreatedAtDesc(facility).stream()
-                .mapToInt(Review::getRating)
-                .average()
-                .orElse(0.0);
-        facility.setReviewCount((int) reviewCount);
-        facility.setRating(avgRating);
-        careFacilityRepository.save(facility);
-
+        refreshRating(facilityId);
         return toReviewResponse(savedReview);
     }
 
     @Transactional
     public ReviewResponse updateReview(Long reviewId, String userEmail, ReviewRequest request) {
-        User user = userRepository.findByEmailAndDeletedAtIsNull(userEmail)
+        User user = userStore.findByEmailAndDeletedAtIsNull(userEmail)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
         Review review = reviewRepository.findByIdAndUser(reviewId, user)
                 .orElseThrow(() -> new IllegalArgumentException("리뷰를 찾을 수 없거나 권한이 없습니다."));
         review.updateReview(request.getRating(), request.getContent());
-        return toReviewResponse(reviewRepository.save(review));
+        ReviewResponse response = toReviewResponse(reviewRepository.save(review));
+        refreshRating(review.getCareFacility().getId());
+        return response;
     }
 
     @Transactional
     public void deleteReview(Long reviewId, String userEmail) {
-        User user = userRepository.findByEmailAndDeletedAtIsNull(userEmail)
+        User user = userStore.findByEmailAndDeletedAtIsNull(userEmail)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
         Review review = reviewRepository.findByIdAndUser(reviewId, user)
                 .orElseThrow(() -> new IllegalArgumentException("리뷰를 찾을 수 없거나 권한이 없습니다."));
+        Long facilityId = review.getCareFacility().getId();
         reviewRepository.delete(review);
+        refreshRating(facilityId);
+    }
+
+    /**
+     * 시설 평점·리뷰 수를 리뷰 테이블에서 다시 계산한다.
+     *
+     * <p>예전에는 리뷰 작성 때만 갱신했고(수정·삭제는 반영되지 않았다), 평균을 내려고 리뷰를
+     * 전부 메모리로 읽은 뒤 시설 엔티티 전체를 다시 저장했다. 그 사이 조회수 증가 같은 다른
+     * 갱신이 덮어써졌다. 집계와 갱신을 한 UPDATE 로 처리하고, 상세 캐시를 비운다.
+     */
+    private void refreshRating(Long facilityId) {
+        careFacilityRepository.refreshRatingFromReviews(facilityId);
+        cacheManager.ifAvailable(manager -> {
+            Cache cache = manager.getCache(CacheNames.CARE_FACILITY);
+            if (cache != null) {
+                cache.evict(facilityId);
+            }
+        });
     }
 
     private ReviewResponse toReviewResponse(Review review) {

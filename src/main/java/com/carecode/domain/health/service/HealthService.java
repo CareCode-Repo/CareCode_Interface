@@ -7,12 +7,11 @@ import com.carecode.core.storage.FileStorageService;
 import com.carecode.core.exception.CareCodeException;
 import com.carecode.core.exception.CareServiceException;
 import com.carecode.core.exception.ResourceNotFoundException;
-import com.carecode.core.exception.HealthRecordNotFoundException;
-import com.carecode.core.exception.ChildNotFoundException;
+import com.carecode.domain.health.exception.HealthRecordNotFoundException;
+import com.carecode.domain.user.exception.ChildNotFoundException;
 import com.carecode.core.exception.BusinessException;
 import com.carecode.core.exception.ErrorCode;
 import com.carecode.domain.health.dto.request.HealthCreateHealthRecordRequest;
-import com.carecode.domain.health.dto.request.HealthRecordAttachmentRequest;
 import com.carecode.domain.health.dto.request.HealthUpdateHealthRecordRequest;
 import com.carecode.domain.health.dto.response.HealthRecordAttachmentResponse;
 import com.carecode.domain.health.dto.response.HealthRecordResponse;
@@ -23,7 +22,7 @@ import com.carecode.domain.health.repository.HealthRecordRepository;
 import com.carecode.domain.user.app.ChildDirectory;
 import com.carecode.domain.user.entity.Child;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.ChildRepository;
+import com.carecode.domain.user.app.ChildStore;
 import com.carecode.domain.health.mapper.HealthRecordMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,12 +52,10 @@ public class HealthService {
      * {@link ChildDirectory} 가 하고, 여기서는 통과한 뒤 연관을 걸 때만 쓴다.
      */
     private final HealthActorResolver actorResolver;
-    private final ChildRepository childRepository;
+    private final ChildStore childStore;
     private final ChildDirectory childDirectory;
     private final HealthRecordMapper healthRecordMapper;
     
-    // ===== 건강 기록 관리 =====
-
     // 건강 기록 생성
     @LogExecutionTime
     @Transactional
@@ -71,7 +68,7 @@ public class HealthService {
         try {
             // Child 엔티티 조회
             Long childId = Long.valueOf(request.getChildId());
-            Child child = childRepository.findById(childId)
+            Child child = childStore.findById(childId)
                     .orElseThrow(() -> new ChildNotFoundException(childId));
             assertChildOwnedByUser(child, actorUserId);
             
@@ -191,10 +188,6 @@ public class HealthService {
         log.info("건강 기록이 삭제되었습니다: 기록ID={}, 첨부파일={}건", recordId, storageKeys.size());
     }
 
-    // ===== 아동 정보 관리 =====
-
-    // ===== 스케줄 및 알림 관리 =====
-
     // 기간별 건강 기록 조회 (오래된순) JOIN FETCH를 사용하여 N+1 쿼리 문제 해결
     @LogExecutionTime
     public List<HealthRecordResponse> getHealthRecordsByDateRangeAsc(Long childId, LocalDate startDate, LocalDate endDate, Long actorUserId) {
@@ -247,24 +240,6 @@ public class HealthService {
     }
 
     @LogExecutionTime
-    @Transactional
-    public HealthRecordAttachmentResponse addAttachment(Long recordId, HealthRecordAttachmentRequest request, Long actorUserId) {
-        HealthRecord record = healthRecordRepository.findById(recordId)
-                .orElseThrow(() -> new HealthRecordNotFoundException(recordId));
-        assertHealthRecordOwnedByUser(record, actorUserId);
-        HealthRecordAttachment attachment = HealthRecordAttachment.builder()
-                .healthRecord(record)
-                .fileUrl(request.getFileUrl())
-                .fileName(request.getFileName())
-                .fileType(request.getFileType())
-                .fileSize(request.getFileSize())
-                .description(request.getDescription())
-                .displayOrder(request.getDisplayOrder() != null ? request.getDisplayOrder() : 0)
-                .build();
-        return toAttachmentResponse(healthRecordAttachmentRepository.save(attachment));
-    }
-
-    @LogExecutionTime
     public List<HealthRecordAttachmentResponse> getAttachments(Long recordId, Long actorUserId) {
         HealthRecord record = healthRecordRepository.findById(recordId)
                 .orElseThrow(() -> new HealthRecordNotFoundException(recordId));
@@ -273,20 +248,6 @@ public class HealthService {
                 .map(this::toAttachmentResponse)
                 .collect(Collectors.toList());
     }
-
-    @LogExecutionTime
-    @Transactional
-    public void deleteAttachment(Long attachmentId, Long actorUserId) {
-        HealthRecordAttachment attachment = healthRecordAttachmentRepository.findById(attachmentId)
-                .orElseThrow(() -> new ResourceNotFoundException("첨부파일을 찾을 수 없습니다: " + attachmentId));
-        assertHealthRecordOwnedByUser(attachment.getHealthRecord(), actorUserId);
-        attachment.deactivate();
-        healthRecordAttachmentRepository.save(attachment);
-    }
-
-    // ===== 차트 및 시각화 =====
-
-    // ===== 시스템 관리 =====
 
     private void assertHealthRecordOwnedByUser(HealthRecord record, Long actorUserId) {
         if (actorUserId == null) {
@@ -317,8 +278,6 @@ public class HealthService {
         childDirectory.requireOwnedChild(childId, actorUserId);
     }
 
-    // ===== Helper Methods =====
-
     // Child Entity를 DTO로 변환
 
 
@@ -326,8 +285,6 @@ public class HealthService {
 
     // HealthRecord 매핑은 HealthRecordMapper 사용
     
-    // ===== Validation Helper Methods =====
-
     // 요청 객체 검증
     private void validateRequest(HealthCreateHealthRecordRequest request) {
         if (request == null) {

@@ -11,20 +11,15 @@ import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 /**
  * 구조 규칙을 테스트로 고정한다.
  *
- * <p>이 프로젝트가 지저분해진 방식은 "로직이 엉킴" 이 아니라 **같은 일을 여러 방식으로 하게 된 것**이다.
- * 예외 체계가 셋이고, 소유권 검증이 세 군데 있고, 도메인 컨트롤러가 core 에 있고, 다른 도메인의
- * 리포지토리를 그냥 가져다 쓴다. 한 번 정리해도 다음 기능에서 다시 섞이면 의미가 없다.
- *
- * <p>그래서 규칙을 코드로 두고, **지금 있는 위반은 baseline 으로 묶는다**({@link FreezingArchRule}).
- * 새 위반만 빌드를 실패시키고, 기존 위반을 고치면 목록에서 자동으로 빠진다. 전부 고칠 때까지
- * 규칙 도입을 미루지 않아도 된다.
+ * <p>같은 일을 여러 방식으로 하는 코드(예외 체계, 소유권 검증, 다른 도메인 리포지토리 직접 사용 등)가
+ * 다시 섞이지 않게 한다. 기존 위반은 baseline 으로 묶어({@link FreezingArchRule}) 새 위반만 빌드를 실패시킨다.
  *
  * <p>baseline 은 {@code archunit-baseline/} 에 텍스트로 저장되며 함께 커밋한다.
- * 줄 수가 줄어드는 것이 리팩터링 진척도다.
  */
 @DisplayName("구조 규칙")
 class ArchitectureRulesTest {
@@ -39,38 +34,66 @@ class ArchitectureRulesTest {
     }
 
     /**
-     * core 기반 패키지(보안·웹·설정·저장소·유틸)는 도메인을 몰라야 한다.
+     * core 는 공통 기반이다. 도메인도, 외부 연동도, 조합 계층(sync·batch·devtools)도 몰라야 한다.
      *
-     * <p>{@code core/scheduler}·{@code core/client}·{@code core/devtools} 는 공공데이터 동기화와 배치처럼
-     * **원래 여러 도메인을 조합하는 코드**다. 도메인을 아는 게 본질이라 이 규칙의 대상이 아니다.
-     * 다만 그 코드가 "공통 기반" 자리에 있는 것이 혼란의 원인이므로, 조합 계층으로 따로 옮기는 것은
-     * 리팩터링 1단계에서 다룬다.
+     * <p>여러 도메인을 묶는 코드(공공데이터 동기화·배치·샘플 데이터)는 core 가 아니라 각각
+     * {@code sync}·{@code batch}·{@code devtools} 에 둔다.
      */
     @Test
-    @DisplayName("core 기반 패키지는 domain 을 의존하지 않는다")
-    void coreFoundationDoesNotDependOnDomain() {
+    @DisplayName("core 는 domain·external·조합 계층을 의존하지 않는다")
+    void coreDependsOnNothingAbove() {
         check(noClasses()
-                .that().resideInAnyPackage(
-                        "com.carecode.core.security..",
-                        "com.carecode.core.web..",
-                        "com.carecode.core.handler..",
-                        "com.carecode.core.config..",
-                        "com.carecode.core.storage..",
-                        "com.carecode.core.util..",
-                        "com.carecode.core.monitoring..",
-                        "com.carecode.core.aspect..",
-                        "com.carecode.core.annotation..",
-                        "com.carecode.core.constants..",
-                        "com.carecode.core.components..",
-                        "com.carecode.core.ops..")
-                .should().dependOnClassesThat().resideInAPackage("com.carecode.domain..")
-                .because("기반 코드가 특정 도메인을 알면 그 도메인의 일부지, 공통이 아니다"));
+                .that().resideInAPackage("com.carecode.core..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "com.carecode.domain..",
+                        "com.carecode.external..",
+                        "com.carecode.sync..",
+                        "com.carecode.batch..",
+                        "com.carecode.devtools..")
+                .because("기반 코드가 특정 도메인이나 연동을 알면 그쪽의 일부지, 공통이 아니다"));
+    }
+
+    /** external 은 외부 API 클라이언트다. 받은 데이터를 도메인에 적재하는 일은 sync 가 한다. */
+    @Test
+    @DisplayName("external 은 domain·조합 계층을 의존하지 않는다")
+    void externalIsPureAdapter() {
+        check(noClasses()
+                .that().resideInAPackage("com.carecode.external..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "com.carecode.domain..",
+                        "com.carecode.sync..",
+                        "com.carecode.batch..",
+                        "com.carecode.devtools..")
+                .because("연동 코드가 도메인 테이블을 알면 API 응답 형식과 저장 규칙이 한 클래스에 섞인다"));
+    }
+
+    /** 조합 계층은 도메인 위에 있다. 도메인이 조합 계층을 부르면 호출 방향이 뒤집힌다. */
+    @Test
+    @DisplayName("domain 은 조합 계층(sync·batch·devtools)을 의존하지 않는다")
+    void domainDoesNotDependOnCompositionLayers() {
+        check(noClasses()
+                .that().resideInAPackage("com.carecode.domain..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "com.carecode.sync..",
+                        "com.carecode.batch..",
+                        "com.carecode.devtools..")
+                .because("동기화·배치·개발용 코드는 도메인을 조합하는 쪽이지, 도메인이 기대는 쪽이 아니다"));
     }
 
     /**
-     * core 에 API 가 있으면 "이 기능은 어느 도메인인가" 에 답할 수 없다.
-     * 실제로 {@code core/controller/CareFacilityApiController} 가 373줄짜리 시설 API 다.
+     * 도메인 사이에 순환이 없어야 한다. 특히 user 는 모두가 기대는 쪽이라 다른 도메인을 알면 안 된다.
+     * 반대 방향이 필요하면 user 가 인터페이스(예: {@code UserContentCounter})나 이벤트
+     * (예: {@code ChildRegisteredEvent})를 내놓고 다른 도메인이 구현·구독한다.
      */
+    @Test
+    @DisplayName("도메인 사이에 순환 의존이 없다")
+    void domainsAreFreeOfCycles() {
+        check(slices().matching("com.carecode.domain.(*)..")
+                .should().beFreeOfCycles()
+                .because("순환이 있으면 어느 도메인도 따로 바꾸거나 떼어 낼 수 없다"));
+    }
+
+    /** core 에 API 가 있으면 "이 기능은 어느 도메인인가" 에 답할 수 없다. */
     @Test
     @DisplayName("core 에는 컨트롤러가 없다")
     void noControllersInCore() {
@@ -82,8 +105,8 @@ class ArchitectureRulesTest {
     }
 
     /**
-     * 도메인 사이 결합의 1위가 리포지토리 직접 참조다(UserRepository 24곳, ChildRepository 12곳).
      * 남의 테이블을 직접 읽으면 그쪽 규칙(소유권·소프트 삭제 등)을 건너뛰게 된다.
+     * 다른 도메인의 데이터는 그 도메인의 {@code app} 패키지(예: {@code UserStore}, {@code ChildDirectory})로만 받는다.
      */
     @Test
     @DisplayName("다른 도메인의 리포지토리를 직접 쓰지 않는다")
@@ -135,8 +158,7 @@ class ArchitectureRulesTest {
         check(noClasses()
                 .that().resideInAPackage("com.carecode.domain..")
                 // 파사드 자신은 예외다. 이 규칙의 목적이 "모든 접근을 한 클래스로 모으는 것" 이고,
-                // 그 한 클래스가 바로 여기다. (한때 core/security 에 있어 이 규칙에 걸리지 않았는데,
-                // 그 자리에 있으면 기반 코드가 사용자 도메인을 알게 돼서 도메인으로 옮겼다.)
+                // 그 한 클래스가 바로 여기다.
                 .and().doNotHaveFullyQualifiedName("com.carecode.domain.user.app.CurrentUserFacade")
                 .should().dependOnClassesThat()
                 .haveFullyQualifiedName("org.springframework.security.core.context.SecurityContextHolder")
@@ -153,7 +175,7 @@ class ArchitectureRulesTest {
                 .because("변환 한 번에 쿼리가 숨어 들면 N+1 을 추적할 수 없다"));
     }
 
-    /** 패키지 이름은 소문자 한 단어로 둔다. {@code careFacility} 하나만 낙타등이다. */
+    /** 도메인 패키지 이름은 소문자 한 단어로 둔다. */
     @Test
     @DisplayName("도메인 패키지 이름은 소문자다")
     void domainPackagesAreLowerCase() {

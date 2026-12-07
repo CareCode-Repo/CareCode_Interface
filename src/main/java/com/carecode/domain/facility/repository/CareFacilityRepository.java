@@ -5,7 +5,9 @@ import com.carecode.domain.facility.entity.CareFacility;
 import com.carecode.domain.facility.entity.FacilityType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -30,14 +32,9 @@ public interface CareFacilityRepository extends JpaRepository<CareFacility, Long
     /**
      * 입소 후보. 지역 안에서 아이 나이를 받아 주는, 운영 중인 시설.
      *
-     * <p>연령은 <b>개월</b>로 받는다. 이 저장소의 다른 연령 쿼리와 같은 단위여야 호출부가 헷갈리지
-     * 않는다 — 한 곳만 단위가 달랐다가 돌 지난 아이 전부에게 신생아 정책이 추천된 적이 있다
-     * (docs/quality/architecture-rules.md).
-     *
-     * <p>다만 AGE_RANGE_MIN/MAX 의 단위는 <b>확정된 바 없다</b>. V1__baseline.sql 주석은 '최소 나이'
-     * 지만 이 값을 채우는 코드가 아직 없어서(동기화·마이그레이션 모두) 실제 데이터로 확인할 수 없다.
-     * NULL 은 "연령 제한 없음" 으로 보므로 지금은 조건이 사실상 없는 것과 같다. 이 컬럼을 채우는
-     * 사람이 단위를 정하고 호출부를 함께 고쳐야 한다.
+     * <p>연령은 이 저장소의 다른 쿼리와 같이 <b>개월</b>로 받는다(docs/quality/architecture-rules.md).
+     * 단, AGE_RANGE_MIN/MAX 는 채우는 코드가 없어 단위가 <b>미확정</b>이고, NULL 은 제한 없음으로 본다.
+     * 이 컬럼을 채우는 사람이 단위를 정하고 호출부를 함께 고쳐야 한다.
      */
     @Query("SELECT cf FROM CareFacility cf WHERE cf.isActive = true "
             + "AND cf.address LIKE CONCAT('%', :region, '%') "
@@ -71,19 +68,6 @@ public interface CareFacilityRepository extends JpaRepository<CareFacility, Long
     @Query("SELECT cf FROM CareFacility cf WHERE cf.isActive = true AND " +
            "(cf.name LIKE %:keyword% OR cf.address LIKE %:keyword%)")
     List<CareFacility> searchByKeyword(@Param("keyword") String keyword);
-
-    // 거리 기반 시설 검색 (위도/경도 기준)
-    @Query(value = "SELECT cf.*, " +
-           "(6371 * acos(cos(radians(:latitude)) * cos(radians(cf.latitude)) * " +
-           "cos(radians(cf.longitude) - radians(:longitude)) + " +
-           "sin(radians(:latitude)) * sin(radians(cf.latitude)))) AS distance " +
-           "FROM care_facilities cf " +
-           "WHERE cf.is_active = true " +
-           "HAVING distance <= :radiusKm " +
-           "ORDER BY distance", nativeQuery = true)
-    List<CareFacility> findByLocationAndRadius(@Param("latitude") Double latitude,
-                                              @Param("longitude") Double longitude,
-                                              @Param("radiusKm") Double radiusKm);
 
     // 복합 조건으로 시설 검색
     @Query("SELECT cf FROM CareFacility cf WHERE cf.isActive = true " +
@@ -192,8 +176,28 @@ public interface CareFacilityRepository extends JpaRepository<CareFacility, Long
     @Query("SELECT cf FROM CareFacility cf LEFT JOIN FETCH cf.reviews WHERE cf.id = :id")
     Optional<CareFacility> findByIdWithReviews(@Param("id") Long id);
 
-    /** 조회수를 DB 에서 원자적으로 증가시킨다 (lost update 방지). */
+    /** 조회수를 DB 에서 원자적으로 더한다 (lost update 방지). 조회수 버퍼가 모은 값을 반영할 때 쓴다. */
+    @Modifying
+    @Query("UPDATE CareFacility cf SET cf.viewCount = COALESCE(cf.viewCount, 0) + :delta WHERE cf.id = :facilityId")
+    int addViewCount(@Param("facilityId") Long facilityId, @Param("delta") long delta);
+
+    /**
+     * 시설 행을 쓰기 잠금으로 읽는다. 예약 검증을 시설 단위로 줄 세우는 데 쓴다.
+     *
+     * <p>예전에는 겹치는 예약을 세는 COUNT 쿼리에 잠금을 걸었다. 겹치는 예약이 0건이면 잠글 행이
+     * 없어서, REPEATABLE READ 에서는 갭 락끼리 데드락이 나 한쪽이 500 으로 끝났고, READ COMMITTED
+     * 로 바꾸면 그대로 이중 예약이 됐다. 항상 존재하는 시설 행을 잠그면 격리 수준과 무관하게
+     * 같은 시설의 예약 검증이 하나씩 진행된다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT cf FROM CareFacility cf WHERE cf.id = :facilityId")
+    Optional<CareFacility> lockById(@Param("facilityId") Long facilityId);
+
+    /** 평점·리뷰 수를 리뷰 테이블에서 한 번에 다시 계산한다. 엔티티 전체를 다시 쓰지 않는다. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE CareFacility cf SET cf.viewCount = COALESCE(cf.viewCount, 0) + 1 WHERE cf.id = :facilityId")
-    int incrementViewCount(@Param("facilityId") Long facilityId);
+    @Query("UPDATE CareFacility cf SET "
+            + "cf.rating = (SELECT COALESCE(AVG(r.rating), 0.0) FROM Review r WHERE r.careFacility.id = :facilityId), "
+            + "cf.reviewCount = (SELECT COUNT(r) FROM Review r WHERE r.careFacility.id = :facilityId) "
+            + "WHERE cf.id = :facilityId")
+    int refreshRatingFromReviews(@Param("facilityId") Long facilityId);
 } 

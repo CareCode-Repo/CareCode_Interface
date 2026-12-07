@@ -6,7 +6,7 @@ import com.carecode.domain.notification.entity.NotificationPreference;
 import com.carecode.domain.notification.repository.NotificationPreferenceRepository;
 import com.carecode.domain.notification.sender.NotificationChannelType;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,7 +43,7 @@ class NotificationPreferenceDefaultsTest {
     private NotificationPreferenceRepository preferenceRepository;
 
     @Mock
-    private UserRepository userRepository;
+    private UserStore userStore;
 
     @InjectMocks
     private NotificationPreferenceService preferenceService;
@@ -60,7 +60,7 @@ class NotificationPreferenceDefaultsTest {
     @Test
     @DisplayName("설정이 없으면 기본값은 인앱·푸시만 켠다 - 이메일과 SMS 는 사용자가 직접 켜야 한다")
     void 설정이_없으면_인앱과_푸시만_켠다() {
-        when(userRepository.findByUserId(USER_ID)).thenReturn(Optional.of(user));
+        when(userStore.findByUserId(USER_ID)).thenReturn(Optional.of(user));
         when(preferenceRepository.findByUserAndNotificationType(user, Notification.NotificationType.POLICY))
                 .thenReturn(Optional.empty());
         when(preferenceRepository.save(any(NotificationPreference.class)))
@@ -78,7 +78,7 @@ class NotificationPreferenceDefaultsTest {
     @Test
     @DisplayName("모두 끄기는 설정 행이 없는 유형까지 끈다 - 행이 없으면 기본값으로 계속 발송되기 때문")
     void 모두_끄기가_저장되지_않은_유형까지_끈다() {
-        when(userRepository.findByUserId(USER_ID)).thenReturn(Optional.of(user));
+        when(userStore.findByUserId(USER_ID)).thenReturn(Optional.of(user));
         when(preferenceRepository.findByUserOrderByNotificationType(user)).thenReturn(List.of());
         when(preferenceRepository.save(any(NotificationPreference.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -104,7 +104,7 @@ class NotificationPreferenceDefaultsTest {
     void 모든_채널_키를_설정_변경이_받아들인다() {
         // 조회는 `inapp` 을 알려주는데 변경은 `inApp` 만 받는 식으로 어긋나면
         // 화면에 보이는 토글이 저장되지 않는다.
-        when(userRepository.findByUserId(USER_ID)).thenReturn(Optional.of(user));
+        when(userStore.findByUserId(USER_ID)).thenReturn(Optional.of(user));
         when(preferenceRepository.findByUserAndNotificationType(any(User.class), any()))
                 .thenReturn(Optional.empty());
         when(preferenceRepository.save(any(NotificationPreference.class)))
@@ -121,7 +121,7 @@ class NotificationPreferenceDefaultsTest {
     @Test
     @DisplayName("채널 하나만 바꿔도 나머지 채널의 기본값은 그대로 유지된다")
     void 채널_변경이_다른_채널을_켜지_않는다() {
-        when(userRepository.findByUserId(USER_ID)).thenReturn(Optional.of(user));
+        when(userStore.findByUserId(USER_ID)).thenReturn(Optional.of(user));
         when(preferenceRepository.findByUserAndNotificationType(user, Notification.NotificationType.HEALTH))
                 .thenReturn(Optional.empty());
         when(preferenceRepository.save(any(NotificationPreference.class)))

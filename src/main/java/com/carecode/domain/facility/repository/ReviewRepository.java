@@ -11,5 +11,4 @@ import java.util.Optional;
 public interface ReviewRepository extends JpaRepository<Review, Long> {
     List<Review> findByCareFacilityOrderByCreatedAtDesc(CareFacility facility);
     Optional<Review> findByIdAndUser(Long reviewId, User user);
-    long countByCareFacility(CareFacility facility);
 }

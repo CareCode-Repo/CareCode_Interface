@@ -60,7 +60,7 @@ public class ChildcarePortalProvider implements PublicDataProvider {
             throw new PublicDataApiException("보육통합정보 서비스 키가 설정되지 않았습니다.");
         }
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(toAbsoluteUrl(resource))
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(toAbsoluteUrl(resource))
                 .queryParam(keyParam, serviceKey);
 
         // 이 API 는 페이징 파라미터가 명세서마다 다르고 없는 경우도 있다. 설정된 경우에만 붙인다.

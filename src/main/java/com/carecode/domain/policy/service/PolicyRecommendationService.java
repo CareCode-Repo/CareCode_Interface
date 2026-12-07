@@ -1,7 +1,7 @@
 package com.carecode.domain.policy.service;
 
-import com.carecode.core.analytics.EventLogger;
-import com.carecode.core.analytics.EventType;
+import com.carecode.domain.analytics.service.EventLogger;
+import com.carecode.domain.analytics.entity.EventType;
 import com.carecode.domain.user.app.CurrentUserFacade;
 import com.carecode.domain.policy.dto.response.PersonalizedPolicyResponse;
 import com.carecode.domain.policy.entity.Policy;

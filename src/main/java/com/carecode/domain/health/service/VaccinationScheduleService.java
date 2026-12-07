@@ -1,12 +1,12 @@
 package com.carecode.domain.health.service;
 
-import com.carecode.core.exception.ChildNotFoundException;
+import com.carecode.domain.user.exception.ChildNotFoundException;
 import com.carecode.domain.health.dto.response.VaccinationScheduleResponse;
 import com.carecode.domain.health.entity.VaccinationSchedule;
 import com.carecode.domain.health.entity.VaccineType;
 import com.carecode.domain.health.repository.VaccinationScheduleRepository;
 import com.carecode.domain.user.entity.Child;
-import com.carecode.domain.user.repository.ChildRepository;
+import com.carecode.domain.user.app.ChildStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,12 +24,12 @@ import java.util.List;
 public class VaccinationScheduleService {
 
     private final VaccinationScheduleRepository scheduleRepository;
-    private final ChildRepository childRepository;
+    private final ChildStore childStore;
 
     /** 아이의 생년월일을 기준으로 표준 접종 일정을 생성한다. 이미 일정이 있으면 중복 생성하지 않는다. */
     @Transactional
     public int generateScheduleForChild(Long childId) {
-        Child child = childRepository.findById(childId)
+        Child child = childStore.findById(childId)
                 .orElseThrow(() -> new ChildNotFoundException("아이를 찾을 수 없습니다: " + childId));
 
         if (child.getBirthDate() == null) {

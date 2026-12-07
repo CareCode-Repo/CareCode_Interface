@@ -2,14 +2,16 @@ package com.carecode.domain.chatbot.llm;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.anthropic.models.messages.ContentBlock;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
+import com.anthropic.models.messages.OutputConfig;
+import com.anthropic.models.messages.StopReason;
 import com.carecode.domain.chatbot.rag.RetrievedContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -32,22 +34,39 @@ public class ClaudeChatCompletionClient implements ChatCompletionClient {
     private final AnthropicClient client;
     private final String model;
     private final long maxTokens;
+    private final OutputConfig outputConfig;
 
+    /**
+     * @param timeout 요청 한 건의 상한. SDK 기본값(최대 10분, 재시도 2회)을 그대로 두면 한 대화가
+     *                수십 분 요청 스레드를 잡는다. 사용자가 기다리는 채팅이므로 짧게 끊고 규칙 기반으로 폴백한다.
+     * @param effort  사고 깊이. 3~5문장짜리 FAQ 응답이라 low 로 충분하고, 높으면 사고 토큰이
+     *                max-tokens 를 먼저 먹어 답이 잘린다. effort 를 지원하지 않는 모델로 바꿀 때는
+     *                빈 값(CHATBOT_EFFORT=)으로 두면 요청에 넣지 않는다.
+     */
     public ClaudeChatCompletionClient(
             @Value("${app.chatbot.claude.api-key:}") String apiKey,
             @Value("${app.chatbot.claude.model:claude-opus-5}") String model,
-            @Value("${app.chatbot.claude.max-tokens:1024}") long maxTokens) {
+            @Value("${app.chatbot.claude.max-tokens:1024}") long maxTokens,
+            @Value("${app.chatbot.claude.timeout:30s}") Duration timeout,
+            @Value("${app.chatbot.claude.effort:low}") String effort) {
 
         this.model = model;
         this.maxTokens = maxTokens;
+        this.outputConfig = effort == null || effort.isBlank()
+                ? null
+                : OutputConfig.builder().effort(OutputConfig.Effort.of(effort.trim())).build();
 
         if (apiKey == null || apiKey.isBlank()) {
             log.info("Claude API 키가 설정되지 않아 챗봇이 룰 기반 응답으로 동작합니다. "
                     + "(app.chatbot.claude.api-key)");
             this.client = null;
         } else {
-            this.client = AnthropicOkHttpClient.builder().apiKey(apiKey).build();
-            log.info("Claude 챗봇 활성화 - model={}", model);
+            this.client = AnthropicOkHttpClient.builder()
+                    .apiKey(apiKey)
+                    .timeout(timeout)
+                    .maxRetries(1)
+                    .build();
+            log.info("Claude 챗봇 활성화 - model={}, effort={}, timeout={}", model, effort, timeout);
         }
     }
 
@@ -63,14 +82,27 @@ public class ClaudeChatCompletionClient implements ChatCompletionClient {
         }
 
         try {
-            MessageCreateParams params = MessageCreateParams.builder()
+            MessageCreateParams.Builder builder = MessageCreateParams.builder()
                     .model(model)
                     .maxTokens(maxTokens)
                     .system(SYSTEM_PROMPT)
-                    .addUserMessage(buildUserPrompt(userMessage, context))
-                    .build();
+                    .addUserMessage(buildUserPrompt(userMessage, context));
+            if (outputConfig != null) {
+                builder.outputConfig(outputConfig);
+            }
+            MessageCreateParams params = builder.build();
 
             Message response = client.messages().create(params);
+
+            // 거절이면 본문을 쓰지 않고 규칙 기반 응답으로 넘긴다.
+            StopReason stopReason = response.stopReason().orElse(null);
+            if (StopReason.REFUSAL.equals(stopReason)) {
+                log.warn("Claude 응답 거절 - 규칙 기반 응답으로 폴백합니다.");
+                return Optional.empty();
+            }
+            if (StopReason.MAX_TOKENS.equals(stopReason)) {
+                log.warn("Claude 응답이 max-tokens({})에서 잘렸습니다. app.chatbot.claude.max-tokens 를 확인하세요.", maxTokens);
+            }
 
             String text = response.content().stream()
                     .flatMap(block -> block.text().stream())

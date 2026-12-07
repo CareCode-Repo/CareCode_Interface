@@ -4,9 +4,10 @@
 
 - **애플리케이션 계층 구조**
   - Presentation: `controller`, 전역 예외 핸들러, API 응답 래퍼
-  - Application: 각 도메인의 `facade` / `app` 패키지 (유스케이스 오케스트레이션)
-  - Domain: 도메인 서비스, 엔티티, DTO, 도메인별 예외
-  - Infrastructure: JPA `repository`, 외부 API 클라이언트, Redis, 설정(`config`)
+  - Application: 각 도메인의 `app` 패키지 — 여러 서비스를 묶는 `*Facade`, 다른 도메인에 내주는 입구(`*Store`·`*Directory`·이벤트)
+  - Domain: 도메인 서비스, 엔티티, DTO, 도메인별 예외(`domain/*/exception`)
+  - Infrastructure: JPA `repository`(자기 도메인 안에서만 사용), 외부 API 클라이언트(`external`), Redis, 설정(`config`)
+  - Composition: 여러 도메인을 묶는 `sync`(공공데이터 적재)·`batch`(주기 작업)·`devtools`(샘플 데이터)
 
 ```mermaid
 flowchart TB
@@ -42,6 +43,7 @@ flowchart TB
 
     Client --> Controller
     Controller --> Facade
+    Controller -. "서비스 하나만 쓸 때" .-> Services
     Facade --> Services
     Services --> Repos
     Services --> ExternalApis
@@ -59,28 +61,36 @@ flowchart TB
 
 - **엔트리 포인트**
   - `com.carecode.CareCodeApplication`
-  - Spring Boot 3.3 기반 단일 모듈 API 서버
+  - Spring Boot 4.1 (Java 25 LTS, Gradle 9.9) 기반 단일 모듈 API 서버
 
 - **코어 공통 모듈 (`com.carecode.core`)**
   - `annotation`: `@LogExecutionTime`, `@RateLimit`, `@RequireAuthentication`, `@RequireAdminRole`, `@ValidateLocation`, `@ValidateChildAge`, `@CacheableResult` 등 공통 어노테이션
   - `aspect`: 로깅, 캐싱, 인증, 검증, Rate Limiting을 AOP로 분리
   - `config`: `ApiConfig`, `ApiVersionConfig`, `AuditConfig`, `CacheConfig`, `CorsConfig`, `RedisConfig`, `SwaggerConfig`, `TransactionConfig`, `WebMvcConfig` 등 인프라/크로스컷팅 설정
-  - `exception`: `CareCodeException`, `BusinessException`, 도메인별 예외, `ErrorCode` enum
+  - `exception`: `CareCodeException`, `BusinessException`, `ResourceNotFoundException`, `ErrorCode` enum (도메인별 예외는 각 도메인 `exception` 패키지)
   - `handler`: `ApiResponse`, `ApiSuccess`, `ErrorResponse`, `CustomizedResponseEntityExceptionHandler` 등 전역 응답/예외 처리
-  - `security`: JWT 기반 인증, `SecurityConfig`, `CustomUserDetailsService`, `JwtAuthenticationFilter`
+  - `security`: JWT 기반 인증, `SecurityConfig`, `JwtAuthenticationFilter` (`CustomUserDetailsService`·`CurrentUserFacade` 는 `domain/user`)
+  - `ops`: 운영 알림(`OperationalAlerter`), 공공데이터 동기화 실행 기록(`ops/sync`)
+  - `ratelimit`·`storage`·`monitoring`·`counter`·`search`·`http`: 호출 제한, 파일 저장, 지표, 조회수 버퍼, 전문 검색, 서킷브레이커
   - `util`: `LoggingUtil`, `ValidationUtil`, `SortUtil`, `ChildAgeUtil`, `LocationUtil`, `RequestMapper`, `ResponseMapper` 등 재사용 유틸
 
 - **도메인 계층 (`com.carecode.domain`)**
   - `user`: 회원/자녀/알림 설정, 소셜 로그인, JWT 발급
-  - `careFacility`: 어린이집/유치원/돌봄시설 조회·예약·리뷰
+  - `facility`: 어린이집/유치원/돌봄시설 조회·예약·리뷰·대기
   - `community`: 게시글, 댓글, 태그, 좋아요, 북마크, 카테고리
   - `health`: 건강 기록, 병원, 리뷰, 통계, 첨부파일
   - `policy`: 육아 정책/카테고리/문서, 맞춤형 정책 추천
   - `notification`: 알림 템플릿/이력/전략, 채널(이메일 등)
   - `chatbot`: 세션, 메시지, 컨텍스트 기반 상담
+  - `analytics`: 행동 이벤트 적재, 퍼널·리텐션 집계
   - `admin`: 관리자용 사용자/콘텐츠/정책/통계 관리
 
-각 도메인은 `controller`, `app`(또는 `facade`), `service`, `repository`, `entity`, `dto`로 구성되어 있어 **도메인 경계를 기준으로 한 계층형 구조**를 따릅니다.
+각 도메인은 `controller`, `app`, `service`, `repository`, `entity`, `dto`, `mapper`, `exception`으로 구성되어 있어 **도메인 경계를 기준으로 한 계층형 구조**를 따릅니다.
+
+- **도메인 경계**: 리포지토리는 자기 도메인 안에서만 쓴다. 다른 도메인의 데이터는 그 도메인의 `app` 입구(예: `UserStore`, `ChildDirectory`)로 받는다.
+- **역방향이 필요할 때**: 모두가 기대는 `user` 는 다른 도메인을 모른다. 필요하면 `user` 가 인터페이스(`UserContentCounter`)나 이벤트(`ChildRegisteredEvent`)를 내놓고 다른 도메인이 구현·구독한다.
+- **Facade 사용 기준**: 컨트롤러가 여러 서비스를 묶어야 할 때만 `app/*Facade` 를 둔다. 서비스 하나만 부르는 컨트롤러는 서비스를 직접 부른다.
+- **조합 계층**: `sync`·`batch`·`devtools` 는 도메인을 조합한다. 도메인은 이들을 모르고, `core`·`external` 은 도메인을 모른다. 규칙은 `ArchitectureRulesTest` 가 고정한다.
 
 ---
 
@@ -215,12 +225,13 @@ flowchart TB
 
     subgraph Domains["Domain Modules"]
         User["user\n(사용자/자녀/알림 설정)"]
-        CareFacility["careFacility\n(돌봄 시설)"]
+        CareFacility["facility\n(돌봄 시설)"]
         Community["community\n(커뮤니티)"]
         Health["health\n(건강 관리)"]
         Policy["policy\n(정책 정보)"]
         Notification["notification\n(알림 시스템)"]
         Chatbot["chatbot\n(AI 챗봇)"]
+        Analytics["analytics\n(행동 지표)"]
         Admin["admin\n(관리자 기능)"]
     end
 
@@ -231,6 +242,7 @@ flowchart TB
     Core --> Policy
     Core --> Notification
     Core --> Chatbot
+    Core --> Analytics
     Core --> Admin
 ```
 
@@ -284,7 +296,7 @@ flowchart TB
 
 - **예외 계층**
   - `CareCodeException` (공통 베이스)
-  - 도메인별 예외: `HealthRecordNotFoundException`, `ChildNotFoundException`, `HospitalNotFoundException` 등
+  - 도메인별 예외: `HealthRecordNotFoundException`(health), `ChildNotFoundException`(user), `PolicyNotFoundException`(policy) 등. 각 도메인 `exception` 패키지에 있고, `ErrorCode` 가 HTTP 상태를 들고 있어 전역 핸들러의 `CareCodeException` 처리 하나로 응답된다
   - `ErrorCode` enum: 도메인별 코드와 기본 메시지를 보유
 
 - **전역 핸들러**

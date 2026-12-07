@@ -1,6 +1,5 @@
 package com.carecode.domain.user.service;
 
-import com.carecode.domain.user.repository.EmailVerificationTokenRepository;
 import com.carecode.domain.user.repository.UserRepository;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +32,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -55,7 +55,6 @@ class EmailVerificationServiceTest {
     private static final String ATTEMPT_KEY = "email:verify:attempt:" + EMAIL;
     private static final String COOLDOWN_KEY = "email:verify:cooldown:" + EMAIL;
 
-    @Mock private EmailVerificationTokenRepository tokenRepository;
     @Mock private UserRepository userRepository;
     @Mock private JavaMailSender mailSender;
     @Mock private RedisTemplate<String, String> redisTemplate;
@@ -68,7 +67,6 @@ class EmailVerificationServiceTest {
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         when(mailSender.createMimeMessage()).thenReturn(mock(MimeMessage.class));
         ReflectionTestUtils.setField(service, "fromEmail", "noreply@example.com");
-        ReflectionTestUtils.setField(service, "verificationBaseUrl", "https://carecode.example.com");
     }
 
     private void cooldownFree() {
@@ -160,6 +158,28 @@ class EmailVerificationServiceTest {
 
             verify(redisTemplate).delete(CODE_KEY);
             verify(redisTemplate).delete(ATTEMPT_KEY);
+        }
+
+        @Test
+        @DisplayName("이미 있는 계정은 코드를 맞혀도 인증 처리하지 않는다 — 남이 선점한 계정을 인증해 주지 않는다")
+        void doesNotVerifyExistingAccount() {
+            when(valueOperations.get(CODE_KEY)).thenReturn("123456");
+            when(valueOperations.increment(ATTEMPT_KEY)).thenReturn(1L);
+
+            assertThat(service.verifyCode(EMAIL, "123456")).isTrue();
+
+            verifyNoInteractions(userRepository);
+        }
+
+        @Test
+        @DisplayName("가입 토큰은 발급받은 주소에만 통한다 (대소문자 무관)")
+        void signupTokenBoundToEmail() {
+            String token = service.issueSignupToken(" User@Example.com ");
+            when(valueOperations.get("email:verified:" + token)).thenReturn(EMAIL);
+
+            assertThat(service.isVerifiedForSignup("USER@example.com", token)).isTrue();
+            assertThat(service.isVerifiedForSignup("other@example.com", token)).isFalse();
+            assertThat(service.isVerifiedForSignup(EMAIL, null)).isFalse();
         }
 
         @Test

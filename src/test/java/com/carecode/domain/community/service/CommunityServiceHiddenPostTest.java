@@ -9,7 +9,7 @@ import com.carecode.domain.community.repository.PostLikeRepository;
 import com.carecode.domain.community.repository.PostRepository;
 import com.carecode.domain.community.repository.TagRepository;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +29,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -49,10 +50,11 @@ class CommunityServiceHiddenPostTest {
     @Mock private PostRepository postRepository;
     @Mock private CommentRepository commentRepository;
     @Mock private TagRepository tagRepository;
-    @Mock private UserRepository userRepository;
+    @Mock private UserStore userStore;
     @Mock private PostLikeRepository postLikeRepository;
     @Mock private BookmarkRepository bookmarkRepository;
     @Mock private CommunityMapper communityMapper;
+    @Mock private com.carecode.core.counter.ViewCountBuffer viewCountBuffer;
     @Mock private com.carecode.domain.user.app.CurrentUserFacade currentUserFacade;
 
     @InjectMocks private CommunityService communityService;
@@ -85,34 +87,22 @@ class CommunityServiceHiddenPostTest {
     @Test
     @DisplayName("숨김 글은 ID 를 알아도 상세가 열리지 않는다")
     void hiddenPostDetailIsNotFound() {
-        // 조회수 증가 쿼리 자체가 isActive 조건을 갖고 있어 숨김 글에는 0건이 반영된다.
-        when(postRepository.incrementViewCount(1L)).thenReturn(0);
-
+        // 활성 글만 읽는 쿼리가 비어 있으면 404 이고, 조회수도 오르지 않는다.
         assertThatThrownBy(() -> communityService.getPostById(1L))
                 .isInstanceOf(ResourceNotFoundException.class);
 
         verify(postRepository, never()).findById(anyLong());
+        verify(viewCountBuffer, never()).increment(anyString(), anyLong());
     }
 
     @Test
     @DisplayName("상세 조회는 활성 글만 읽는 쿼리를 쓴다")
     void detailUsesActiveOnlyQuery() {
-        when(postRepository.incrementViewCount(1L)).thenReturn(1);
         when(postRepository.findActiveById(1L)).thenReturn(Optional.of(visiblePost()));
 
         communityService.getPostById(1L);
 
         verify(postRepository).findActiveById(1L);
         verify(postRepository, never()).findById(anyLong());
-    }
-
-    @Test
-    @DisplayName("조회수는 올랐는데 글이 사라진 경우에도 404 로 끝난다")
-    void handlesRaceBetweenIncrementAndFetch() {
-        when(postRepository.incrementViewCount(1L)).thenReturn(1);
-        when(postRepository.findActiveById(1L)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> communityService.getPostById(1L))
-                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

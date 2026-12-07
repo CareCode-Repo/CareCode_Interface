@@ -1,10 +1,10 @@
 package com.carecode.domain.admin.service;
 
-import com.carecode.core.exception.HospitalNotFoundException;
+import com.carecode.domain.health.exception.HospitalNotFoundException;
 import com.carecode.domain.health.dto.response.HospitalInfoResponse;
 import com.carecode.domain.health.entity.Hospital;
 import com.carecode.domain.health.mapper.HospitalMapper;
-import com.carecode.domain.health.repository.HospitalRepository;
+import com.carecode.domain.health.app.HospitalStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,11 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class AdminHospitalService {
 
-    private final HospitalRepository hospitalRepository;
+    private final HospitalStore hospitalStore;
     private final HospitalMapper hospitalMapper;
 
     public Page<HospitalInfoResponse> list(Pageable pageable) {
-        return hospitalRepository.findAll(pageable).map(hospitalMapper::toResponse);
+        return hospitalStore.findAll(pageable).map(hospitalMapper::toResponse);
     }
 
     public HospitalInfoResponse detail(Long id) {
@@ -30,11 +30,11 @@ public class AdminHospitalService {
 
     @Transactional
     public void delete(Long id) {
-        hospitalRepository.delete(require(id));
+        hospitalStore.delete(require(id));
     }
 
     private Hospital require(Long id) {
-        return hospitalRepository.findById(id)
+        return hospitalStore.findById(id)
                 .orElseThrow(() -> new HospitalNotFoundException("병원을 찾을 수 없습니다. ID: " + id));
     }
 }

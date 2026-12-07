@@ -1,6 +1,8 @@
 package com.carecode.domain.user.app;
 
+import com.carecode.core.exception.BusinessException;
 import com.carecode.core.exception.CareServiceException;
+import com.carecode.core.exception.ErrorCode;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -146,24 +148,27 @@ class CurrentUserFacadeTest {
     }
 
     @Nested
-    @DisplayName("requireSelfOrAdmin")
-    class RequireSelfOrAdmin {
+    @DisplayName("정지된 계정")
+    class Inactive {
 
         @Test
-        @DisplayName("관리자는 남의 식별자로도 통과한다")
-        void adminPasses() {
-            loginAs(ME_EMAIL, "ADMIN");
+        @DisplayName("정지된 계정은 유효한 토큰이 있어도 본인 조회가 403 으로 막힌다")
+        void inactiveRejected() {
+            me.setIsActive(false);
+            loginAs(ME_EMAIL, "PARENT");
 
-            assertThat(currentUserFacade.requireSelfOrAdmin("999")).isSameAs(me);
+            assertThatThrownBy(() -> currentUserFacade.requireCurrentUser())
+                    .isInstanceOf(BusinessException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.USER_INACTIVE);
         }
 
         @Test
-        @DisplayName("일반 사용자는 본인이 아니면 막힌다")
-        void nonAdminBlocked() {
+        @DisplayName("정지된 계정은 선택적 로그인 조회에서도 비로그인으로 취급된다")
+        void inactiveTreatedAsAnonymous() {
+            me.setIsActive(false);
             loginAs(ME_EMAIL, "PARENT");
 
-            assertThatThrownBy(() -> currentUserFacade.requireSelfOrAdmin("999"))
-                    .isInstanceOf(CareServiceException.class);
+            assertThat(currentUserFacade.findCurrentUser()).isEmpty();
         }
     }
 

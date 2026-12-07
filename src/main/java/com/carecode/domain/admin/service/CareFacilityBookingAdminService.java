@@ -13,9 +13,9 @@ import com.carecode.domain.admin.dto.AdminBookingSearchResponse;
 import com.carecode.domain.admin.dto.AdminStatusUpdateRequest;
 import com.carecode.domain.admin.dto.AdminBookingStatsResponse;
 import com.carecode.domain.facility.entity.CareFacilityBooking;
-import com.carecode.domain.facility.repository.CareFacilityBookingRepository;
+import com.carecode.domain.facility.app.CareFacilityBookingStore;
 import com.carecode.domain.user.entity.User;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -37,8 +37,8 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class CareFacilityBookingAdminService {
 
-    private final CareFacilityBookingRepository bookingRepository;
-    private final UserRepository userRepository;
+    private final CareFacilityBookingStore careFacilityBookingStore;
+    private final UserStore userStore;
 
     // 전체 예약 목록 조회 (페이징)
     @LogExecutionTime
@@ -51,7 +51,7 @@ public class CareFacilityBookingAdminService {
                 Sort.by(Sort.Direction.DESC, "createdAt")
         );
 
-        Page<CareFacilityBooking> bookingPage = bookingRepository.findAll(pageable);
+        Page<CareFacilityBooking> bookingPage = careFacilityBookingStore.findAll(pageable);
 
         List<AdminBookingListResponse> bookings = bookingPage.getContent().stream()
                 .map(this::convertToAdminListResponse)
@@ -99,7 +99,7 @@ public class CareFacilityBookingAdminService {
         }
 
         // 검색 조건에 따른 쿼리 실행
-        Page<CareFacilityBooking> bookingPage = bookingRepository.findBySearchCriteria(
+        Page<CareFacilityBooking> bookingPage = careFacilityBookingStore.findBySearchCriteria(
                 request.getFacilityId(),
                 request.getUserId(),
                 bookingType,
@@ -128,7 +128,7 @@ public class CareFacilityBookingAdminService {
     // 예약 상세 조회
     @LogExecutionTime
     public AdminBookingDetailResponse getBookingDetail(Long bookingId) {
-        CareFacilityBooking booking = bookingRepository.findById(bookingId)
+        CareFacilityBooking booking = careFacilityBookingStore.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("예약을 찾을 수 없습니다: " + bookingId));
 
         return convertToAdminDetailResponse(booking);
@@ -139,7 +139,7 @@ public class CareFacilityBookingAdminService {
     @Transactional
     public AdminBookingDetailResponse updateBookingStatus(Long bookingId,
                                                                                  AdminStatusUpdateRequest request) {
-            CareFacilityBooking booking = bookingRepository.findById(bookingId)
+            CareFacilityBooking booking = careFacilityBookingStore.findById(bookingId)
                     .orElseThrow(() -> new ResourceNotFoundException("예약을 찾을 수 없습니다: " + bookingId));
             
             // 없는 상태면 valueOf 가 IllegalArgumentException 을 던져 500 이 됐다. 400 으로 돌려준다.
@@ -159,7 +159,7 @@ public class CareFacilityBookingAdminService {
                 default -> booking.setStatus(newStatus);
             }
             
-            CareFacilityBooking savedBooking = bookingRepository.save(booking);
+            CareFacilityBooking savedBooking = careFacilityBookingStore.save(booking);
             return convertToAdminDetailResponse(savedBooking);
     }
 
@@ -167,26 +167,26 @@ public class CareFacilityBookingAdminService {
     @LogExecutionTime
     @Transactional
     public void deleteBooking(Long bookingId) {
-        CareFacilityBooking booking = bookingRepository.findById(bookingId)
+        CareFacilityBooking booking = careFacilityBookingStore.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("예약을 찾을 수 없습니다: " + bookingId));
 
-        bookingRepository.delete(booking);
+        careFacilityBookingStore.delete(booking);
     }
 
     // 예약 통계 조회
     @LogExecutionTime
     public AdminBookingStatsResponse getBookingStats() {
         // 전체 통계
-        long totalBookings = bookingRepository.count();
-        long pendingBookings = bookingRepository.countByStatus(CareFacilityBooking.BookingStatus.PENDING);
-        long confirmedBookings = bookingRepository.countByStatus(CareFacilityBooking.BookingStatus.CONFIRMED);
-        long completedBookings = bookingRepository.countByStatus(CareFacilityBooking.BookingStatus.COMPLETED);
-        long cancelledBookings = bookingRepository.countByStatus(CareFacilityBooking.BookingStatus.CANCELLED);
+        long totalBookings = careFacilityBookingStore.count();
+        long pendingBookings = careFacilityBookingStore.countByStatus(CareFacilityBooking.BookingStatus.PENDING);
+        long confirmedBookings = careFacilityBookingStore.countByStatus(CareFacilityBooking.BookingStatus.CONFIRMED);
+        long completedBookings = careFacilityBookingStore.countByStatus(CareFacilityBooking.BookingStatus.COMPLETED);
+        long cancelledBookings = careFacilityBookingStore.countByStatus(CareFacilityBooking.BookingStatus.CANCELLED);
 
         // 기간별 통계
-        long todayBookings = bookingRepository.countTodayBookings();
-        long thisWeekBookings = bookingRepository.countThisWeekBookings();
-        long thisMonthBookings = bookingRepository.countThisMonthBookings();
+        long todayBookings = careFacilityBookingStore.countTodayBookings();
+        long thisWeekBookings = careFacilityBookingStore.countThisWeekBookings();
+        long thisMonthBookings = careFacilityBookingStore.countThisMonthBookings();
 
         // 완료율 계산
         double averageCompletionRate = totalBookings > 0 ?
@@ -223,34 +223,34 @@ public class CareFacilityBookingAdminService {
 
     // 상태별 분포 조회
     private List<StatusDistribution> getStatusDistribution() {
-        long total = bookingRepository.count();
+        long total = careFacilityBookingStore.count();
         if (total == 0) return List.of();
         
         return List.of(
-                createStatusDistribution("PENDING", "대기중", bookingRepository.countByStatus(CareFacilityBooking.BookingStatus.PENDING), total),
-                createStatusDistribution("CONFIRMED", "확정", bookingRepository.countByStatus(CareFacilityBooking.BookingStatus.CONFIRMED), total),
-                createStatusDistribution("COMPLETED", "완료", bookingRepository.countByStatus(CareFacilityBooking.BookingStatus.COMPLETED), total),
-                createStatusDistribution("CANCELLED", "취소됨", bookingRepository.countByStatus(CareFacilityBooking.BookingStatus.CANCELLED), total),
-                createStatusDistribution("REJECTED", "반려", bookingRepository.countByStatus(CareFacilityBooking.BookingStatus.REJECTED), total)
+                createStatusDistribution("PENDING", "대기중", careFacilityBookingStore.countByStatus(CareFacilityBooking.BookingStatus.PENDING), total),
+                createStatusDistribution("CONFIRMED", "확정", careFacilityBookingStore.countByStatus(CareFacilityBooking.BookingStatus.CONFIRMED), total),
+                createStatusDistribution("COMPLETED", "완료", careFacilityBookingStore.countByStatus(CareFacilityBooking.BookingStatus.COMPLETED), total),
+                createStatusDistribution("CANCELLED", "취소됨", careFacilityBookingStore.countByStatus(CareFacilityBooking.BookingStatus.CANCELLED), total),
+                createStatusDistribution("REJECTED", "반려", careFacilityBookingStore.countByStatus(CareFacilityBooking.BookingStatus.REJECTED), total)
         );
     }
 
     // 타입별 분포 조회
     private List<TypeDistribution> getTypeDistribution() {
-        long total = bookingRepository.count();
+        long total = careFacilityBookingStore.count();
         if (total == 0) return List.of();
         
         return List.of(
-                createTypeDistribution("VISIT", "방문", bookingRepository.countByBookingType(CareFacilityBooking.BookingType.VISIT), total),
-                createTypeDistribution("REGULAR", "정기", bookingRepository.countByBookingType(CareFacilityBooking.BookingType.REGULAR), total),
-                createTypeDistribution("TEMPORARY", "임시", bookingRepository.countByBookingType(CareFacilityBooking.BookingType.TEMPORARY), total)
+                createTypeDistribution("VISIT", "방문", careFacilityBookingStore.countByBookingType(CareFacilityBooking.BookingType.VISIT), total),
+                createTypeDistribution("REGULAR", "정기", careFacilityBookingStore.countByBookingType(CareFacilityBooking.BookingType.REGULAR), total),
+                createTypeDistribution("TEMPORARY", "임시", careFacilityBookingStore.countByBookingType(CareFacilityBooking.BookingType.TEMPORARY), total)
         );
     }
 
     // 시설별 분포 조회
     private List<FacilityDistribution> getFacilityDistribution() {
-        List<Object[]> facilityStats = bookingRepository.getFacilityBookingStats();
-        long total = bookingRepository.count();
+        List<Object[]> facilityStats = careFacilityBookingStore.getFacilityBookingStats();
+        long total = careFacilityBookingStore.count();
         
         return facilityStats.stream()
                 .map(stat -> FacilityDistribution.builder()
@@ -264,7 +264,7 @@ public class CareFacilityBookingAdminService {
 
     // 일별 예약 수 조회
     private List<DailyBookingCount> getDailyBookingCounts() {
-        List<Object[]> dailyStats = bookingRepository.getDailyBookingCounts();
+        List<Object[]> dailyStats = careFacilityBookingStore.getDailyBookingCounts();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         
         return dailyStats.stream()
@@ -314,7 +314,7 @@ public class CareFacilityBookingAdminService {
 
     // 관리자용 상세 응답 변환
     private AdminBookingDetailResponse convertToAdminDetailResponse(CareFacilityBooking booking) {
-        User user = userRepository.findByUserId(booking.getUserId()).orElse(null);
+        User user = userStore.findByUserId(booking.getUserId()).orElse(null);
         
         return AdminBookingDetailResponse.builder()
                 .id(booking.getId())
@@ -348,7 +348,7 @@ public class CareFacilityBookingAdminService {
 
     // 사용자명 조회
     private String getUserName(String userId) {
-        return userRepository.findByUserId(userId)
+        return userStore.findByUserId(userId)
                 .map(User::getName)
                 .orElse("알 수 없음");
     }

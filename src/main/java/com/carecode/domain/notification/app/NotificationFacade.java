@@ -26,7 +26,7 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import com.carecode.domain.user.entity.User;
 
 @Service
@@ -35,7 +35,7 @@ public class NotificationFacade {
 
     private final NotificationService notificationService;
     private final NotificationPreferenceService preferenceService;
-    private final UserRepository userRepository;
+    private final UserStore userStore;
     private final NotificationDispatcher notificationDispatcher;
     private final NotificationPreferenceRepository preferenceRepository;
 
@@ -48,7 +48,7 @@ public class NotificationFacade {
      */
     @Transactional(readOnly = true)
     public List<NotificationChannelStatusResponse> getChannelStatuses(String userId) {
-        User user = userRepository.findByUserId(userId)
+        User user = userStore.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: " + userId));
 
         return Arrays.stream(NotificationChannelType.values())
@@ -176,28 +176,28 @@ public class NotificationFacade {
 
     @Transactional(readOnly = true)
     public List<NotificationInfoResponse> getNotificationsByType(String userId, Notification.NotificationType notificationType) {
-        User user = userRepository.findByUserId(userId)
+        User user = userStore.findByUserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
         return notificationService.getNotificationsByType(user.getId(), notificationType);
     }
 
     @Transactional(readOnly = true)
     public List<NotificationInfoResponse> getNotificationsByDateRange(String userId, LocalDateTime startDate, LocalDateTime endDate) {
-        User user = userRepository.findByUserId(userId)
+        User user = userStore.findByUserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
         return notificationService.getNotificationsByDateRange(user.getId(), startDate, endDate);
     }
 
     @Transactional(readOnly = true)
     public long getTotalNotificationCount(String userId) {
-        User user = userRepository.findByUserId(userId)
+        User user = userStore.findByUserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
         return notificationService.getTotalNotificationCount(user.getId());
     }
 
     @Transactional(readOnly = true)
     public long getNotificationCountByReadStatus(String userId, boolean isRead) {
-        User user = userRepository.findByUserId(userId)
+        User user = userStore.findByUserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
         return notificationService.getNotificationCountByReadStatus(user.getId(), isRead);
     }

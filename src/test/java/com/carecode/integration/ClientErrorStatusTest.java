@@ -5,9 +5,9 @@ import com.carecode.core.ops.OperationalAlerter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
@@ -27,21 +27,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /**
  * 클라이언트가 잘못 보낸 요청은 4xx 로 끝나고 운영 알림을 울리지 않는다.
  *
- * <p>전역 핸들러에 {@code @ExceptionHandler(Exception.class)} 가 있고, 이 클래스는
- * {@code ResponseEntityExceptionHandler} 를 상속하지 않는다. 그래서 스프링이 원래 4xx 로
- * 바꿔주던 예외(깨진 JSON, 빠진 파라미터, 타입 불일치, 지원하지 않는 메서드)까지 전부
- * 최후 핸들러가 삼켜 <b>500 + Slack 운영 알림</b>이 됐다.
- *
- * <p>운영 문서(operations.md)가 경계하는 바로 그 유형이다 — "봇이 긁고 가면 알림이 울리고,
- * 진짜 장애가 그 소음에 묻힌다". 없는 URL(404)과 권한 거부(403)는 예전에 걸러냈는데
- * 이 네 가지가 남아 있었다.
+ * <p>깨진 JSON, 빠진 파라미터, 타입 불일치, 지원하지 않는 메서드가 최후 핸들러
+ * ({@code @ExceptionHandler(Exception.class)})에 걸리면 500 + Slack 운영 알림이 되고,
+ * 그 소음에 진짜 장애가 묻힌다(operations.md).
  */
 @SpringBootTest(
         classes = CareCodeApplication.class,
         properties = {
-                "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration",
+                "spring.autoconfigure.exclude=org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration,"
+                        + "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration,"
+                        + "org.springframework.boot.mail.autoconfigure.MailSenderAutoConfiguration",
                 "spring.cache.type=none",
                 "spring.datasource.url=jdbc:h2:mem:carecode_clienterr;MODE=MySQL;DB_CLOSE_DELAY=-1",
                 "spring.datasource.driver-class-name=org.h2.Driver",
@@ -64,10 +59,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @DisplayName("클라이언트 오류는 4xx, 알림 없음")
 class ClientErrorStatusTest {
 
-    @MockBean RedisConnectionFactory redisConnectionFactory;
-    @MockBean StringRedisTemplate stringRedisTemplate;
-    @MockBean JavaMailSender javaMailSender;
-    @MockBean OperationalAlerter alerter;
+    @MockitoBean RedisConnectionFactory redisConnectionFactory;
+    @MockitoBean StringRedisTemplate stringRedisTemplate;
+    @MockitoBean JavaMailSender javaMailSender;
+    @MockitoBean OperationalAlerter alerter;
 
     @Autowired MockMvc mockMvc;
 

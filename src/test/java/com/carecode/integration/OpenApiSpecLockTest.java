@@ -1,18 +1,18 @@
 package com.carecode.integration;
 
 import com.carecode.CareCodeApplication;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -33,21 +33,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /**
  * API 스펙을 파일로 고정한다 (`docs/api/openapi.json`).
  *
- * <p>프런트와 서버가 어긋나 조용히 깨지는 일이 반복됐다. 서버에서 지운 경로를 프런트가 계속 부르고,
- * 서버가 보내지 않는 필드를 프런트가 필수로 요구했다. 둘 다 배포 후 화면에서야 드러났다.
- *
- * <p>스펙을 저장소에 두면 (1) 프런트가 서버를 띄우지 않고도 대조할 수 있고,
- * (2) 경로·필드가 바뀌면 이 파일의 diff 로 리뷰에 드러난다. 파일을 갱신하지 않고 API 를 바꾸면
- * 이 테스트가 실패한다.
+ * <p>프런트가 서버 없이 스펙을 대조할 수 있고, 경로·필드 변경이 diff 로 리뷰에 드러난다.
+ * 파일을 갱신하지 않고 API 를 바꾸면 이 테스트가 실패한다.
  *
  * <p>갱신: {@code ./gradlew test --tests '*OpenApiSpecLockTest' -Popenapi.lock.update=true}
  */
 @SpringBootTest(
         classes = CareCodeApplication.class,
         properties = {
-                "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration",
+                "spring.autoconfigure.exclude=org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration,"
+                        + "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration,"
+                        + "org.springframework.boot.mail.autoconfigure.MailSenderAutoConfiguration",
                 "spring.cache.type=none",
                 "spring.datasource.url=jdbc:h2:mem:carecode_openapi;MODE=MySQL;DB_CLOSE_DELAY=-1",
                 "spring.datasource.driver-class-name=org.h2.Driver",
@@ -76,9 +72,9 @@ class OpenApiSpecLockTest {
     private static final Path LOCK_FILE = Path.of("docs/api/openapi.json");
     private static final String UPDATE_FLAG = "openapi.lock.update";
 
-    @MockBean RedisConnectionFactory redisConnectionFactory;
-    @MockBean StringRedisTemplate stringRedisTemplate;
-    @MockBean JavaMailSender javaMailSender;
+    @MockitoBean RedisConnectionFactory redisConnectionFactory;
+    @MockitoBean StringRedisTemplate stringRedisTemplate;
+    @MockitoBean JavaMailSender javaMailSender;
 
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
@@ -128,7 +124,7 @@ class OpenApiSpecLockTest {
 
         // springdoc 은 실행마다 키 순서를 다르게 낸다(빈 스캔 순서). 순서까지 고정해야 diff 가
         // "정말 바뀐 것" 만 보여 준다. ORDER_MAP_ENTRIES_BY_KEYS 는 JsonNode 에는 적용되지 않는다.
-        ObjectMapper stable = objectMapper.copy().enable(SerializationFeature.INDENT_OUTPUT);
+        ObjectMapper stable = objectMapper.rebuild().enable(SerializationFeature.INDENT_OUTPUT).build();
         return stable.writeValueAsString(sortKeys(stable.readTree(body))) + "\n";
     }
 

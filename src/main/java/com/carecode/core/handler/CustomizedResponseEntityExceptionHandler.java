@@ -1,5 +1,6 @@
 package com.carecode.core.handler;
 
+import com.carecode.core.security.audit.SecurityAuditLogger;
 import com.carecode.core.exception.*;
 import com.carecode.core.ops.OperationalAlerter;
 import com.carecode.core.exception.ConsentRequiredException;
@@ -26,8 +27,9 @@ import java.util.stream.Collectors;
 public class CustomizedResponseEntityExceptionHandler {
 
     private final OperationalAlerter alerter;
+    private final SecurityAuditLogger auditLogger;
 
-    // CareCodeException 계층의 예외 처리
+    // CareCodeException 계층의 예외 처리. 도메인별 NotFound 예외도 ErrorCode 가 상태(404)를 들고 있어 여기서 함께 처리된다.
     @ExceptionHandler(CareCodeException.class)
     public ResponseEntity<ErrorResponse> handleCareCodeException(CareCodeException ex, WebRequest request) {
         log.warn("CareCodeException 발생: {} - {}", ex.getErrorCode().getCode(), ex.getMessage());
@@ -38,25 +40,11 @@ public class CustomizedResponseEntityExceptionHandler {
             request.getDescription(false)
         );
         
-        return ResponseEntity
-                .status(ex.getHttpStatus())
-                .body(errorResponse);
-    }
-
-    // UserNotFoundException 처리 (하위 호환성 유지)
-    @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleUserNotFoundException(UserNotFoundException ex, WebRequest request) {
-        log.warn("UserNotFoundException 발생: {}", ex.getMessage());
-        
-        ErrorResponse errorResponse = ErrorResponse.of(
-            ErrorCode.USER_NOT_FOUND,
-            ex.getMessage(),
-            request.getDescription(false)
-        );
-        
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(errorResponse);
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(ex.getHttpStatus());
+        if (ex instanceof RateLimitExceededException rateLimited && rateLimited.getRetryAfterSeconds() > 0) {
+            builder.header(org.springframework.http.HttpHeaders.RETRY_AFTER, String.valueOf(rateLimited.getRetryAfterSeconds()));
+        }
+        return builder.body(errorResponse);
     }
 
     // ResourceNotFoundException 처리 (하위 호환성 유지)
@@ -78,14 +66,8 @@ public class CustomizedResponseEntityExceptionHandler {
     /**
      * BusinessException 처리 (하위 호환성 유지).
      *
-     * <p>예전에는 여기서 ErrorCode 를 {@code INVALID_INPUT} 으로, 상태를 400 으로 고정했다.
-     * {@code BusinessException} 은 {@code CareCodeException} 의 하위 타입이라 자기 ErrorCode 와
-     * HttpStatus 를 이미 들고 있는데, 그 값을 통째로 버린 것이다.
-     *
-     * <p>그래서 세션 만료·권한 없음이 전부 400 으로 나갔다.
-     * 프런트 인터셉터는 <b>401 에서만</b> 토큰을 갱신하고 로그인으로 보내므로,
-     * 만료된 세션으로 건강기록이나 알림에 접근하면 갱신도 재로그인도 일어나지 않고
-     * "입력값이 유효하지 않습니다" 만 보였다. (해당 경로 9곳: HealthService 6, NotificationService 2, JwtService 1)
+     * <p>예외가 들고 있는 ErrorCode·HttpStatus 를 그대로 쓴다. 400 으로 고정하면 세션 만료(401)가 묻혀
+     * 프런트 인터셉터(401 에서만 토큰 갱신·재로그인)가 동작하지 않는다.
      */
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResponse> handleBusinessException(BusinessException ex, WebRequest request) {
@@ -153,38 +135,6 @@ public class CustomizedResponseEntityExceptionHandler {
         return ErrorCode.INTERNAL_SERVER_ERROR;
     }
 
-    // PolicyNotFoundException 처리 (하위 호환성 유지)
-    @ExceptionHandler(PolicyNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handlePolicyNotFoundException(PolicyNotFoundException ex, WebRequest request) {
-        log.warn("PolicyNotFoundException 발생: {}", ex.getMessage());
-        
-        ErrorResponse errorResponse = ErrorResponse.of(
-            ErrorCode.POLICY_NOT_FOUND,
-            ex.getMessage(),
-            request.getDescription(false)
-        );
-        
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(errorResponse);
-    }
-
-    // CareFacilityNotFoundException 처리 (하위 호환성 유지)
-    @ExceptionHandler(CareFacilityNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleCareFacilityNotFoundException(CareFacilityNotFoundException ex, WebRequest request) {
-        log.warn("CareFacilityNotFoundException 발생: {}", ex.getMessage());
-        
-        ErrorResponse errorResponse = ErrorResponse.of(
-            ErrorCode.CARE_FACILITY_NOT_FOUND,
-            ex.getMessage(),
-            request.getDescription(false)
-        );
-        
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(errorResponse);
-    }
-
     // Validation 예외 처리 (@Valid 실패)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationException(MethodArgumentNotValidException ex, WebRequest request) {
@@ -234,7 +184,7 @@ public class CustomizedResponseEntityExceptionHandler {
     // 그냥 두면 최후 핸들러가 500 을 주고 운영 알림이 울린다.
     @ExceptionHandler(AuthorizationDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAuthorizationDenied(AuthorizationDeniedException ex, WebRequest request) {
-        log.warn("권한 없는 접근: {}", request.getDescription(false));
+        auditLogger.record(SecurityAuditLogger.Event.ACCESS_DENIED, java.util.Map.of("layer", "method"));
 
         ErrorResponse errorResponse = ErrorResponse.of(
             ErrorCode.FORBIDDEN,
@@ -265,16 +215,11 @@ public class CustomizedResponseEntityExceptionHandler {
     }
 
     /**
-     * 클라이언트가 잘못 보낸 요청.
+     * 클라이언트가 잘못 보낸 요청은 4xx 로 응답한다.
      *
-     * <p>이 클래스는 ResponseEntityExceptionHandler 를 상속하지 않고 아래에 Exception 최후 핸들러를
-     * 두고 있다. 그래서 스프링이 원래 4xx 로 바꿔주던 예외가 전부 최후 핸들러에 잡혀
-     * <b>500 + Slack 운영 알림</b>이 됐다. 실측으로 확인했다(ClientErrorStatusTest, 수정 전 5건 전부 500).
-     * 깨진 JSON 하나, 파라미터 하나 빠진 요청마다 알림이 울리면 진짜 장애가 그 소음에 묻힌다.
-     * 없는 URL(404)·권한 거부(403)를 걸러낸 것과 같은 이유다.
-     *
-     * <p>메시지에 예외 원문을 넣지 않는다. 역직렬화 오류 메시지에는 내부 클래스명과
-     * 필드 구조가 그대로 들어 있다.
+     * <p>이 클래스는 ResponseEntityExceptionHandler 를 상속하지 않으므로, 여기서 잡지 않으면 최후 핸들러가
+     * 500 + Slack 운영 알림으로 처리해 진짜 장애가 소음에 묻힌다(ClientErrorStatusTest).
+     * 역직렬화 오류 원문에는 내부 클래스명·필드 구조가 들어 있으므로 메시지에 넣지 않는다.
      */
     @ExceptionHandler({
             org.springframework.http.converter.HttpMessageNotReadableException.class,

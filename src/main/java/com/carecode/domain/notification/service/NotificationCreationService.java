@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** 시스템이 발생시키는 알림 생성 경로. NotificationService#createNotification 은 "본인이 본인에게" 만드는 사용자 API 라 */
 @Slf4j
@@ -50,7 +52,18 @@ public class NotificationCreationService {
                                            String title,
                                            String message) {
         Notification saved = save(recipient, type, title, message);
-        notificationDispatcher.dispatchAsync(saved);
+        // 커밋된 뒤에 내보낸다. 먼저 보내면 호출한 쪽이 롤백해도 푸시·메일은 이미 나가 있고,
+        // 비동기 스레드가 아직 커밋되지 않은 알림을 읽지 못할 수도 있다.
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    notificationDispatcher.dispatchAsync(saved);
+                }
+            });
+        } else {
+            notificationDispatcher.dispatchAsync(saved);
+        }
         return saved;
     }
 

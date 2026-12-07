@@ -8,7 +8,7 @@ import com.carecode.domain.facility.repository.CareFacilityBookingRepository;
 import com.carecode.domain.facility.repository.CareFacilityRepository;
 import com.carecode.domain.user.entity.User;
 import com.carecode.domain.user.entity.UserRole;
-import com.carecode.domain.user.repository.UserRepository;
+import com.carecode.domain.user.app.UserStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,7 +32,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** 예약 겹침 검증 회귀 테스트. 이전 구현은 시작 시각 ±1시간만 비교해서 (1) 기존 예약의 종료 시각을 무시했고, (2) 취소된 예약도 충돌로 셌으며 */
+/** 예약 겹침 검증 회귀 테스트. 종료 시각까지 포함해 구간 겹침을 보고, 취소된 예약은 세지 않는다. */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("시설 예약 - 겹침 검증")
@@ -43,7 +43,7 @@ class CareFacilityBookingServiceTest {
 
     @Mock private CareFacilityBookingRepository bookingRepository;
     @Mock private CareFacilityRepository careFacilityRepository;
-    @Mock private UserRepository userRepository;
+    @Mock private UserStore userStore;
 
     @InjectMocks private CareFacilityBookingService bookingService;
 
@@ -62,7 +62,7 @@ class CareFacilityBookingServiceTest {
                 .name("보호자").role(UserRole.PARENT)
                 .build();
 
-        when(userRepository.findByUserId(USER_ID)).thenReturn(Optional.of(user));
+        when(userStore.findByUserId(USER_ID)).thenReturn(Optional.of(user));
         when(careFacilityRepository.findById(FACILITY_ID)).thenReturn(Optional.of(facility));
         when(bookingRepository.save(any(CareFacilityBooking.class))).thenAnswer(inv -> inv.getArgument(0));
     }
@@ -107,6 +107,19 @@ class CareFacilityBookingServiceTest {
         // ±1시간 하드코딩이 아니라 요청 구간 그대로여야 한다
         org.assertj.core.api.Assertions.assertThat(start.getValue()).isEqualTo(request.getStartTime());
         org.assertj.core.api.Assertions.assertThat(end.getValue()).isEqualTo(request.getEndTime());
+    }
+
+    @Test
+    @DisplayName("겹침을 세기 전에 시설 행을 잠가 같은 시설의 예약 검증을 하나씩 진행한다")
+    void locksFacilityBeforeCountingOverlaps() {
+        when(bookingRepository.countOverlappingBookings(eq(FACILITY_ID), any(), any(), isNull()))
+                .thenReturn(0L);
+
+        bookingService.createBooking(FACILITY_ID, futureRequest(), USER_ID);
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(careFacilityRepository, bookingRepository);
+        order.verify(careFacilityRepository).lockById(FACILITY_ID);
+        order.verify(bookingRepository).countOverlappingBookings(eq(FACILITY_ID), any(), any(), isNull());
     }
 
     @Test

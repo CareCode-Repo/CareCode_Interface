@@ -1,6 +1,6 @@
 package com.carecode.domain.user.service;
 
-import com.carecode.core.analytics.EventLogger;
+import com.carecode.domain.analytics.service.EventLogger;
 import com.carecode.domain.user.dto.request.SignUpRequest;
 import com.carecode.domain.user.dto.response.UserDto;
 import com.carecode.domain.user.entity.Gender;
@@ -18,7 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -48,8 +47,8 @@ class UserServiceSignUpTest {
 
     @Mock private UserRepository userRepository;
     @Mock private PasswordEncoder passwordEncoder;
-    @Mock private RestTemplate restTemplate;
     @Mock private EventLogger eventLogger;
+    @Mock private EmailVerificationService emailVerificationService;
 
     @InjectMocks private UserService userService;
 

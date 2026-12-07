@@ -22,7 +22,7 @@ public class SeoulOpenDataProvider implements PublicDataProvider {
     private final String baseUrl;
 
     public SeoulOpenDataProvider(RestTemplate restTemplate,
-                                 @Value("${public.data.seoul.api-key:${public.data.api.key:}}") String apiKey,
+                                 @Value("${public.data.seoul.api-key:}") String apiKey,
                                  @Value("${public.data.seoul.base-url:http://openapi.seoul.go.kr:8088}") String baseUrl) {
         this.restTemplate = restTemplate;
         this.apiKey = apiKey;

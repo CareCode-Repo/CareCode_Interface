@@ -25,11 +25,6 @@ public class UserFacade {
         return userService.getUserByEmail(email);
     }
 
-    @Transactional
-    public void updateProfileImage(String userId, String profileImageUrl) {
-        userService.updateProfileImage(userId, profileImageUrl);
-    }
-
     /**
      * 프로필 이미지 파일을 저장하고 사용자에 연결한다.
      *

@@ -24,8 +24,6 @@ public class AdminPolicyDetailResponse {
 
     private final Long id;
 
-    // ==================== 수정 요청과 1:1 대응 ====================
-
     private final String policyCode;
     private final String title;
     private final String description;
@@ -45,8 +43,6 @@ public class AdminPolicyDetailResponse {
     private final Boolean isActive;
     private final Integer priority;
     private final Long policyCategoryId;
-
-    // ==================== 참고용 (수정 대상 아님) ====================
 
     private final String policyCategoryName;
 
